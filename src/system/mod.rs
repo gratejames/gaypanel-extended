@@ -1,5 +1,10 @@
 use std::process::Command;
 
+/// NOTE (writing this down somewhere)
+/// always prefer running a command to adding another rust dependency. why? cause like. if that command comes with the dependency
+/// (for instance wpcli with wireplumber, bluetoothctl with bluez), using it directly removes headache of having to use a complicated
+/// Rust crate, plus makes compiling much easier. yay
+
 pub struct BatteryStats {
     pub charge: f32,
     pub is_charging: bool,
