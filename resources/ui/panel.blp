@@ -1,0 +1,49 @@
+using Gtk 4.0;
+using Adw 1;
+
+/* The panel itself. Assumed to always be horizontal because I don't have the time to design vertical variants of every widget :( */
+template $GayPanel: Adw.ApplicationWindow {
+  height-request: 0;
+  title: _("Gaypanel");
+  css-classes: ["panel"];
+
+
+  CenterBox {
+    margin-start: 8;
+    margin-end: 8;
+    margin-top: 8;
+    margin-bottom: 8;
+
+    [start]
+    Label {      
+      label: "[workspaces]";
+    }
+
+    [center]
+    Box {
+      spacing: 8;
+
+      Label {      
+        label: "[notifs]";
+      }
+
+      $ClockWidget {
+        format: "%b %d %H:%M:%S";
+      }
+    }
+
+    [end]
+    Box {
+      spacing: 8;
+
+      Label {      
+        label: "[tray]";
+      }
+
+      Label {      
+        label: "[battery, wifi, bluetooth as one object]";
+      }
+    }
+
+  }
+}

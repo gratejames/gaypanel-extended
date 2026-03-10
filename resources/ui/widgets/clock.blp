@@ -1,0 +1,9 @@
+using Gtk 4.0;
+
+template $ClockWidget : Box {
+    format: "%b %d %H:%M";
+    Label label {
+      label: "<span font_desc=\"20.0\">00:00</span>";
+      use-markup: true;
+    }
+}
