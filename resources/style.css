@@ -1,5 +1,16 @@
+/* Make the panel black, with a bold font */
 .panel {
   background: black;
   font-weight: bold;
   font-size: 14px;
+}
+
+/* Make buttons pills */
+button {
+  border-radius: 24px;
+  padding: 2px 12px;
+}
+
+button:not(:hover) {
+  background:transparent;
 }
