@@ -3,7 +3,6 @@ use adw::subclass::prelude::*;
 use glib::Properties;
 use gtk::glib;
 use gtk::{CompositeTemplate, TemplateChild, gio};
-use std::process::Command;
 
 const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 
@@ -27,69 +26,94 @@ mod imp {
     }
 
     impl SystemControlsWidget {
-        fn update(
-            indicator_bat: &gtk::Box,
-            indicator_volume: &gtk::Image,
-            indicator_mic: &gtk::Image,
-            indicator_bluetooth: &gtk::Image,
-        ) {
-            // Battery
+        /// Updates the battery indicator
+        fn update_battery(&self) {
             if let Some(battery) = system::get_battery() {
-                indicator_bat.set_visible(true);
+                self.indicator_bat.set_visible(true);
                 // Icon
                 let mut icon = format!("battery-level-{}0", (battery.charge / 10.).round())
                     .replace("level-100", "full");
                 if battery.is_charging {
                     icon += "-charging";
                 }
-                indicator_bat
+                self.indicator_bat
                     .first_child()
                     .unwrap()
                     .dynamic_cast_ref::<gtk::Image>()
                     .unwrap()
                     .set_icon_name(Some(&icon));
                 // Label
-                indicator_bat
+                self.indicator_bat
                     .last_child()
                     .unwrap()
                     .dynamic_cast_ref::<gtk::Label>()
                     .unwrap()
                     .set_label(&format!("{}%", battery.charge));
             } else {
-                indicator_bat.set_visible(false);
+                self.indicator_bat.set_visible(false);
             }
+        }
 
-            // Sound
+        /// Updates the sound indicators
+        fn update_sound(&self) {
             let volume = system::get_volume();
-            indicator_volume.set_icon_name(Some(if volume.0.volume == 0. || volume.0.muted {
-                "audio-volume-muted"
-            } else if volume.0.volume <= 0.3 {
-                "audio-volume-low"
-            } else if volume.0.volume <= 0.6 {
-                "audio-volume-medium"
-            } else if volume.0.volume <= 1.0 {
-                "audio-volume-high"
-            } else {
-                "audio-volume-overamplified"
-            }));
+            self.indicator_volume
+                .set_icon_name(Some(if volume.0.volume == 0. || volume.0.muted {
+                    "audio-volume-muted"
+                } else if volume.0.volume <= 0.3 {
+                    "audio-volume-low"
+                } else if volume.0.volume <= 0.6 {
+                    "audio-volume-medium"
+                } else if volume.0.volume <= 1.0 {
+                    "audio-volume-high"
+                } else {
+                    "audio-volume-overamplified"
+                }));
             // TODO hide if mic is not in use
             if let Some(mic) = volume.1 {
-                indicator_mic.set_visible(true);
-                indicator_mic.set_icon_name(Some(if mic.volume == 0. || mic.muted {
-                    "microphone-disabled"
-                } else if mic.volume <= 0.3 {
-                    "microphone-sensitivity-low"
-                } else if mic.volume <= 0.6 {
-                    "microphone-sensitivity-medium"
-                } else {
-                    "microphone-sensitivity-high"
-                }));
+                self.indicator_mic.set_visible(true);
+                self.indicator_mic
+                    .set_icon_name(Some(if mic.volume == 0. || mic.muted {
+                        "microphone-disabled"
+                    } else if mic.volume <= 0.3 {
+                        "microphone-sensitivity-low"
+                    } else if mic.volume <= 0.6 {
+                        "microphone-sensitivity-medium"
+                    } else {
+                        "microphone-sensitivity-high"
+                    }));
             } else {
-                indicator_mic.set_visible(false);
+                self.indicator_mic.set_visible(false);
             }
+        }
 
-            // Bluetooth
-            indicator_bluetooth.set_visible(system::get_bluetooth());
+        /// Update bluetooth indicator
+        fn update_bluetooth(&self) {
+            self.indicator_bluetooth
+                .set_visible(system::get_bluetooth());
+        }
+
+        fn update_all(&self) {
+            self.update_battery();
+            self.update_sound();
+            self.update_bluetooth();
+        }
+
+        // TODO: Maybe dynamically update individual indicators when things change? No idea how to do that without it being... on a timer... lol
+        fn init_update_timer(&self) {
+            let closure = {
+                // yeah this is an inline clone!() :neofox_googly_woozy:
+                let this = glib::clone::Downgrade::downgrade(&self);
+                move || -> glib::ControlFlow {
+                    let Some(this) = glib::clone::Upgrade::upgrade(&this) else {
+                        glib::g_debug!(glib::CLONE_MACRO_LOG_DOMAIN, "Failed to upgrade `this`",);
+                        return glib::ControlFlow::Continue;
+                    };
+                    this.update_all();
+                    glib::ControlFlow::Continue
+                }
+            };
+            glib::timeout_add_seconds_local(UPDATE_FREQ, closure);
         }
     }
 
@@ -111,26 +135,8 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for SystemControlsWidget {
         fn constructed(&self) {
-            let indicator_bat = self.indicator_bat.clone();
-            let indicator_volume = self.indicator_volume.clone();
-            let indicator_mic = self.indicator_mic.clone();
-            let indicator_bluetooth = self.indicator_bluetooth.clone();
-            SystemControlsWidget::update(
-                &indicator_bat,
-                &indicator_volume,
-                &indicator_mic,
-                &indicator_bluetooth,
-            );
-            glib::timeout_add_seconds_local(UPDATE_FREQ, move || {
-                SystemControlsWidget::update(
-                    &indicator_bat,
-                    &indicator_volume,
-                    &indicator_mic,
-                    &indicator_bluetooth,
-                );
-                // Update here
-                glib::ControlFlow::Continue
-            });
+            self.update_all();
+            self.init_update_timer();
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
