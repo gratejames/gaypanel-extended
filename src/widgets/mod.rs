@@ -1,2 +1,3 @@
-pub mod window;
 pub mod clock;
+pub mod controls;
+pub mod window;

@@ -1,0 +1,33 @@
+using Gtk 4.0;
+
+template $SystemControlsWidget : Button {
+    Box {
+        spacing: 12;
+        // WiFi
+        Image indicator_wifi {
+            icon-name: "network-wireless-signal-excellent";
+        }
+        // Bluetooth
+        Image indicator_blue {
+            icon-name: "bluetooth";
+        }
+        // Volume
+        Image indicator_volume {
+            icon-name: "audio-volume-high";
+        }
+        // Volume
+        Image indicator_mic {
+            icon-name: "microphone-sensitivity-low";
+        }
+        // Battery
+        Box indicator_bat {
+            spacing: 4;
+            Image {
+                icon-name: "battery-full-symbolic";
+            }
+            Label {
+                label: "67%";
+            }
+        }
+    }
+}

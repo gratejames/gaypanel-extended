@@ -1,0 +1,61 @@
+use std::process::Command;
+
+pub struct BatteryStats {
+    pub charge: f32,
+    pub is_charging: bool,
+}
+
+pub struct VolumeStats {
+    pub volume: f32,
+    pub muted: bool,
+}
+
+/// Gets statistics of the first battery found.
+/// If it doesn't exist, return None.
+pub fn get_battery() -> Option<BatteryStats> {
+    if let Ok(manager) = battery::Manager::new() {
+        if let Ok(mut batteries) = manager.batteries() {
+            let battery = batteries.nth(0).unwrap().unwrap();
+            Some(BatteryStats {
+                charge: f32::from(battery.state_of_charge() * 100.).round(),
+                is_charging: battery.state() == battery::State::Charging,
+            })
+        } else {
+            None
+        }
+    } else {
+        None
+    }
+}
+
+/// Returns the volume of the default sink
+pub fn get_volume() -> (VolumeStats, Option<VolumeStats>) {
+    let result_sink = Command::new("wpctl")
+        .args(["get-volume", "@DEFAULT_AUDIO_SINK@"])
+        .output();
+    let result_source = Command::new("wpctl")
+        .args(["get-volume", "@DEFAULT_AUDIO_SOURCE@"])
+        .output();
+    if let Ok(output) = result_sink {
+        let stdout = String::from_utf8(output.stdout).expect("wpctl failed unexpectedly");
+        let source = if let Ok(output_source) = result_source {
+            let stdout =
+                String::from_utf8(output_source.stdout).expect("wpctl failed unexpectedly");
+            Some(VolumeStats {
+                volume: stdout[8..11].parse::<f32>().unwrap(),
+                muted: stdout.contains("[MUTED]"),
+            })
+        } else {
+            None
+        };
+        (
+            VolumeStats {
+                volume: stdout[8..11].parse::<f32>().unwrap(),
+                muted: stdout.contains("[MUTED]"),
+            },
+            source,
+        )
+    } else {
+        panic!("Failed to get device volume with WirePlumber (wpctl). Is it installed?")
+    }
+}

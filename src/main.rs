@@ -2,6 +2,7 @@ use adw::prelude::*;
 use gtk::{CssProvider, gdk::Display};
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
 
+mod system;
 mod widgets;
 
 fn activate(application: &gtk::Application) {

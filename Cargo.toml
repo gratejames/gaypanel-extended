@@ -5,6 +5,7 @@ edition = "2024"
 
 [dependencies]
 adw = { version = "^0.8", package = "libadwaita", features = ["v1_8"] }
+battery = "0.7.8"
 chrono = "0.4.44"
 gtk = { version = "^0.10", package = "gtk4", features = ["v4_18", "blueprint"] }
 gtk4-layer-shell = "0.7.1"

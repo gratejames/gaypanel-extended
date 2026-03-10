@@ -1,10 +1,11 @@
+use crate::widgets::clock::ClockWidget;
+use crate::widgets::controls::SystemControlsWidget;
 use adw::prelude::*;
 use adw::subclass::application_window::AdwApplicationWindowImpl;
 use adw::subclass::prelude::*;
 use glib::Properties;
 use gtk::glib::{self};
 use gtk::{Application, CompositeTemplate, gio};
-use crate::widgets::clock::ClockWidget;
 
 mod imp {
     use super::*;
@@ -45,6 +46,7 @@ glib::wrapper! {
 impl GayPanel {
     pub fn new(app: &Application) -> Self {
         ClockWidget::new(); // FIXME guh??? why do i gotta do this
+        SystemControlsWidget::new(); // FIXME guh??? why do i gotta do this
         glib::Object::builder::<Self>()
             .property("application", app)
             .build()

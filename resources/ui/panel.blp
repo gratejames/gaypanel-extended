@@ -23,9 +23,9 @@ template $GayPanel: Adw.ApplicationWindow {
     Box {
       spacing: 8;
 
-      Label {      
-        label: "[notifs]";
-      }
+      // Label {      
+      //   label: "[notifs]";
+      // }
 
       $ClockWidget {
         format: "%b %d %H:%M:%S";
@@ -36,12 +36,11 @@ template $GayPanel: Adw.ApplicationWindow {
     Box {
       spacing: 8;
 
-      Label {      
+      Label {
         label: "[tray]";
       }
 
-      Label {      
-        label: "[battery, wifi, bluetooth as one object]";
+      $SystemControlsWidget {
       }
     }
 

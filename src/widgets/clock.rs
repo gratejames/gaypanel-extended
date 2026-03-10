@@ -3,7 +3,7 @@ use adw::subclass::prelude::*;
 use chrono::prelude::*;
 use glib::Properties;
 use gtk::glib;
-use gtk::{CompositeTemplate, TemplateChild, gio};
+use gtk::{CompositeTemplate, gio};
 
 const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 
@@ -16,13 +16,9 @@ mod imp {
     #[template(file = "resources/ui/widgets/clock.blp")]
     #[properties(wrapper_type = super::ClockWidget)]
     pub struct ClockWidget {
-        // #[template_child]
-        // pub label: TemplateChild<gtk::Label>,
         #[property(get, set)]
         pub format: RefCell<String>,
     }
-
-    unsafe impl Send for ClockWidget {}
 
     #[glib::object_subclass]
     impl ObjectSubclass for ClockWidget {
@@ -42,7 +38,6 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for ClockWidget {
         fn constructed(&self) {
-            // let label = self.label.clone();
             let obj = self.obj().clone();
             glib::timeout_add_seconds_local(UPDATE_FREQ, move || {
                 obj.set_label(&format!(
