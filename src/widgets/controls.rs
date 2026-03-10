@@ -26,7 +26,7 @@ mod imp {
     }
 
     impl SystemControlsWidget {
-        /// Updates the battery indicator
+        /// Updates battery indicator
         fn update_battery(&self) {
             if let Some(battery) = system::get_battery() {
                 self.indicator_bat.set_visible(true);
@@ -54,7 +54,7 @@ mod imp {
             }
         }
 
-        /// Updates the sound indicators
+        /// Updates sound indicators
         fn update_sound(&self) {
             let volume = system::get_volume();
             self.indicator_volume
@@ -93,10 +93,16 @@ mod imp {
                 .set_visible(system::get_bluetooth());
         }
 
+        /// Update network indicator
+        fn update_network(&self) {
+            // guuhhhhh??????????
+        }
+
         fn update_all(&self) {
             self.update_battery();
             self.update_sound();
             self.update_bluetooth();
+            self.update_network();
         }
 
         // TODO: Maybe dynamically update individual indicators when things change? No idea how to do that without it being... on a timer... lol
