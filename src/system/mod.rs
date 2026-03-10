@@ -59,3 +59,15 @@ pub fn get_volume() -> (VolumeStats, Option<VolumeStats>) {
         panic!("Failed to get device volume with WirePlumber (wpctl). Is it installed?")
     }
 }
+
+// FIXME: contain stats, including if bluetooth is paired. need to charge a device first lol
+/// Returns true if bluetooth is powered on
+pub fn get_bluetooth() -> bool {
+    let result = Command::new("bluetoothctl").args(["show"]).output();
+    if let Ok(output) = result {
+        let stdout = String::from_utf8(output.stdout).expect("wpctl failed unexpectedly");
+        stdout.contains("Powered: yes")
+    } else {
+        false
+    }
+}

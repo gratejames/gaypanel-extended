@@ -22,6 +22,8 @@ mod imp {
         pub indicator_volume: TemplateChild<gtk::Image>,
         #[template_child]
         pub indicator_mic: TemplateChild<gtk::Image>,
+        #[template_child]
+        pub indicator_bluetooth: TemplateChild<gtk::Image>,
     }
 
     impl SystemControlsWidget {
@@ -29,6 +31,7 @@ mod imp {
             indicator_bat: &gtk::Box,
             indicator_volume: &gtk::Image,
             indicator_mic: &gtk::Image,
+            indicator_bluetooth: &gtk::Image,
         ) {
             // Battery
             if let Some(battery) = system::get_battery() {
@@ -84,6 +87,9 @@ mod imp {
             } else {
                 indicator_mic.set_visible(false);
             }
+
+            // Bluetooth
+            indicator_bluetooth.set_visible(system::get_bluetooth());
         }
     }
 
@@ -108,9 +114,20 @@ mod imp {
             let indicator_bat = self.indicator_bat.clone();
             let indicator_volume = self.indicator_volume.clone();
             let indicator_mic = self.indicator_mic.clone();
-            SystemControlsWidget::update(&indicator_bat, &indicator_volume, &indicator_mic);
+            let indicator_bluetooth = self.indicator_bluetooth.clone();
+            SystemControlsWidget::update(
+                &indicator_bat,
+                &indicator_volume,
+                &indicator_mic,
+                &indicator_bluetooth,
+            );
             glib::timeout_add_seconds_local(UPDATE_FREQ, move || {
-                SystemControlsWidget::update(&indicator_bat, &indicator_volume, &indicator_mic);
+                SystemControlsWidget::update(
+                    &indicator_bat,
+                    &indicator_volume,
+                    &indicator_mic,
+                    &indicator_bluetooth,
+                );
                 // Update here
                 glib::ControlFlow::Continue
             });
