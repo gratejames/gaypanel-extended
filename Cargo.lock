@@ -516,6 +516,7 @@ dependencies = [
 name = "gaypanel"
 version = "0.1.0"
 dependencies = [
+ "async-channel",
  "battery",
  "chrono",
  "gtk4",
