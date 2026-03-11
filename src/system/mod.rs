@@ -21,6 +21,7 @@ pub struct NetworkStats {
     pub wifi_strength: f32,
     pub wifi_ssid: String,
     pub wifi_connected: bool,
+    pub has_wireless: bool,
     pub eth_connected: bool,
 }
 
@@ -86,36 +87,30 @@ pub fn get_bluetooth() -> bool {
     }
 }
 
-// FIXME: this is slow, but nmrs is async. gahhh
-// FIXME: add field for if there isn't a wifi card
-pub fn get_network() -> NetworkStats {
-    let result_show = Command::new("nmcli")
-        .args(["-f", "NAME,TYPE", "con", "show", "--active"])
-        .output();
-    let result_wifi = Command::new("nmcli")
-        .args(["-t", "-f", "IN-USE,SSID,SIGNAL", "dev", "wifi", "list"])
-        .output();
-    if let Ok(output) = result_show {
-        let stdout = String::from_utf8(output.stdout).expect("nmcli failed unexpectedly");
-        let mut strength = 0.;
-        let mut ssid = "N/A".to_string();
-        if let Ok(output) = result_wifi {
-            let stdout = String::from_utf8(output.stdout).expect("nmcli failed unexpectedly");
-            stdout.split("\n").for_each(|line| {
-                if line.contains("*") {
-                    let fields = line.split(":").collect::<Vec<&str>>();
-                    ssid = fields[1].to_string();
-                    strength = fields[2].parse::<f32>().unwrap() / 100.;
-                }
-            });
-        }
-        NetworkStats {
-            wifi_strength: strength,
-            wifi_ssid: ssid,
-            wifi_connected: stdout.contains("wifi"),
-            eth_connected: stdout.contains("ethernet"),
-        }
-    } else {
-        panic!("Failed to get network stats with NetworkManager. Is it installed?")
+/// Gets network connectivity stats (yay)
+pub async fn get_network() -> NetworkStats {
+    let network = NetworkManager::new().await.unwrap();
+    let mut stats = NetworkStats {
+        wifi_strength: 0.,
+        wifi_ssid: "N/A".to_string(),
+        wifi_connected: false,
+        has_wireless: false,
+        eth_connected: false,
+    };
+    if let Ok(Some(network)) = network.current_network().await {
+        stats.wifi_ssid = network.ssid;
+        stats.wifi_strength = f32::from(network.strength.unwrap()) / 100.;
+        stats.wifi_connected = true;
     }
+    if let Ok(devices) = network.list_devices().await {
+        for dev in devices {
+            if dev.is_wireless() {
+                stats.has_wireless = true;
+            }
+            if dev.is_wired() && dev.state == nmrs::DeviceState::Activated {
+                stats.eth_connected = true;
+            }
+        }
+    }
+    stats
 }
