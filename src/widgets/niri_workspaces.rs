@@ -7,8 +7,8 @@ mod imp {
 
     use std::{cell::RefCell, sync::mpsc};
 
-    use gtk::glib::subclass::ObjectImplWeakRef;
-    use niri_ipc::{Event, Request, Response, Workspace};
+    use gtk::{glib::subclass::ObjectImplWeakRef, prelude::ButtonExt};
+    use niri_ipc::{Action, Event, Request, Response, Workspace};
 
     use super::*;
 
@@ -103,8 +103,16 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for NiriWorkspacesWidget {
         fn constructed(&self) {
-            //self.update_all();
             self.init_update_timer();
+            // Clicking toggles the overview
+            self.obj().connect_clicked(|_| {
+                let mut socket =
+                    niri_ipc::socket::Socket::connect().expect("Not connected to a Niri session");
+                socket
+                    .send(Request::Action(Action::ToggleOverview {}))
+                    .expect("damn.....")
+                    .unwrap();
+            });
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
