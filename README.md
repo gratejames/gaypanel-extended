@@ -25,6 +25,7 @@ Ok! So! You're gonna need the following:
 - Niri (for the niri workspaces widget. you can remove this but i didn't implement workspaces for another compositor since i don't use another compositor. uh)
 - gtk4-layer-shell
 - gtk4
+- blueprint-compiler
 - libadwaita
 - Rust
 
