@@ -34,7 +34,8 @@ mod imp {
                 self.indicator_bat.set_visible(true);
                 // Icon
                 let mut icon = format!("battery-level-{}0", (battery.charge / 10.).round())
-                    .replace("level-100", "full");
+                    .replace("level-100", "full")
+                    .replace("level-00", "empty");
                 if battery.is_charging {
                     icon += "-charging";
                 }
