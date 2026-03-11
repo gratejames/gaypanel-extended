@@ -19,6 +19,10 @@ This is a opinionated panel for Wayland compositors using layer-shell. The widge
 
 In the future I want to be able to make customizing this panel easier by maybe looking for a ~/.config/gaypanel folder and if there's a panel.blp and styles.css in there, it'll overwrite the panel/styles config. For now we'll have to roll with this since I have a lot of open ended projects and not enough time!!
 
+### Why the word "panel" instead of a bar?
+
+This is something I did just to differentiate this from projects like Waybar which just provide the top bar (and a few minimal widgets to display text). gaypanel contains a few opinionated widgets with dropdowns, which in other words, is like a bar plus like half of a kitchen sink for a full shell
+
 ## This looks cool, I want it
 
 Ok! So! You're gonna need the following:
