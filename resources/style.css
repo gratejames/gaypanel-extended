@@ -25,6 +25,7 @@ button:not(:hover) {
   border-radius: 24px;
   padding: 0 8px;
   font-size: 12px;
+  transition: 0.1s ease padding;
 }
 
 .workspaces .selected {

@@ -17,36 +17,50 @@ mod imp {
     pub struct NiriWorkspacesWidget;
 
     impl NiriWorkspacesWidget {
-        pub fn update_all(&self, mut workspaces: Vec<Workspace>) {
+        pub fn update_all(&self, mut workspaces: Vec<Workspace>, update_layout: bool) {
             workspaces.sort_by(|a, b| a.idx.cmp(&b.idx));
-            while let Some(child) = self.obj().first_child() {
-                child.remove_css_class("selected");
-                self.obj().remove(&child);
-            }
-            for w in workspaces {
-                let label = gtk::Button::new();
-                if w.is_active {
-                    label.set_css_classes(&["selected"]);
+            if update_layout {
+                while let Some(child) = self.obj().first_child() {
+                    child.remove_css_class("selected");
+                    self.obj().remove(&child);
                 }
-                label.connect_clicked(move |_| {
-                    let mut socket = niri_ipc::socket::Socket::connect()
-                        .expect("Not connected to a Niri session");
+                for w in workspaces {
+                    let label = gtk::Button::new();
                     if w.is_active {
-                        socket
-                            .send(Request::Action(Action::ToggleOverview {}))
-                            .expect("damn.....")
-                            .unwrap();
-                    } else {
-                        socket
-                            .send(Request::Action(Action::FocusWorkspace {
-                                reference: niri_ipc::WorkspaceReferenceArg::Id(w.id),
-                            }))
-                            .expect("damn.....")
-                            .unwrap();
+                        label.set_css_classes(&["selected"]);
                     }
-                });
-                label.set_label(&w.name.unwrap_or(format!("{}", w.idx)));
-                self.obj().append(&label);
+                    label.connect_clicked(move |label| {
+                        let mut socket = niri_ipc::socket::Socket::connect()
+                            .expect("Not connected to a Niri session");
+                        if label.has_css_class("selected") {
+                            socket
+                                .send(Request::Action(Action::ToggleOverview {}))
+                                .expect("damn.....")
+                                .unwrap();
+                        } else {
+                            socket
+                                .send(Request::Action(Action::FocusWorkspace {
+                                    reference: niri_ipc::WorkspaceReferenceArg::Id(w.id),
+                                }))
+                                .expect("damn.....")
+                                .unwrap();
+                        }
+                    });
+                    label.set_label(&w.name.unwrap_or(format!("{}", w.idx)));
+                    self.obj().append(&label);
+                }
+            } else {
+                let mut child = self.obj().first_child().unwrap();
+                for w in workspaces {
+                    if w.is_active {
+                        child.set_css_classes(&["selected"]);
+                    } else {
+                        child.remove_css_class("selected");
+                    }
+                    if let Some(sibling) = child.next_sibling() {
+                        child = sibling;
+                    }
+                }
             }
         }
 
@@ -62,11 +76,13 @@ mod imp {
                     let mut read_event = socket.read_events();
                     let mut workspaces: Vec<Workspace> = vec![];
                     while let Ok(e) = read_event() {
+                        let mut workspaces_changed = false;
                         let update = match e {
                             Event::WorkspacesChanged {
                                 workspaces: workspaces_new,
                             } => {
                                 workspaces = workspaces_new;
+                                workspaces_changed = true;
                                 true
                             }
                             Event::WorkspaceActivated { id, focused: _ } => {
@@ -81,7 +97,7 @@ mod imp {
                             let tx = tx.clone();
                             let workspaces = workspaces.clone();
                             gio::spawn_blocking(move || {
-                                tx.send_blocking(workspaces).unwrap();
+                                tx.send_blocking((workspaces, workspaces_changed)).unwrap();
                             });
                         }
                     }
@@ -90,7 +106,7 @@ mod imp {
             glib::spawn_future_local(async move {
                 while let Ok(workspaces) = rx.recv().await {
                     if let Some(a) = this.upgrade() {
-                        a.update_all(workspaces)
+                        a.update_all(workspaces.0, workspaces.1)
                     };
                 }
             });
