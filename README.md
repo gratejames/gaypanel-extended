@@ -1,10 +1,39 @@
 gaypanel
 ========
+
 > gtk + wayland + panel. gaypanel.
 
-i'm so fucking tired, alright
-waybar's codebase is fucking complicated and i just want a simple bar and i can't maintain gaybar (waybar fork) because it's got an annoying fucking codebase
+An opinionated panel for Wayland.
 
-ok? ok. cool. i'm writing a whole fucking panel and you best bet it's gonna be opinionated but it's gonna fucking work and no one is gonna complain
+## Why?
 
-and it's gonna be minimal and it's not gonna have AI bullshit in it cause fuck those people that's why
+I saw that Quickshell was taking up too much RAM (and developing something it was just as hard as developing this) for my liking, and that Waybar was filled with AI slop. And also pretty much every other panel was filled with it too. Terrible! I forked Waybar out of spite and called it Gaybar, heh. But the source code *sucked*. I didn't wanna maintain *that*. Plus Waybar crashed all the time, yikes.
+
+So I said "Fine, I'll drop my other projects to work on this". It didn't take too long!!
+
+## What is this?
+
+This is a opinionated panel for Wayland compositors using layer-shell. The widgets are... yeah, opinionated. Inspired by GNOME shell, but also by Quickshell configs I've been using (before I switched away because those got sloppified™). GOOD NEWS! Unlike GNOME shell you can customize pretty much everything else. Have a look at resources/style.css and resources/ui/panel.blp and configure it to your liking (as long as you know GTK's Blueprint and styles).
+
+In the future I want to be able to make customizing this panel easier by maybe looking for a ~/.config/gaypanel folder and if there's a panel.blp and styles.css in there, it'll overwrite the panel/styles config. For now we'll have to roll with this since I have a lot of open ended projects and not enough time!!
+
+## This looks cool, I want it
+
+Ok! So! You're gonna need the following:
+- NetworkManager
+- Pipewire and WirePlumber (make sure you got wp-ctl)
+- Niri (for the niri workspaces widget. you can remove this but i didn't implement workspaces for another compositor since i don't use another compositor. uh)
+- gtk4-layer-shell
+- gtk4
+- libadwaita
+- Rust
+
+With all of these installed, you can run `cargo run --release` to run it or `cargo build --release` to build it.
+
+## I wanna contribute!
+
+First of, OH MY GOD A CONTRIBUTOR I NEVER HAD ONE OF THOSE
+Second, a few things to note:
+- I said this a million times before but NO AI. thanks
+- I am stupid. Please be patient!
+- I use this myself so I might not like a design decision proposed in your PR because uh, I use it. I don't know what this looks like, so I can't give an example, but I wanted to leave it as a disclaimer
