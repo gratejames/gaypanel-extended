@@ -7,8 +7,6 @@ use gtk::{CompositeTemplate, TemplateChild, gio};
 const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 
 mod imp {
-    use std::thread;
-
     use crate::system;
 
     use super::*;

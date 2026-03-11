@@ -1,5 +1,6 @@
 use crate::widgets::clock::ClockWidget;
 use crate::widgets::controls::SystemControlsWidget;
+use crate::widgets::niri_workspaces::NiriWorkspacesWidget;
 use adw::prelude::*;
 use adw::subclass::application_window::AdwApplicationWindowImpl;
 use adw::subclass::prelude::*;
@@ -47,6 +48,7 @@ impl GayPanel {
     pub fn new(app: &Application) -> Self {
         ClockWidget::new(); // FIXME guh??? why do i gotta do this
         SystemControlsWidget::new(); // FIXME guh??? why do i gotta do this
+        NiriWorkspacesWidget::new(); // FIXME guh??? why do i gotta do this
         glib::Object::builder::<Self>()
             .property("application", app)
             .build()

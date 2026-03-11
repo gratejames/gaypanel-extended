@@ -522,6 +522,8 @@ dependencies = [
  "gtk4-layer-shell",
  "libadwaita",
  "nmrs",
+ "serde",
+ "serde_json",
 ]
 
 [[package]]
