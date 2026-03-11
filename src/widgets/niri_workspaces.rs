@@ -3,11 +3,24 @@ use glib::Properties;
 use gtk::glib;
 use gtk::{CompositeTemplate, gio};
 
-const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
-
 mod imp {
 
+    use std::{cell::RefCell, sync::mpsc};
+
+    use gtk::glib::subclass::ObjectImplWeakRef;
+    use niri_ipc::{Event, Request, Response, Workspace};
+
     use super::*;
+
+    // thank you random stackoverflow user <3
+    thread_local!(
+        static GLOBAL: RefCell<
+            Option<(
+                ObjectImplWeakRef<NiriWorkspacesWidget>,
+                mpsc::Receiver<Vec<Workspace>>,
+            )>,
+        > = RefCell::new(None);
+    );
 
     #[derive(Debug, Default, Properties, CompositeTemplate)]
     #[template(file = "resources/ui/widgets/niri_workspaces.blp")]
@@ -18,43 +31,63 @@ mod imp {
     }
 
     impl NiriWorkspacesWidget {
-        fn update_all(&self) {
-            let mut socket =
-                niri_ipc::socket::Socket::connect().expect("Not connected to a Niri session");
-            let result = socket.send(niri_ipc::Request::Workspaces).unwrap().unwrap();
-            if let niri_ipc::Response::Workspaces(mut workspaces) = result {
-                workspaces.sort_by(|a, b| a.idx.cmp(&b.idx));
-                let strings = workspaces
-                    .iter()
-                    .map(|w| {
-                        let name = w.name.clone().unwrap_or(format!("{}", w.idx));
-                        if w.is_active {
-                            format!("[{}]", name)
-                        } else {
-                            name
-                        }
-                    })
-                    .collect::<Vec<String>>()
-                    .join(" ");
-                self.test.set_label(&strings);
-            }
+        pub fn update_all(&self, mut workspaces: Vec<Workspace>) {
+            workspaces.sort_by(|a, b| a.idx.cmp(&b.idx));
+            let strings = workspaces
+                .iter()
+                .map(|w| {
+                    let name = w.name.clone().unwrap_or(format!("{}", w.idx));
+                    if w.is_active {
+                        format!("[{}]", name)
+                    } else {
+                        name
+                    }
+                })
+                .collect::<Vec<String>>()
+                .join(" ");
+            self.test.set_label(&strings);
         }
 
         // TODO: Maybe dynamically update individual indicators when things change? No idea how to do that without it being... on a timer... lol
         fn init_update_timer(&self) {
-            let closure = {
-                // yeah this is an inline clone!() :neofox_googly_woozy:
-                let this = glib::clone::Downgrade::downgrade(&self);
-                move || -> glib::ControlFlow {
-                    let Some(this) = glib::clone::Upgrade::upgrade(&this) else {
-                        glib::g_debug!(glib::CLONE_MACRO_LOG_DOMAIN, "Failed to upgrade `this`",);
-                        return glib::ControlFlow::Continue;
-                    };
-                    this.update_all();
-                    glib::ControlFlow::Continue
+            let (tx, rx) = mpsc::channel();
+            let mut socket =
+                niri_ipc::socket::Socket::connect().expect("Not connected to a Niri session");
+            let reply = socket.send(Request::EventStream).expect("damn.....");
+            let this = glib::clone::Downgrade::downgrade(&self);
+            GLOBAL.with(|global| {
+                *global.borrow_mut() = Some((this, rx));
+            });
+            // Listen for niri events
+            std::thread::spawn(move || {
+                if matches!(reply, Ok(Response::Handled)) {
+                    let mut read_event = socket.read_events();
+                    let mut workspaces: Vec<Workspace> = vec![];
+                    while let Ok(e) = read_event() {
+                        let update = match e {
+                            Event::WorkspacesChanged {
+                                workspaces: workspaces_new,
+                            } => {
+                                workspaces = workspaces_new;
+                                true
+                            }
+                            Event::WorkspaceActivated { id, focused: _ } => {
+                                workspaces.iter_mut().for_each(|w| {
+                                    w.is_active = if w.id == id { true } else { false };
+                                });
+                                true
+                            }
+                            _ => false,
+                        };
+                        if update {
+                            tx.send(workspaces.clone()).unwrap();
+                            glib::MainContext::default().invoke(|| {
+                                update_niri_widget();
+                            });
+                        }
+                    }
                 }
-            };
-            glib::timeout_add_seconds_local(UPDATE_FREQ, closure);
+            });
         }
     }
 
@@ -76,7 +109,7 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for NiriWorkspacesWidget {
         fn constructed(&self) {
-            self.update_all();
+            //self.update_all();
             self.init_update_timer();
         }
 
@@ -90,6 +123,15 @@ mod imp {
     }
     impl WidgetImpl for NiriWorkspacesWidget {}
     impl ButtonImpl for NiriWorkspacesWidget {}
+
+    fn update_niri_widget() {
+        GLOBAL.with(|global| {
+            if let Some((widget, rx)) = &*global.borrow() {
+                let received: Vec<Workspace> = rx.recv().unwrap();
+                widget.upgrade().unwrap().update_all(received);
+            }
+        });
+    }
 }
 
 glib::wrapper! {
