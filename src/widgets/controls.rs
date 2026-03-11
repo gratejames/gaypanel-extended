@@ -7,6 +7,8 @@ use gtk::{CompositeTemplate, TemplateChild, gio};
 const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 
 mod imp {
+    use std::thread;
+
     use crate::system;
 
     use super::*;
@@ -23,6 +25,8 @@ mod imp {
         pub indicator_mic: TemplateChild<gtk::Image>,
         #[template_child]
         pub indicator_bluetooth: TemplateChild<gtk::Image>,
+        #[template_child]
+        pub indicator_wifi: TemplateChild<gtk::Image>,
     }
 
     impl SystemControlsWidget {
@@ -95,7 +99,25 @@ mod imp {
 
         /// Update network indicator
         fn update_network(&self) {
-            // guuhhhhh??????????
+            let indicator = self.indicator_wifi.clone();
+            let event_handler = async move {
+                let network = system::get_network();
+                indicator.set_visible(network.wifi_connected | network.eth_connected);
+                if network.eth_connected {
+                    indicator.set_icon_name(Some("network-wired"));
+                } else if network.wifi_connected {
+                    indicator.set_icon_name(Some(if network.wifi_strength <= 0.25 {
+                        "network-wireless-signal-weak"
+                    } else if network.wifi_strength <= 0.5 {
+                        "network-wireless-signal-ok"
+                    } else if network.wifi_strength <= 0.75 {
+                        "network-wireless-signal-good"
+                    } else {
+                        "network-wireless-signal-excellent"
+                    }));
+                }
+            };
+            glib::MainContext::default().spawn_local(event_handler);
         }
 
         fn update_all(&self) {
