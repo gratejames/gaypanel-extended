@@ -14,7 +14,7 @@ fn activate(application: &gtk::Application) {
     window.init_layer_shell();
 
     // Display above normal windows
-    window.set_layer(Layer::Overlay);
+    window.set_layer(Layer::Top);
 
     // Push other windows out of the way
     window.auto_exclusive_zone_enable();
