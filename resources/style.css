@@ -11,24 +11,21 @@ button, .workspaces {
   padding: 2px 12px;
 }
 
-.workspaces button {
-  padding: 0;
-}
-
 button:not(:hover) {
   background:transparent;
 }
 
-.workspaces * {
+.workspaces button {
   color: black;
-  background: rgba(255, 255, 255, 0.50);
+  background: rgba(255, 255, 255, 0.3);
   border-radius: 24px;
-  padding: 0 8px;
-  font-size: 12px;
+  padding: 2px 8px;
+  font-size: 11px;
   transition: 0.1s ease padding;
+  min-height: 0;
 }
 
 .workspaces .selected {
   background: white;
-  padding: 0 24px;
+  padding: 0 20px;
 }
