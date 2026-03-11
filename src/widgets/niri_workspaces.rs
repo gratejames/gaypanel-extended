@@ -2,12 +2,10 @@ use adw::subclass::prelude::*;
 use glib::Properties;
 use gtk::glib;
 use gtk::{CompositeTemplate, gio};
-use serde::Deserialize;
 
 const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 
 mod imp {
-    use std::process::Command;
 
     use super::*;
 
@@ -21,16 +19,12 @@ mod imp {
 
     impl NiriWorkspacesWidget {
         fn update_all(&self) {
-            let result = Command::new("niri")
-                .args(["msg", "--json", "workspaces"])
-                .output();
-            if let Ok(output) = result {
-                let stdout =
-                    String::from_utf8(output.stdout).expect("niri msg failed unexpectedly");
-                let mut json: Vec<super::Workspace> = serde_json::from_str(&stdout)
-                    .expect("niri msg produced malformed JSON. the heck?");
-                json.sort_by(|a, b| a.idx.cmp(&b.idx));
-                let strings = json
+            let mut socket =
+                niri_ipc::socket::Socket::connect().expect("Not connected to a Niri session");
+            let result = socket.send(niri_ipc::Request::Workspaces).unwrap().unwrap();
+            if let niri_ipc::Response::Workspaces(mut workspaces) = result {
+                workspaces.sort_by(|a, b| a.idx.cmp(&b.idx));
+                let strings = workspaces
                     .iter()
                     .map(|w| {
                         let name = w.name.clone().unwrap_or(format!("{}", w.idx));
@@ -108,18 +102,4 @@ impl NiriWorkspacesWidget {
     pub fn new() -> Self {
         glib::Object::builder::<Self>().build()
     }
-}
-
-/// Niri workspace struct, deserialized
-#[allow(dead_code)]
-#[derive(Deserialize, Debug)]
-struct Workspace {
-    pub id: usize,
-    pub idx: usize,
-    pub name: Option<String>,
-    pub output: String,
-    pub is_urgent: bool,
-    pub is_active: bool,
-    pub is_focused: bool,
-    pub active_window_id: Option<usize>,
 }
