@@ -1,3 +1,4 @@
+use adw::prelude::*;
 use adw::subclass::prelude::*;
 use glib::Properties;
 use gtk::glib;
@@ -5,9 +6,6 @@ use gtk::{CompositeTemplate, gio};
 
 mod imp {
 
-    use std::{cell::RefCell, sync::mpsc};
-
-    use gtk::{glib::subclass::ObjectImplWeakRef, prelude::ButtonExt};
     use niri_ipc::{Action, Event, Request, Response, Workspace};
 
     use super::*;
@@ -15,27 +13,40 @@ mod imp {
     #[derive(Debug, Default, Properties, CompositeTemplate)]
     #[template(file = "resources/ui/widgets/niri_workspaces.blp")]
     #[properties(wrapper_type = super::NiriWorkspacesWidget)]
-    pub struct NiriWorkspacesWidget {
-        #[template_child]
-        pub test: TemplateChild<gtk::Label>,
-    }
+    pub struct NiriWorkspacesWidget;
 
     impl NiriWorkspacesWidget {
         pub fn update_all(&self, mut workspaces: Vec<Workspace>) {
             workspaces.sort_by(|a, b| a.idx.cmp(&b.idx));
-            let strings = workspaces
-                .iter()
-                .map(|w| {
-                    let name = w.name.clone().unwrap_or(format!("{}", w.idx));
+            while let Some(child) = self.obj().first_child() {
+                child.remove_css_class("selected");
+                self.obj().remove(&child);
+            }
+            for w in workspaces {
+                let label = gtk::Button::new();
+                if w.is_active {
+                    label.set_css_classes(&["selected"]);
+                }
+                label.connect_clicked(move |_| {
+                    let mut socket = niri_ipc::socket::Socket::connect()
+                        .expect("Not connected to a Niri session");
                     if w.is_active {
-                        format!("[{}]", name)
+                        socket
+                            .send(Request::Action(Action::ToggleOverview {}))
+                            .expect("damn.....")
+                            .unwrap();
                     } else {
-                        name
+                        socket
+                            .send(Request::Action(Action::FocusWorkspace {
+                                reference: niri_ipc::WorkspaceReferenceArg::Id(w.id),
+                            }))
+                            .expect("damn.....")
+                            .unwrap();
                     }
-                })
-                .collect::<Vec<String>>()
-                .join(" ");
-            self.test.set_label(&strings);
+                });
+                label.set_label(&w.name.unwrap_or(format!("{}", w.idx)));
+                self.obj().append(&label);
+            }
         }
 
         // TODO: Maybe dynamically update individual indicators when things change? No idea how to do that without it being... on a timer... lol
@@ -89,7 +100,7 @@ mod imp {
     impl ObjectSubclass for NiriWorkspacesWidget {
         const NAME: &'static str = "NiriWorkspacesWidget";
         type Type = super::NiriWorkspacesWidget;
-        type ParentType = gtk::Button;
+        type ParentType = gtk::Box;
 
         fn class_init(klass: &mut Self::Class) {
             Self::bind_template(klass);
@@ -104,15 +115,6 @@ mod imp {
     impl ObjectImpl for NiriWorkspacesWidget {
         fn constructed(&self) {
             self.init_update_timer();
-            // Clicking toggles the overview
-            self.obj().connect_clicked(|_| {
-                let mut socket =
-                    niri_ipc::socket::Socket::connect().expect("Not connected to a Niri session");
-                socket
-                    .send(Request::Action(Action::ToggleOverview {}))
-                    .expect("damn.....")
-                    .unwrap();
-            });
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
@@ -124,12 +126,12 @@ mod imp {
         }
     }
     impl WidgetImpl for NiriWorkspacesWidget {}
-    impl ButtonImpl for NiriWorkspacesWidget {}
+    impl BoxImpl for NiriWorkspacesWidget {}
 }
 
 glib::wrapper! {
     pub struct NiriWorkspacesWidget(ObjectSubclass<imp::NiriWorkspacesWidget>)
-        @extends gtk::Button, gtk::Widget,
+        @extends gtk::Box, gtk::Widget,
         @implements gio::ActionMap, gio::ActionGroup, gtk::ConstraintTarget, gtk::Accessible, gtk::Buildable, gtk::Native, gtk::Root, gtk::Actionable;
 }
 

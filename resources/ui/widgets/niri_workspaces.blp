@@ -1,9 +1,6 @@
 using Gtk 4.0;
 
-template $NiriWorkspacesWidget: Button {
-    Box {
-        Label test {
-            label: "[workspaces]";
-        }
-    }
+template $NiriWorkspacesWidget: Box {
+    css-classes: ["workspaces"];
+    spacing: 8;
 }
