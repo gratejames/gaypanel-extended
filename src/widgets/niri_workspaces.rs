@@ -6,6 +6,7 @@ use gtk::{CompositeTemplate, gio};
 
 mod imp {
 
+    use gtk::EventControllerScrollFlags;
     use niri_ipc::{Action, Event, Request, Response, Workspace};
 
     use super::*;
@@ -115,6 +116,24 @@ mod imp {
     impl ObjectImpl for NiriWorkspacesWidget {
         fn constructed(&self) {
             self.init_update_timer();
+            let controller = gtk::EventControllerScroll::new(EventControllerScrollFlags::VERTICAL);
+            controller.connect_scroll(|_, _, b| {
+                let mut socket =
+                    niri_ipc::socket::Socket::connect().expect("Not connected to a Niri session");
+                if b > 0. {
+                    socket
+                        .send(Request::Action(Action::FocusWorkspaceUp {}))
+                        .unwrap()
+                        .unwrap();
+                } else {
+                    socket
+                        .send(Request::Action(Action::FocusWorkspaceDown {}))
+                        .unwrap()
+                        .unwrap();
+                }
+                glib::Propagation::Proceed
+            });
+            self.obj().add_controller(controller);
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
