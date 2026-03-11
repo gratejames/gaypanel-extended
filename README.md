@@ -1,6 +1,8 @@
 gaypanel
 ========
 
+![](resources/images/preview.png)
+
 > gtk + wayland + panel. gaypanel.
 
 An opinionated panel for Wayland.
