@@ -1,3 +1,8 @@
+@keyframes popover_open {
+  from { opacity: 0; transform: translateY(-10px) scale(0.95); }
+  to { opacity: 1; transform: translateY(0px) scale(1.0); }
+}
+
 /* Make the panel black, with a bold font */
 .panel {
   background: black;
@@ -6,13 +11,68 @@
 }
 
 /* Make buttons pills */
-button, .workspaces {
+button {
   border-radius: 24px;
   padding: 2px 12px;
 }
 
 button:not(:hover) {
   background:transparent;
+}
+
+/*
+  Hack to make the clock widget a fixed size since it doesn't have a monospace font and changes its size all the time (wah)
+  The main side effect of this is that the popover constantly moves to adjust to the button's width which is... yeah...
+*/
+.clock-button {
+  min-width: 128px;
+}
+
+
+/* Popover styling */
+popover.open > contents {
+  animation: popover_open 0.2s ease;
+}
+
+popover > contents {
+  border: 1px solid #424247;
+  background: #36363a;
+  padding: 16px;
+  border-radius: 24px;
+}
+
+/* Calendar styling */
+calendar label {
+   padding: 10px 10px;
+   margin: 4px;
+   border-radius: 24px;
+   font-weight: bold;
+}
+
+calendar .horizontal {
+   border-bottom: unset;
+}
+
+calendar label.day-name {
+   color: #929293;
+   margin: 0;
+   padding: 0 4px;
+}
+
+calendar label.week-number {
+   background: #4a4a4d;
+   border-radius: 8px;
+   color: #929293;
+}
+
+calendar label.today:not(:focus) {
+   background: #4a4a4d;
+   box-shadow: unset;
+}
+
+/* Workspaces theming */
+.workspaces {
+  padding: 2px 4px;
 }
 
 .workspaces button {
@@ -27,5 +87,7 @@ button:not(:hover) {
 
 .workspaces .selected {
   background: white;
-  padding: 0 20px;
+  padding-left: 20px;
+  padding-right: 20px;
 }
+
