@@ -11,13 +11,27 @@
 }
 
 /* Make buttons pills */
-button {
+button.widget {
   border-radius: 24px;
   padding: 2px 12px;
 }
 
-button:not(:hover) {
+button.widget:not(:hover) {
   background:transparent;
+}
+
+button.round {
+  border-radius: 24px;
+}
+
+.quick-settings button {
+  border-radius: 32px;
+  font-size: 16px;
+  padding: 16px 24px;
+}
+
+.quick-settings button:checked {
+  background: var(--accent-bg-color);
 }
 
 /*

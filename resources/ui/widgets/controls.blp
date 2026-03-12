@@ -3,8 +3,8 @@ using Gtk 4.0;
 template $SystemControlsWidget : Box {
     popover: Popover {
         has-arrow: false;
-        width-request: 350;
         css-classes: ["controls"];
+        width-request: 400;
         Box {
             spacing: 12;
             orientation: vertical;
@@ -12,21 +12,23 @@ template $SystemControlsWidget : Box {
             // First row: Battery/power
             CenterBox {
                 [start]
-                Box popover_indicator_bat {
-                    spacing: 4;
-                    Image {
-                        icon-name: "battery-full-symbolic";
-                    }
-                    Label {
-                        label: "67%";
+                Button {
+                    css-classes: ["round"];
+                    Box popover_indicator_bat {
+                        spacing: 4;
+                        Image {
+                            icon-name: "battery-full";
+                        }
+                        Label {
+                            label: "67%";
+                        }
                     }
                 }
                 
                 [end]
                 Button {
-                    Image {
-                        icon-name: "neofox_floof";
-                    }
+                    css-classes: ["round"];
+                    icon-name: "system-shutdown-symbolic";
                 }
             }
 
@@ -34,18 +36,19 @@ template $SystemControlsWidget : Box {
             Box {
                 orientation: horizontal;
                 spacing: 12;
+                hexpand-set: true;
 
                 Image { // Mayyybe make this dynamic?
                     icon-name: "audio-volume-high";
                 }
 
                 Scale {
+                    hexpand: true;
                     adjustment: Adjustment {
                         lower: 0;
                         upper: 1;
                         step-increment: 0.01;
                     };
-                    width-request: 350;
                 }
             }
             
@@ -53,24 +56,85 @@ template $SystemControlsWidget : Box {
             Box {
                 orientation: horizontal;
                 spacing: 12;
+                hexpand-set: true;
 
                 Image {
                     icon-name: "display-brightness";
                 }
 
                 Scale {
+                    hexpand: true;
                     adjustment: Adjustment {
                         lower: 0;
                         upper: 1;
                         step-increment: 0.01;
                     };
-                    width-request: 350;
+                }
+            }
+
+            // Buttons
+            Grid {
+                css-classes: ["quick-settings"];
+                column-homogeneous: true;
+                column-spacing: 12;
+                row-spacing: 12;
+
+                ToggleButton {
+                    Box {
+                        spacing: 12;
+                        Image {
+                            icon-name: "network-wireless";
+                            icon-size: normal;
+                        }
+                        Label {
+                            label: "Networks";
+                        }
+                    }
+                    layout {
+                        column: 0;
+                        row: 0;
+                    }
+                }
+                
+                ToggleButton {
+                    Box {
+                        spacing: 12;
+                        Image {
+                            icon-name: "bluetooth";
+                            icon-size: normal;
+                        }
+                        Label {
+                            label: "Bluetooth";
+                        }
+                    }
+                    layout {
+                        column: 1;
+                        row: 0;
+                    }
+                }
+
+                Button {
+                    Box {
+                        spacing: 12;
+                        Image {
+                            icon-name: "power-profile-balanced";
+                            icon-size: normal;
+                        }
+                        Label {
+                            label: "Balanced";
+                        }
+                    }
+                    layout {
+                        column: 0;
+                        row: 1;
+                    }
                 }
             }
         }
     };
 
     Button button {
+        css-classes: ["widget"];
         Box {
             spacing: 12;
             // WiFi
