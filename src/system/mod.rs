@@ -30,11 +30,15 @@ pub struct NetworkStats {
 pub fn get_battery() -> Option<BatteryStats> {
     if let Ok(manager) = battery::Manager::new() {
         if let Ok(mut batteries) = manager.batteries() {
-            let battery = batteries.nth(0).unwrap().unwrap();
-            Some(BatteryStats {
-                charge: f32::from(battery.state_of_charge() * 100.).round(),
-                is_charging: battery.state() == battery::State::Charging,
-            })
+            // This should get the first battery (aka same behavior as old batteries.nth(0))
+            match batteries.next() {
+                Some(Ok(battery)) => Some(BatteryStats {
+                    charge: f32::from(battery.state_of_charge() * 100.).round(),
+                    is_charging: battery.state() == battery::State::Charging,
+                }),
+                Some(Err(_e)) => None, // I guess this error could be handled but I dont see the point of that rn
+                None => None // No battery found
+            }
         } else {
             None
         }
