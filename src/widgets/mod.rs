@@ -2,3 +2,37 @@ pub mod clock;
 pub mod controls;
 pub mod niri_workspaces;
 pub mod window;
+
+#[macro_export]
+macro_rules! setup_popover {
+    ($self: expr) => {
+        let popover = $self.popover.borrow();
+        popover.set_parent(&$self.obj().clone());
+        popover.set_offset(16, 16);
+        // Connect popover close
+        popover.connect_hide(|popover| {
+            popover.remove_css_class("open");
+        });
+        popover.connect_show(|popover| {
+            popover.add_css_class("open");
+        });
+        // Connect clicked -> popup
+        $self.button.connect_clicked(gtk::glib::clone!(
+            #[strong(rename_to = obj)]
+            $self.obj(),
+            #[strong(rename_to=popover)]
+            $self.popover,
+            move |_| {
+                popover
+                    .borrow()
+                    .set_pointing_to(Some(&gtk::gdk::Rectangle::new(
+                        -15, // FIXME Hacky...
+                        0,
+                        obj.width(),
+                        obj.height(),
+                    )));
+                popover.borrow().popup();
+            }
+        ));
+    };
+}

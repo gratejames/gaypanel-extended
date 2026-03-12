@@ -1,32 +1,103 @@
 using Gtk 4.0;
 
-template $SystemControlsWidget : Button {
-    Box {
-        spacing: 12;
-        // WiFi
-        Image indicator_wifi {
-            icon-name: "network-wireless-signal-excellent";
-        }
-        // Bluetooth
-        Image indicator_bluetooth {
-            icon-name: "bluetooth";
-        }
-        // Volume
-        Image indicator_volume {
-            icon-name: "audio-volume-high";
-        }
-        // Volume
-        Image indicator_mic {
-            icon-name: "microphone-sensitivity-low";
-        }
-        // Battery
-        Box indicator_bat {
-            spacing: 4;
-            Image {
-                icon-name: "battery-full-symbolic";
+template $SystemControlsWidget : Box {
+    popover: Popover {
+        has-arrow: false;
+        width-request: 350;
+        css-classes: ["controls"];
+        Box {
+            spacing: 12;
+            orientation: vertical;
+
+            // First row: Battery/power
+            CenterBox {
+                [start]
+                Box popover_indicator_bat {
+                    spacing: 4;
+                    Image {
+                        icon-name: "battery-full-symbolic";
+                    }
+                    Label {
+                        label: "67%";
+                    }
+                }
+                
+                [end]
+                Button {
+                    Image {
+                        icon-name: "neofox_floof";
+                    }
+                }
             }
-            Label {
-                label: "67%";
+
+            // Second row: Sound
+            Box {
+                orientation: horizontal;
+                spacing: 12;
+
+                Image { // Mayyybe make this dynamic?
+                    icon-name: "audio-volume-high";
+                }
+
+                Scale {
+                    adjustment: Adjustment {
+                        lower: 0;
+                        upper: 1;
+                        step-increment: 0.01;
+                    };
+                    width-request: 350;
+                }
+            }
+            
+            // Third row: Brightness
+            Box {
+                orientation: horizontal;
+                spacing: 12;
+
+                Image {
+                    icon-name: "display-brightness";
+                }
+
+                Scale {
+                    adjustment: Adjustment {
+                        lower: 0;
+                        upper: 1;
+                        step-increment: 0.01;
+                    };
+                    width-request: 350;
+                }
+            }
+        }
+    };
+
+    Button button {
+        Box {
+            spacing: 12;
+            // WiFi
+            Image indicator_wifi {
+                icon-name: "network-wireless-signal-excellent";
+            }
+            // Bluetooth
+            Image indicator_bluetooth {
+                icon-name: "bluetooth";
+            }
+            // Volume
+            Image indicator_volume {
+                icon-name: "audio-volume-high";
+            }
+            // Volume
+            Image indicator_mic {
+                icon-name: "microphone-sensitivity-low";
+            }
+            // Battery
+            Box indicator_bat {
+                spacing: 4;
+                Image {
+                    icon-name: "battery-full-symbolic";
+                }
+                Label {
+                    label: "67%";
+                }
             }
         }
     }

@@ -3,11 +3,13 @@ use adw::subclass::prelude::*;
 use glib::Properties;
 use gtk::glib;
 use gtk::{CompositeTemplate, TemplateChild, gio};
+use std::cell::RefCell;
 
 const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 
 mod imp {
-    use crate::system;
+
+    use crate::{setup_popover, system};
 
     use super::*;
 
@@ -15,6 +17,10 @@ mod imp {
     #[template(file = "resources/ui/widgets/controls.blp")]
     #[properties(wrapper_type = super::SystemControlsWidget)]
     pub struct SystemControlsWidget {
+        #[property(get, set)]
+        pub popover: RefCell<gtk::Popover>,
+        #[template_child]
+        pub button: TemplateChild<gtk::Button>,
         #[template_child]
         pub indicator_bat: TemplateChild<gtk::Box>,
         #[template_child]
@@ -154,7 +160,7 @@ mod imp {
     impl ObjectSubclass for SystemControlsWidget {
         const NAME: &'static str = "SystemControlsWidget";
         type Type = super::SystemControlsWidget;
-        type ParentType = gtk::Button;
+        type ParentType = gtk::Box;
 
         fn class_init(klass: &mut Self::Class) {
             Self::bind_template(klass);
@@ -170,6 +176,8 @@ mod imp {
         fn constructed(&self) {
             self.update_all();
             self.init_update_timer();
+            // Set up popover
+            setup_popover!(self);
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
@@ -181,12 +189,12 @@ mod imp {
         }
     }
     impl WidgetImpl for SystemControlsWidget {}
-    impl ButtonImpl for SystemControlsWidget {}
+    impl BoxImpl for SystemControlsWidget {}
 }
 
 glib::wrapper! {
     pub struct SystemControlsWidget(ObjectSubclass<imp::SystemControlsWidget>)
-        @extends gtk::Button, gtk::Widget,
+        @extends gtk::Box, gtk::Widget,
         @implements gio::ActionMap, gio::ActionGroup, gtk::ConstraintTarget, gtk::Accessible, gtk::Buildable, gtk::Native, gtk::Root, gtk::Actionable;
 }
 

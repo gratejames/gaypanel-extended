@@ -12,6 +12,8 @@ mod imp {
 
     use gtk::{gdk::Rectangle, glib::clone};
 
+    use crate::setup_popover;
+
     use super::*;
 
     #[derive(Debug, Default, Properties, CompositeTemplate)]
@@ -23,7 +25,7 @@ mod imp {
         #[property(get, set)]
         pub popover: RefCell<gtk::Popover>,
         #[template_child]
-        pub clock: TemplateChild<gtk::Button>,
+        pub button: TemplateChild<gtk::Button>,
     }
 
     #[glib::object_subclass]
@@ -50,7 +52,7 @@ mod imp {
                     #[strong(rename_to = obj)]
                     self.obj(),
                     #[strong(rename_to = clock)]
-                    self.clock,
+                    self.button,
                     move || {
                         clock.set_label(&format!(
                             "{}",
@@ -61,38 +63,13 @@ mod imp {
                 ),
             );
             // Set up popover
-            let popover = self.popover.borrow();
-            popover.set_parent(&self.obj().clone());
-            popover.set_offset(16, 16);
-            // Connect popover close
-            popover.connect_hide(|popover| {
-                popover.remove_css_class("open");
-            });
-            popover.connect_show(|popover| {
-                popover.add_css_class("open");
-            });
-            // Connect clicked -> popup
-            self.clock.connect_clicked(clone!(
-                #[strong(rename_to = obj)]
-                self.obj(),
-                #[strong(rename_to=popover)]
-                self.popover,
-                move |_| {
-                    popover.borrow().set_pointing_to(Some(&Rectangle::new(
-                        -15, // FIXME Hacky...
-                        0,
-                        obj.width(),
-                        obj.height(),
-                    )));
-                    popover.borrow().popup();
-                }
-            ));
+            setup_popover!(self);
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
             for s in p {
                 if s.name() == "format" {
-                    self.clock.set_label(&format!(
+                    self.button.set_label(&format!(
                         "{}",
                         Local::now().format(&self.obj().property::<String>("format"))
                     ));

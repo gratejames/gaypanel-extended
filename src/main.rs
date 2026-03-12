@@ -7,7 +7,6 @@ mod widgets;
 
 fn activate(application: &gtk::Application) {
     // Create a normal GTK window however you like
-    //let window = gtk::ApplicationWindow::new(application);
     let window = widgets::window::GayPanel::new(application);
 
     // Before the window is first realized, set it up to be a layer surface
