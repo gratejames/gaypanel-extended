@@ -9,9 +9,14 @@ const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 
 mod imp {
 
+    use std::{os::unix::process::CommandExt, process::Command};
+
     use gtk::glib::clone;
 
-    use crate::{f_child, l_child, setup_popover, system};
+    use crate::{
+        f_child, l_child, setup_popover,
+        system::{self, VolumeStats},
+    };
 
     use super::*;
 
@@ -21,6 +26,8 @@ mod imp {
     pub struct SystemControlsWidget {
         #[property(get, set)]
         pub popover: RefCell<gtk::Popover>,
+        #[property(get, set)]
+        pub power_command: RefCell<String>,
         #[template_child]
         pub button: TemplateChild<gtk::Button>,
         #[template_child]
@@ -46,6 +53,8 @@ mod imp {
         pub popover_bluetooth: TemplateChild<gtk::ToggleButton>,
         #[template_child]
         pub popover_ppd: TemplateChild<gtk::Button>,
+        #[template_child]
+        pub popover_power: TemplateChild<gtk::Button>,
     }
 
     impl SystemControlsWidget {
@@ -83,23 +92,68 @@ mod imp {
                 #[weak(rename_to=this)]
                 self,
                 move |_| {
-                    if let Some(ppd) = system::get_ppd() {
+                    if let Some(ppd) = system::get_power_profile() {
                         let profile = match ppd {
                             system::PowerProfile::Battery => system::PowerProfile::Balanced,
                             system::PowerProfile::Balanced => system::PowerProfile::Performance,
                             system::PowerProfile::Performance => system::PowerProfile::Battery,
                         };
-                        system::set_ppd(profile.clone());
+                        system::set_power_profile(profile.clone());
                         this.update_ppd(Some(profile));
                     }
                 }
             ));
         }
 
+        fn connect_power(&self) {
+            self.popover_power.connect_clicked(clone!(
+                #[weak(rename_to=this)]
+                self,
+                move |_| {
+                    let power_command = this.power_command.borrow();
+                    if power_command.len() > 0 {
+                        let _ = Command::new(power_command.clone()).spawn();
+                    }
+                }
+            ));
+        }
+
+        fn connect_sound(&self) {
+            l_child!(self.popover_sound, gtk::Scale).connect_value_changed(clone!(
+                #[weak(rename_to=this)]
+                self,
+                move |sound| {
+                    let mut volume = system::get_volume();
+                    let value = sound.value();
+                    gio::spawn_blocking(move || {
+                        system::set_volume_out(value);
+                    });
+                    volume.0.volume = value as f32;
+                    this.update_sound(volume);
+                }
+            ));
+        }
+
+        fn connect_brightness(&self) {
+            l_child!(self.popover_brightness, gtk::Scale).connect_value_changed(clone!(
+                #[weak(rename_to=this)]
+                self,
+                move |brightness| {
+                    let value = brightness.value();
+                    gio::spawn_blocking(move || {
+                        system::set_brightness(value);
+                    });
+                    this.update_brightness();
+                }
+            ));
+        }
         fn connect_all(&self) {
             self.connect_bluetooth();
             self.connect_networks();
             self.connect_ppd();
+            self.connect_power();
+            self.connect_sound();
+            self.connect_brightness();
         }
 
         /// Updates battery indicator
@@ -149,8 +203,7 @@ mod imp {
         }
 
         /// Updates sound indicators
-        fn update_sound(&self) {
-            let volume = system::get_volume();
+        fn update_sound(&self, volume: (VolumeStats, Option<VolumeStats>)) {
             let icon = if volume.0.volume == 0. || volume.0.muted {
                 "audio-volume-muted"
             } else if volume.0.volume <= 0.3 {
@@ -181,7 +234,10 @@ mod imp {
             }
             // Popover indicators
             f_child!(self.popover_sound, gtk::Image).set_icon_name(Some(icon));
-            l_child!(self.popover_sound, gtk::Scale).set_value(volume.0.volume as f64);
+            let slider = l_child!(self.popover_sound, gtk::Scale).clone();
+            if slider.value() as f32 != volume.0.volume {
+                slider.set_value(volume.0.volume as f64);
+            }
         }
 
         /// Update bluetooth indicator
@@ -283,10 +339,10 @@ mod imp {
         }
 
         fn update_all(&self) {
-            self.update_ppd(system::get_ppd()); // FIXME this overrides the button sometimes and makes it janky and that sucks :(
+            self.update_ppd(system::get_power_profile()); // FIXME this overrides the button sometimes and makes it janky and that sucks :(
             self.update_brightness();
             self.update_battery();
-            self.update_sound();
+            self.update_sound(system::get_volume());
             self.update_bluetooth();
             self.update_network();
         }

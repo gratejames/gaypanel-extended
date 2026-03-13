@@ -1,6 +1,7 @@
 using Gtk 4.0;
 
 template $SystemControlsWidget : Box {
+    power_command: "wleave";
     popover: Popover {
         has-arrow: false;
         css-classes: ["controls"];
@@ -26,7 +27,7 @@ template $SystemControlsWidget : Box {
                 }
                 
                 [end]
-                Button {
+                Button popover_power {
                     css-classes: ["round"];
                     icon-name: "system-shutdown-symbolic";
                 }
@@ -47,7 +48,6 @@ template $SystemControlsWidget : Box {
                     adjustment: Adjustment {
                         lower: 0.0;
                         upper: 1.0;
-                        step-increment: 0.01;
                     };
                 }
             }

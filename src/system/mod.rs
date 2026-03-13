@@ -76,7 +76,7 @@ pub fn get_volume() -> (VolumeStats, Option<VolumeStats>) {
             let stdout =
                 String::from_utf8(output_source.stdout).expect("wpctl failed unexpectedly");
             Some(VolumeStats {
-                volume: stdout[8..11].parse::<f32>().unwrap(),
+                volume: stdout[8..12].parse::<f32>().unwrap(),
                 muted: stdout.contains("[MUTED]"),
             })
         } else {
@@ -84,7 +84,7 @@ pub fn get_volume() -> (VolumeStats, Option<VolumeStats>) {
         };
         (
             VolumeStats {
-                volume: stdout[8..11].parse::<f32>().unwrap(),
+                volume: stdout[8..12].parse::<f32>().unwrap(),
                 muted: stdout.contains("[MUTED]"),
             },
             source,
@@ -181,7 +181,7 @@ pub fn get_brightness() -> Option<f32> {
 }
 
 /// Returns the current power profile
-pub fn get_ppd() -> Option<PowerProfile> {
+pub fn get_power_profile() -> Option<PowerProfile> {
     if let Ok(connection) = Connection::system()
         && let Ok(proxy) = PpdProxyBlocking::new(&connection)
         && let Ok(profile) = proxy.active_profile()
@@ -198,6 +198,7 @@ pub fn get_ppd() -> Option<PowerProfile> {
     }
 }
 
+//TODO async? wait for this to finish???
 /// Toggles bluetooth
 #[tokio::main(flavor = "current_thread")]
 pub async fn set_bluetooth(state: bool) {
@@ -214,8 +215,9 @@ pub async fn set_wifi(state: bool) -> Result<(), nmrs::ConnectionError> {
     nm.set_wifi_enabled(state).await
 }
 
+//TODO async?
 /// Sets (attempts to set) power profile
-pub fn set_ppd(profile: PowerProfile) {
+pub fn set_power_profile(profile: PowerProfile) {
     if let Ok(connection) = Connection::system()
         && let Ok(proxy) = PpdProxyBlocking::new(&connection)
     {
@@ -226,4 +228,20 @@ pub fn set_ppd(profile: PowerProfile) {
         };
         proxy.set_active_profile(string.to_string()).unwrap();
     }
+}
+
+/// Sets the volume of the main sink
+pub fn set_volume_out(vol: f64) {
+    Command::new("wpctl")
+        .args(["set-volume", "@DEFAULT_AUDIO_SINK@", &vol.to_string()])
+        .spawn()
+        .unwrap();
+}
+
+/// Sets brightness
+pub fn set_brightness(val: f64) {
+    Command::new("brightnessctl")
+        .args(["set", &format!("{}%", val * 100.)])
+        .spawn()
+        .unwrap();
 }
