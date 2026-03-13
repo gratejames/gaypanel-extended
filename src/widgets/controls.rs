@@ -147,7 +147,8 @@ mod imp {
                 indicator_bluetooth.set_icon_name(Some(icon));
                 popover_bluetooth.set_active(bluetooth.on);
                 f_child!(popover_box, gtk::Image).set_icon_name(Some(icon));
-                l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_visible(bluetooth.on);
+                l_child!(l_child!(popover_box, gtk::Box), gtk::Label)
+                    .set_visible(bluetooth.paired_device.is_some());
                 l_child!(l_child!(popover_box, gtk::Box), gtk::Label)
                     .set_label(&bluetooth.paired_device.unwrap_or_default());
             };
