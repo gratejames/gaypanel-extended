@@ -144,7 +144,7 @@ mod imp {
             let indicator_bluetooth = self.indicator_bluetooth.clone();
             let event_handler = async move {
                 let bluetooth = system::get_bluetooth();
-                let icon = if bluetooth.paired {
+                let icon = if bluetooth.paired_device.is_some() {
                     "bluetooth-active"
                 } else if bluetooth.on {
                     "bluetooth"
@@ -157,7 +157,7 @@ mod imp {
                 f_child!(popover_box, gtk::Image).set_icon_name(Some(icon));
                 l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_visible(bluetooth.on);
                 l_child!(l_child!(popover_box, gtk::Box), gtk::Label)
-                    .set_label(&bluetooth.paired_name);
+                    .set_label(&bluetooth.paired_device.unwrap_or_default());
             };
             glib::MainContext::default().spawn_local(event_handler);
         }

@@ -27,8 +27,7 @@ pub struct NetworkStats {
 
 pub struct BluetoothStats {
     pub on: bool,
-    pub paired: bool,
-    pub paired_name: String,
+    pub paired_device: Option<String>,
 }
 
 /// Gets statistics of the first battery found.
@@ -93,23 +92,21 @@ pub async fn get_bluetooth() -> BluetoothStats {
         && let Ok(adapter) = session.default_adapter().await
     {
         let addresses = adapter.device_addresses().await.unwrap();
-        let mut name = "".to_string();
+        let mut name = None;
         for a in addresses {
             let dev = adapter.device(a.clone()).unwrap();
             if dev.is_connected().await.unwrap() {
-                name = dev.name().await.unwrap().unwrap_or_default();
+                name = Some(dev.name().await.unwrap().unwrap_or_default());
             }
         }
         BluetoothStats {
             on: adapter.is_powered().await.unwrap(),
-            paired: name.len() > 0,
-            paired_name: name,
+            paired_device: name,
         }
     } else {
         BluetoothStats {
             on: false,
-            paired: false,
-            paired_name: "".to_string(),
+            paired_device: None,
         }
     }
 }
