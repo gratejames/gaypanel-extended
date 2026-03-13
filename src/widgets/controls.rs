@@ -78,9 +78,28 @@ mod imp {
             ));
         }
 
+        fn connect_ppd(&self) {
+            self.popover_ppd.connect_clicked(clone!(
+                #[weak(rename_to=this)]
+                self,
+                move |_| {
+                    if let Some(ppd) = system::get_ppd() {
+                        let profile = match ppd {
+                            system::PowerProfile::Battery => system::PowerProfile::Balanced,
+                            system::PowerProfile::Balanced => system::PowerProfile::Performance,
+                            system::PowerProfile::Performance => system::PowerProfile::Battery,
+                        };
+                        system::set_ppd(profile.clone());
+                        this.update_ppd(Some(profile));
+                    }
+                }
+            ));
+        }
+
         fn connect_all(&self) {
             self.connect_bluetooth();
             self.connect_networks();
+            self.connect_ppd();
         }
 
         /// Updates battery indicator
@@ -245,9 +264,9 @@ mod imp {
             }
         }
 
-        fn update_ppd(&self) {
+        fn update_ppd(&self, profile: Option<system::PowerProfile>) {
             let popover_box = f_child!(self.popover_ppd, gtk::Box).clone();
-            if let Some(ppd) = system::get_ppd() {
+            if let Some(ppd) = profile {
                 let (icon, name) = match ppd {
                     system::PowerProfile::Battery => ("power-profile-power-saver", "Battery"),
                     system::PowerProfile::Balanced => ("power-profile-balanced", "Balanced"),
@@ -264,7 +283,7 @@ mod imp {
         }
 
         fn update_all(&self) {
-            self.update_ppd();
+            self.update_ppd(system::get_ppd()); // FIXME this overrides the button sometimes and makes it janky and that sucks :(
             self.update_brightness();
             self.update_battery();
             self.update_sound();

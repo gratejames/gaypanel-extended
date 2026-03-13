@@ -33,6 +33,7 @@ pub struct BluetoothStats {
     pub paired_device: Option<String>,
 }
 
+#[derive(Clone)]
 pub enum PowerProfile {
     Battery,
     Balanced,
@@ -211,4 +212,18 @@ pub async fn set_bluetooth(state: bool) {
 pub async fn set_wifi(state: bool) -> Result<(), nmrs::ConnectionError> {
     let nm = NetworkManager::new().await.unwrap();
     nm.set_wifi_enabled(state).await
+}
+
+/// Sets (attempts to set) power profile
+pub fn set_ppd(profile: PowerProfile) {
+    if let Ok(connection) = Connection::system()
+        && let Ok(proxy) = PpdProxyBlocking::new(&connection)
+    {
+        let string = match profile {
+            PowerProfile::Battery => "power-saver",
+            PowerProfile::Balanced => "balanced",
+            PowerProfile::Performance => "performance",
+        };
+        proxy.set_active_profile(string.to_string()).unwrap();
+    }
 }
