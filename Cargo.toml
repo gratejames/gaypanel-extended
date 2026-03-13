@@ -13,4 +13,6 @@ gtk = { version = "^0.10", package = "gtk4", features = ["v4_18", "blueprint"] }
 gtk4-layer-shell = "0.7.1"
 niri-ipc = "25.11.0" # TODO put in feature
 nmrs = "2.0.1"
+ppd = "0.1.7"
 tokio = "1.50.0"
+zbus = "5.14.0"

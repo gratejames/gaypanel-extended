@@ -1,6 +1,8 @@
 use std::process::Command;
 
 use nmrs::NetworkManager;
+use ppd::{PpdProxyBlocking, Result};
+use zbus::blocking::Connection;
 
 /// NOTE (writing this down somewhere)
 /// always prefer running a command to adding another rust dependency. why? cause like. if that command comes with the dependency
@@ -28,6 +30,12 @@ pub struct NetworkStats {
 pub struct BluetoothStats {
     pub on: bool,
     pub paired_device: Option<String>,
+}
+
+pub enum PowerProfile {
+    Battery,
+    Balanced,
+    Performance,
 }
 
 /// Gets statistics of the first battery found.
@@ -160,6 +168,24 @@ pub fn get_brightness() -> Option<f32> {
             Some(get / max)
         } else {
             None
+        }
+    } else {
+        None
+    }
+}
+
+/// Returns the current power profile
+pub fn get_ppd() -> Option<PowerProfile> {
+    if let Ok(connection) = Connection::system()
+        && let Ok(proxy) = PpdProxyBlocking::new(&connection)
+        && let Ok(profile) = proxy.active_profile()
+    {
+        // Get current profile
+        match profile.as_str() {
+            "performance" => Some(PowerProfile::Performance),
+            "balanced" => Some(PowerProfile::Balanced),
+            "power-saver" => Some(PowerProfile::Battery),
+            _ => None,
         }
     } else {
         None

@@ -206,7 +206,26 @@ mod imp {
             }
         }
 
+        fn update_ppd(&self) {
+            let popover_box = f_child!(self.popover_ppd, gtk::Box).clone();
+            if let Some(ppd) = system::get_ppd() {
+                let (icon, name) = match ppd {
+                    system::PowerProfile::Battery => ("power-profile-power-saver", "Battery"),
+                    system::PowerProfile::Balanced => ("power-profile-balanced", "Balanced"),
+                    system::PowerProfile::Performance => {
+                        ("power-profile-performance", "Performance")
+                    }
+                };
+                f_child!(popover_box, gtk::Image).set_icon_name(Some(icon));
+                l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_visible(true);
+                l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_label(name);
+            } else {
+                l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_visible(false);
+            }
+        }
+
         fn update_all(&self) {
+            self.update_ppd();
             self.update_brightness();
             self.update_battery();
             self.update_sound();
