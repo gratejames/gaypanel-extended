@@ -1,7 +1,7 @@
 use std::process::Command;
 
 use nmrs::NetworkManager;
-use ppd::{PpdProxyBlocking, Result};
+use ppd::PpdProxyBlocking;
 use zbus::blocking::Connection;
 
 /// NOTE (writing this down somewhere)
@@ -23,6 +23,7 @@ pub struct NetworkStats {
     pub wifi_strength: f32,
     pub wifi_ssid: String,
     pub wifi_connected: bool,
+    pub wifi_on: bool,
     pub has_wireless: bool,
     pub eth_connected: bool,
 }
@@ -126,9 +127,13 @@ pub async fn get_network() -> NetworkStats {
         wifi_strength: 0.,
         wifi_ssid: "N/A".to_string(),
         wifi_connected: false,
+        wifi_on: false,
         has_wireless: false,
         eth_connected: false,
     };
+    if let Ok(wifi_on) = network.wifi_enabled().await {
+        stats.wifi_on = wifi_on;
+    }
     if let Ok(Some(network)) = network.current_network().await {
         stats.wifi_ssid = network.ssid;
         stats.wifi_strength = f32::from(network.strength.unwrap()) / 100.;
@@ -200,4 +205,10 @@ pub async fn set_bluetooth(state: bool) {
     {
         adapter.set_powered(state).await.unwrap();
     }
+}
+
+/// Toggles WiFi
+pub async fn set_wifi(state: bool) -> Result<(), nmrs::ConnectionError> {
+    let nm = NetworkManager::new().await.unwrap();
+    nm.set_wifi_enabled(state).await
 }

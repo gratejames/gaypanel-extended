@@ -50,7 +50,7 @@ mod imp {
 
     impl SystemControlsWidget {
         fn connect_bluetooth(&self) {
-            self.popover_bluetooth.connect_toggled(clone!(
+            self.popover_bluetooth.connect_clicked(clone!(
                 #[weak(rename_to=this)]
                 self,
                 move |button| {
@@ -60,8 +60,27 @@ mod imp {
             ));
         }
 
+        fn connect_networks(&self) {
+            self.popover_networks.connect_clicked(clone!(
+                #[weak(rename_to=this)]
+                self,
+                move |button| {
+                    let button = button.clone();
+                    let active = button.is_active();
+                    glib::MainContext::default().spawn_local(async move {
+                        if system::set_wifi(active).await.is_err() {
+                            button.set_active(!active);
+                        } else {
+                            this.update_network();
+                        }
+                    });
+                }
+            ));
+        }
+
         fn connect_all(&self) {
             self.connect_bluetooth();
+            self.connect_networks();
         }
 
         /// Updates battery indicator
@@ -179,14 +198,14 @@ mod imp {
             let event_handler = async move {
                 let network = system::get_network().await;
                 let popover_networks_box = f_child!(popover_networks, gtk::Box).clone();
-                indicator.set_visible(network.wifi_connected | network.eth_connected);
-                popover_networks.set_active(network.wifi_connected | network.eth_connected);
+                indicator.set_visible(network.wifi_on | network.eth_connected);
+                popover_networks.set_active(network.wifi_on | network.eth_connected);
                 l_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label).set_visible(false); // Hide secondary label
                 let icon = if network.eth_connected {
                     f_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
                         .set_label("Wired");
                     "network-wired"
-                } else if network.has_wireless {
+                } else if network.has_wireless || network.wifi_on {
                     if network.wifi_connected {
                         f_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
                             .set_label("Wi-Fi");
@@ -203,6 +222,8 @@ mod imp {
                         } else {
                             "network-wireless-signal-excellent"
                         }
+                    } else if network.wifi_on {
+                        "network-wireless-offline"
                     } else {
                         "network-wireless-disabled"
                     }
@@ -210,6 +231,7 @@ mod imp {
                     "network-wired-disconnected"
                 };
                 indicator.set_icon_name(Some(icon));
+                f_child!(popover_networks_box, gtk::Image).set_icon_name(Some(icon));
             };
             glib::MainContext::default().spawn_local(event_handler);
         }
