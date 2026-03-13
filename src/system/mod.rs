@@ -85,36 +85,32 @@ pub fn get_volume() -> (VolumeStats, Option<VolumeStats>) {
     }
 }
 
-// FIXME: contain stats, including if bluetooth is paired. need to charge a device first lol
+// FIXME: A lot of unwraps. I am pretty sure they're guaranteed to be alright, but... we could get errors here, I guess...
 /// Returns true if bluetooth is powered on
-pub fn get_bluetooth() -> BluetoothStats {
-    let result_on = Command::new("bluetoothctl").args(["show"]).output();
-    let result_paired = Command::new("bluetoothctl")
-        .args(["devices", "Connected"])
-        .output();
-    let on = if let Ok(output) = result_on {
-        let stdout = String::from_utf8(output.stdout).expect("bluetoothctl failed unexpectedly");
-        stdout.contains("Powered: yes")
+#[tokio::main(flavor = "current_thread")]
+pub async fn get_bluetooth() -> BluetoothStats {
+    if let Ok(session) = bluer::Session::new().await
+        && let Ok(adapter) = session.default_adapter().await
+    {
+        let addresses = adapter.device_addresses().await.unwrap();
+        let mut name = "".to_string();
+        for a in addresses {
+            let dev = adapter.device(a.clone()).unwrap();
+            if dev.is_connected().await.unwrap() {
+                name = dev.name().await.unwrap().unwrap_or_default();
+            }
+        }
+        BluetoothStats {
+            on: adapter.is_powered().await.unwrap(),
+            paired: name.len() > 0,
+            paired_name: name,
+        }
     } else {
-        false
-    };
-    let (paired, name) = if let Ok(output) = result_paired {
-        let stdout = String::from_utf8(output.stdout).expect("bluetoothctl failed unexpectedly");
-        (
-            stdout.contains("Device"),
-            if stdout.len() > 25 {
-                stdout[25..].to_string().replace("\n", "")
-            } else {
-                "".to_string()
-            },
-        )
-    } else {
-        (false, "".to_string())
-    };
-    BluetoothStats {
-        on,
-        paired,
-        paired_name: name,
+        BluetoothStats {
+            on: false,
+            paired: false,
+            paired_name: "".to_string(),
+        }
     }
 }
 

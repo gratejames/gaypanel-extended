@@ -140,20 +140,26 @@ mod imp {
         /// Update bluetooth indicator
         fn update_bluetooth(&self) {
             let popover_box = f_child!(self.popover_bluetooth, gtk::Box).clone();
-            let bluetooth = system::get_bluetooth();
-            let icon = if bluetooth.paired {
-                "bluetooth-active"
-            } else if bluetooth.on {
-                "bluetooth"
-            } else {
-                "bluetooth-disabled"
+            let popover_bluetooth = self.popover_bluetooth.clone();
+            let indicator_bluetooth = self.indicator_bluetooth.clone();
+            let event_handler = async move {
+                let bluetooth = system::get_bluetooth();
+                let icon = if bluetooth.paired {
+                    "bluetooth-active"
+                } else if bluetooth.on {
+                    "bluetooth"
+                } else {
+                    "bluetooth-disabled"
+                };
+                indicator_bluetooth.set_visible(bluetooth.on);
+                indicator_bluetooth.set_icon_name(Some(icon));
+                popover_bluetooth.set_active(bluetooth.on);
+                f_child!(popover_box, gtk::Image).set_icon_name(Some(icon));
+                l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_visible(bluetooth.on);
+                l_child!(l_child!(popover_box, gtk::Box), gtk::Label)
+                    .set_label(&bluetooth.paired_name);
             };
-            self.indicator_bluetooth.set_visible(bluetooth.on);
-            self.indicator_bluetooth.set_icon_name(Some(icon));
-            self.popover_bluetooth.set_active(bluetooth.on);
-            f_child!(popover_box, gtk::Image).set_icon_name(Some(icon));
-            l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_visible(bluetooth.on);
-            l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_label(&bluetooth.paired_name);
+            glib::MainContext::default().spawn_local(event_handler);
         }
 
         /// Update network indicator

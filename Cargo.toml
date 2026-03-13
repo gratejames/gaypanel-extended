@@ -7,8 +7,10 @@ edition = "2024"
 adw = { version = "^0.8", package = "libadwaita", features = ["v1_8"] }
 async-channel = "2.5.0"
 battery = "0.7.8"
+bluer = { version = "0.17.4", features = ["bluetoothd"] }
 chrono = "0.4.44"
 gtk = { version = "^0.10", package = "gtk4", features = ["v4_18", "blueprint"] }
 gtk4-layer-shell = "0.7.1"
 niri-ipc = "25.11.0" # TODO put in feature
 nmrs = "2.0.1"
+tokio = "1.50.0"
