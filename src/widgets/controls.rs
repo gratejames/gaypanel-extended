@@ -199,15 +199,6 @@ mod imp {
                 } else {
                     "network-wired-disconnected"
                 };
-                //println!("{:?}", popover_networks.first_child().unwrap());
-                // .dynamic_cast_ref::<gtk::Box>()
-                // .unwrap();
-
-                // .first_child()
-                // .unwrap();
-                // .dynamic_cast_ref::<gtk::Image>()
-                // .unwrap()
-                // .set_icon_name(Some(icon));
                 indicator.set_icon_name(Some(icon));
             };
             glib::MainContext::default().spawn_local(event_handler);
