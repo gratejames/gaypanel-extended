@@ -26,8 +26,13 @@ button.round {
 
 .quick-settings button {
   border-radius: 32px;
-  font-size: 16px;
-  padding: 16px 24px;
+  font-size: 14px;
+  min-height: 42px;
+  padding: 2px 24px;
+}
+
+.quick-settings button .subtitle {
+  font-size: 10px;
 }
 
 .quick-settings button:checked {

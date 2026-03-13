@@ -10,7 +10,7 @@ const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 mod imp {
     use std::cell::RefCell;
 
-    use gtk::{gdk::Rectangle, glib::clone};
+    use gtk::glib::clone;
 
     use crate::setup_popover;
 

@@ -36,3 +36,25 @@ macro_rules! setup_popover {
         ));
     };
 }
+
+#[macro_export]
+macro_rules! f_child {
+    ($object: expr, $child_type: ty) => {
+        $object
+            .first_child()
+            .unwrap()
+            .dynamic_cast_ref::<$child_type>()
+            .unwrap()
+    };
+}
+
+#[macro_export]
+macro_rules! l_child {
+    ($object: expr, $child_type: ty) => {
+        $object
+            .last_child()
+            .unwrap()
+            .dynamic_cast_ref::<$child_type>()
+            .unwrap()
+    };
+}

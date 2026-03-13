@@ -9,7 +9,7 @@ const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 
 mod imp {
 
-    use crate::{setup_popover, system};
+    use crate::{f_child, l_child, setup_popover, system};
 
     use super::*;
 
@@ -31,6 +31,17 @@ mod imp {
         pub indicator_bluetooth: TemplateChild<gtk::Image>,
         #[template_child]
         pub indicator_wifi: TemplateChild<gtk::Image>,
+        // Popover indicators
+        #[template_child]
+        pub popover_indicator_bat: TemplateChild<gtk::Box>,
+        #[template_child]
+        pub popover_sound: TemplateChild<gtk::Box>,
+        #[template_child]
+        pub popover_networks: TemplateChild<gtk::ToggleButton>,
+        #[template_child]
+        pub popover_bluetooth: TemplateChild<gtk::ToggleButton>,
+        #[template_child]
+        pub popover_ppd: TemplateChild<gtk::Button>,
     }
 
     impl SystemControlsWidget {
@@ -38,6 +49,7 @@ mod imp {
         fn update_battery(&self) {
             if let Some(battery) = system::get_battery() {
                 self.indicator_bat.set_visible(true);
+                self.popover_indicator_bat.set_visible(true);
                 // Icon
                 let mut icon = format!("battery-level-{}0", (battery.charge / 10.).round())
                     .replace("level-100", "full")
@@ -45,6 +57,7 @@ mod imp {
                 if battery.is_charging {
                     icon += "-charging";
                 }
+                // Icon
                 self.indicator_bat
                     .first_child()
                     .unwrap()
@@ -58,26 +71,41 @@ mod imp {
                     .dynamic_cast_ref::<gtk::Label>()
                     .unwrap()
                     .set_label(&format!("{}%", battery.charge));
+                // Icon - Popover
+                self.popover_indicator_bat
+                    .first_child()
+                    .unwrap()
+                    .dynamic_cast_ref::<gtk::Image>()
+                    .unwrap()
+                    .set_icon_name(Some(&icon));
+                // Label - Popover
+                self.popover_indicator_bat
+                    .last_child()
+                    .unwrap()
+                    .dynamic_cast_ref::<gtk::Label>()
+                    .unwrap()
+                    .set_label(&format!("{}%", battery.charge));
             } else {
                 self.indicator_bat.set_visible(false);
+                self.popover_indicator_bat.set_visible(false);
             }
         }
 
         /// Updates sound indicators
         fn update_sound(&self) {
             let volume = system::get_volume();
-            self.indicator_volume
-                .set_icon_name(Some(if volume.0.volume == 0. || volume.0.muted {
-                    "audio-volume-muted"
-                } else if volume.0.volume <= 0.3 {
-                    "audio-volume-low"
-                } else if volume.0.volume <= 0.6 {
-                    "audio-volume-medium"
-                } else if volume.0.volume <= 1.0 {
-                    "audio-volume-high"
-                } else {
-                    "audio-volume-overamplified"
-                }));
+            let icon = if volume.0.volume == 0. || volume.0.muted {
+                "audio-volume-muted"
+            } else if volume.0.volume <= 0.3 {
+                "audio-volume-low"
+            } else if volume.0.volume <= 0.6 {
+                "audio-volume-medium"
+            } else if volume.0.volume <= 1.0 {
+                "audio-volume-high"
+            } else {
+                "audio-volume-overamplified"
+            };
+            self.indicator_volume.set_icon_name(Some(icon));
             // TODO hide if mic is not in use
             if let Some(mic) = volume.1 {
                 self.indicator_mic.set_visible(true);
@@ -94,6 +122,19 @@ mod imp {
             } else {
                 self.indicator_mic.set_visible(false);
             }
+            // Popover indicators
+            self.popover_sound
+                .first_child()
+                .unwrap()
+                .dynamic_cast_ref::<gtk::Image>()
+                .unwrap()
+                .set_icon_name(Some(icon));
+            self.popover_sound
+                .last_child()
+                .unwrap()
+                .dynamic_cast_ref::<gtk::Scale>()
+                .unwrap()
+                .set_value(volume.0.volume as f64);
         }
 
         /// Update bluetooth indicator
@@ -105,14 +146,26 @@ mod imp {
         /// Update network indicator
         fn update_network(&self) {
             let indicator = self.indicator_wifi.clone();
+            let popover_networks = self.popover_networks.clone();
             let event_handler = async move {
                 let network = system::get_network().await;
+                let popover_networks_box = f_child!(popover_networks, gtk::Box).clone();
                 indicator.set_visible(network.wifi_connected | network.eth_connected);
-                if network.eth_connected {
-                    indicator.set_icon_name(Some("network-wired"));
+                popover_networks.set_active(network.wifi_connected | network.eth_connected);
+                l_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label).set_visible(false); // Hide secondary label
+                let icon = if network.eth_connected {
+                    f_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
+                        .set_label("Wired");
+                    "network-wired"
                 } else if network.has_wireless {
                     if network.wifi_connected {
-                        indicator.set_icon_name(Some(if network.wifi_strength <= 0.25 {
+                        f_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
+                            .set_label("Wi-Fi");
+                        l_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
+                            .set_label(&network.wifi_ssid);
+                        l_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
+                            .set_visible(true);
+                        if network.wifi_strength <= 0.25 {
                             "network-wireless-signal-weak"
                         } else if network.wifi_strength <= 0.5 {
                             "network-wireless-signal-ok"
@@ -120,13 +173,23 @@ mod imp {
                             "network-wireless-signal-good"
                         } else {
                             "network-wireless-signal-excellent"
-                        }));
+                        }
                     } else {
-                        indicator.set_icon_name(Some("network-wireless-disabled"));
+                        "network-wireless-disabled"
                     }
                 } else {
-                    indicator.set_icon_name(Some("network-wired-disconnected"));
-                }
+                    "network-wired-disconnected"
+                };
+                //println!("{:?}", popover_networks.first_child().unwrap());
+                // .dynamic_cast_ref::<gtk::Box>()
+                // .unwrap();
+
+                // .first_child()
+                // .unwrap();
+                // .dynamic_cast_ref::<gtk::Image>()
+                // .unwrap()
+                // .set_icon_name(Some(icon));
+                indicator.set_icon_name(Some(icon));
             };
             glib::MainContext::default().spawn_local(event_handler);
         }

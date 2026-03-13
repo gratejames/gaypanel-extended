@@ -33,7 +33,7 @@ template $SystemControlsWidget : Box {
             }
 
             // Second row: Sound
-            Box {
+            Box popover_sound {
                 orientation: horizontal;
                 spacing: 12;
                 hexpand-set: true;
@@ -45,15 +45,15 @@ template $SystemControlsWidget : Box {
                 Scale {
                     hexpand: true;
                     adjustment: Adjustment {
-                        lower: 0;
-                        upper: 1;
+                        lower: 0.0;
+                        upper: 1.0;
                         step-increment: 0.01;
                     };
                 }
             }
             
             // Third row: Brightness
-            Box {
+            Box popover_brightness {
                 orientation: horizontal;
                 spacing: 12;
                 hexpand-set: true;
@@ -76,18 +76,30 @@ template $SystemControlsWidget : Box {
             Grid {
                 css-classes: ["quick-settings"];
                 column-homogeneous: true;
+                row-homogeneous: true;
                 column-spacing: 12;
                 row-spacing: 12;
 
-                ToggleButton {
+                // TODO mayyybe make this a template lol there's a few things i have to copy over for the rest of the buttons
+                ToggleButton popover_networks {
                     Box {
                         spacing: 12;
                         Image {
                             icon-name: "network-wireless";
                             icon-size: normal;
                         }
-                        Label {
-                            label: "Networks";
+                        Box {
+                            orientation: vertical;
+                            valign: center;
+                            Label {
+                                halign: start;
+                                label: "Networks";
+                            }
+                            Label {
+                                halign: start;
+                                css-classes: ["subtitle"];
+                                label: "Network name";
+                            }
                         }
                     }
                     layout {
@@ -96,7 +108,7 @@ template $SystemControlsWidget : Box {
                     }
                 }
                 
-                ToggleButton {
+                ToggleButton popover_bluetooth {
                     Box {
                         spacing: 12;
                         Image {
@@ -113,7 +125,7 @@ template $SystemControlsWidget : Box {
                     }
                 }
 
-                Button {
+                Button popover_ppd {
                     Box {
                         spacing: 12;
                         Image {
