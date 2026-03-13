@@ -191,3 +191,13 @@ pub fn get_ppd() -> Option<PowerProfile> {
         None
     }
 }
+
+/// Toggles bluetooth
+#[tokio::main(flavor = "current_thread")]
+pub async fn set_bluetooth(state: bool) {
+    if let Ok(session) = bluer::Session::new().await
+        && let Ok(adapter) = session.default_adapter().await
+    {
+        adapter.set_powered(state).await.unwrap();
+    }
+}

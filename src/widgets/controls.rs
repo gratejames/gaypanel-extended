@@ -9,6 +9,8 @@ const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 
 mod imp {
 
+    use gtk::glib::clone;
+
     use crate::{f_child, l_child, setup_popover, system};
 
     use super::*;
@@ -47,6 +49,21 @@ mod imp {
     }
 
     impl SystemControlsWidget {
+        fn connect_bluetooth(&self) {
+            self.popover_bluetooth.connect_toggled(clone!(
+                #[weak(rename_to=this)]
+                self,
+                move |button| {
+                    system::set_bluetooth(button.is_active());
+                    this.update_bluetooth();
+                }
+            ));
+        }
+
+        fn connect_all(&self) {
+            self.connect_bluetooth();
+        }
+
         /// Updates battery indicator
         fn update_battery(&self) {
             if let Some(battery) = system::get_battery() {
@@ -270,6 +287,7 @@ mod imp {
     impl ObjectImpl for SystemControlsWidget {
         fn constructed(&self) {
             self.update_all();
+            self.connect_all();
             self.init_update_timer();
             // Set up popover
             setup_popover!(self);
