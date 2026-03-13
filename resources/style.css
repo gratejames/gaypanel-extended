@@ -28,7 +28,7 @@ button.round {
   border-radius: 32px;
   font-size: 14px;
   min-height: 42px;
-  padding: 2px 24px;
+  padding: 2px 16px;
 }
 
 .quick-settings button .subtitle {

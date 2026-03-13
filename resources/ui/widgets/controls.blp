@@ -112,11 +112,21 @@ template $SystemControlsWidget : Box {
                     Box {
                         spacing: 12;
                         Image {
-                            icon-name: "bluetooth";
+                            icon-name: "bluetooth-disabled";
                             icon-size: normal;
                         }
-                        Label {
-                            label: "Bluetooth";
+                        Box {
+                            orientation: vertical;
+                            valign: center;
+                            Label {
+                                halign: start;
+                                label: "Bluetooth";
+                            }
+                            Label {
+                                halign: start;
+                                css-classes: ["subtitle"];
+                                label: "Device Name";
+                            }
                         }
                     }
                     layout {
@@ -132,8 +142,18 @@ template $SystemControlsWidget : Box {
                             icon-name: "power-profile-balanced";
                             icon-size: normal;
                         }
-                        Label {
-                            label: "Balanced";
+                        Box {
+                            orientation: vertical;
+                            valign: center;
+                            Label {
+                                halign: start;
+                                label: "Power Mode";
+                            }
+                            Label {
+                                halign: start;
+                                css-classes: ["subtitle"];
+                                label: "Balanced";
+                            }
                         }
                     }
                     layout {
