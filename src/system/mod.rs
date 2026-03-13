@@ -102,7 +102,11 @@ pub fn get_bluetooth() -> BluetoothStats {
         let stdout = String::from_utf8(output.stdout).expect("bluetoothctl failed unexpectedly");
         (
             stdout.contains("Device"),
-            stdout[25..].to_string().replace("\n", ""),
+            if stdout.len() > 25 {
+                stdout[25..].to_string().replace("\n", "")
+            } else {
+                "".to_string()
+            },
         )
     } else {
         (false, "".to_string())
