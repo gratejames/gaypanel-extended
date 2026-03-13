@@ -28,6 +28,8 @@ This is something I did just to differentiate this from projects like Waybar whi
 Ok! So! You're gonna need the following:
 - NetworkManager
 - Pipewire and WirePlumber (make sure you got wp-ctl)
+- brightnessctl
+- bluez
 - Niri (for the niri workspaces widget. you can remove this but i didn't implement workspaces for another compositor since i don't use another compositor. uh)
 - gtk4-layer-shell
 - gtk4

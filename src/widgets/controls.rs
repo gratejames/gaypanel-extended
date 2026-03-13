@@ -33,9 +33,11 @@ mod imp {
         pub indicator_wifi: TemplateChild<gtk::Image>,
         // Popover indicators
         #[template_child]
-        pub popover_indicator_bat: TemplateChild<gtk::Box>,
+        pub popover_battery: TemplateChild<gtk::Box>,
         #[template_child]
         pub popover_sound: TemplateChild<gtk::Box>,
+        #[template_child]
+        pub popover_brightness: TemplateChild<gtk::Box>,
         #[template_child]
         pub popover_networks: TemplateChild<gtk::ToggleButton>,
         #[template_child]
@@ -49,7 +51,7 @@ mod imp {
         fn update_battery(&self) {
             if let Some(battery) = system::get_battery() {
                 self.indicator_bat.set_visible(true);
-                self.popover_indicator_bat.set_visible(true);
+                self.popover_battery.set_visible(true);
                 // Icon
                 let mut icon = format!("battery-level-{}0", (battery.charge / 10.).round())
                     .replace("level-100", "full")
@@ -72,14 +74,14 @@ mod imp {
                     .unwrap()
                     .set_label(&format!("{}%", battery.charge));
                 // Icon - Popover
-                self.popover_indicator_bat
+                self.popover_battery
                     .first_child()
                     .unwrap()
                     .dynamic_cast_ref::<gtk::Image>()
                     .unwrap()
                     .set_icon_name(Some(&icon));
                 // Label - Popover
-                self.popover_indicator_bat
+                self.popover_battery
                     .last_child()
                     .unwrap()
                     .dynamic_cast_ref::<gtk::Label>()
@@ -87,7 +89,7 @@ mod imp {
                     .set_label(&format!("{}%", battery.charge));
             } else {
                 self.indicator_bat.set_visible(false);
-                self.popover_indicator_bat.set_visible(false);
+                self.popover_battery.set_visible(false);
             }
         }
 
@@ -123,18 +125,8 @@ mod imp {
                 self.indicator_mic.set_visible(false);
             }
             // Popover indicators
-            self.popover_sound
-                .first_child()
-                .unwrap()
-                .dynamic_cast_ref::<gtk::Image>()
-                .unwrap()
-                .set_icon_name(Some(icon));
-            self.popover_sound
-                .last_child()
-                .unwrap()
-                .dynamic_cast_ref::<gtk::Scale>()
-                .unwrap()
-                .set_value(volume.0.volume as f64);
+            f_child!(self.popover_sound, gtk::Image).set_icon_name(Some(icon));
+            l_child!(self.popover_sound, gtk::Scale).set_value(volume.0.volume as f64);
         }
 
         /// Update bluetooth indicator
@@ -204,7 +196,17 @@ mod imp {
             glib::MainContext::default().spawn_local(event_handler);
         }
 
+        fn update_brightness(&self) {
+            if let Some(brightness) = system::get_brightness() {
+                self.popover_brightness.set_visible(true);
+                l_child!(self.popover_brightness, gtk::Scale).set_value(brightness as f64);
+            } else {
+                self.popover_brightness.set_visible(false);
+            }
+        }
+
         fn update_all(&self) {
+            self.update_brightness();
             self.update_battery();
             self.update_sound();
             self.update_bluetooth();
