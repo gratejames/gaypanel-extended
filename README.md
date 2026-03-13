@@ -49,6 +49,11 @@ Second, a few things to note:
 
 ## TODO:
 
+### things i have to do right now
+- make the system controls widget only update each part dynamically
+  - split system crate into system::get and system::set, and also make listeners at system::listen (see niri widget)
+  - hook up system::listen to system controls widget
+- then make the system controls widget sliders/buttons smooth. (hard maybe)
+
 ### harder stuff
 - System tray widget (look at the niri widget to see how to update only on certain events)
-- System controls dropdown
