@@ -35,6 +35,7 @@ Ok! So! You're gonna need the following:
 - gtk4
 - blueprint-compiler
 - libadwaita
+- power-profiles-daemon or something else that provides power profiles like tuned-ppd or tlp-ppd (optional)
 - Rust
 
 With all of these installed, you can run `cargo run --release` to run it or `cargo build --release` to build it.
