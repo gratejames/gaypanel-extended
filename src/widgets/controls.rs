@@ -15,7 +15,7 @@ mod imp {
 
     use crate::{
         f_child, l_child, setup_popover,
-        system::{self, ppd::PowerProfile},
+        system::{self, battery::BatteryStats, ppd::PowerProfile},
     };
 
     use super::*;
@@ -162,49 +162,44 @@ mod imp {
         }
 
         /// Updates battery indicator
-        fn update_battery(&self) {
-            if let Some(battery) = system::battery::get() {
-                self.indicator_bat.set_visible(true);
-                self.popover_battery.set_visible(true);
-                // Icon
-                let mut icon = format!("battery-level-{}0", (battery.charge / 10.).round())
-                    .replace("level-100", "full")
-                    .replace("level-00", "empty");
-                if battery.is_charging {
-                    icon += "-charging";
-                }
-                // Icon
-                self.indicator_bat
-                    .first_child()
-                    .unwrap()
-                    .dynamic_cast_ref::<gtk::Image>()
-                    .unwrap()
-                    .set_icon_name(Some(&icon));
-                // Label
-                self.indicator_bat
-                    .last_child()
-                    .unwrap()
-                    .dynamic_cast_ref::<gtk::Label>()
-                    .unwrap()
-                    .set_label(&format!("{}%", battery.charge));
-                // Icon - Popover
-                self.popover_battery
-                    .first_child()
-                    .unwrap()
-                    .dynamic_cast_ref::<gtk::Image>()
-                    .unwrap()
-                    .set_icon_name(Some(&icon));
-                // Label - Popover
-                self.popover_battery
-                    .last_child()
-                    .unwrap()
-                    .dynamic_cast_ref::<gtk::Label>()
-                    .unwrap()
-                    .set_label(&format!("{}%", battery.charge));
-            } else {
-                self.indicator_bat.set_visible(false);
-                self.popover_battery.set_visible(false);
+        fn update_battery(&self, battery: BatteryStats) {
+            self.indicator_bat.set_visible(true);
+            self.popover_battery.set_visible(true);
+            // Icon
+            let mut icon = format!("battery-level-{}0", (battery.charge / 10.).round())
+                .replace("level-100", "full")
+                .replace("level-00", "empty");
+            if battery.is_charging {
+                icon += "-charging";
             }
+            // Icon
+            self.indicator_bat
+                .first_child()
+                .unwrap()
+                .dynamic_cast_ref::<gtk::Image>()
+                .unwrap()
+                .set_icon_name(Some(&icon));
+            // Label
+            self.indicator_bat
+                .last_child()
+                .unwrap()
+                .dynamic_cast_ref::<gtk::Label>()
+                .unwrap()
+                .set_label(&format!("{}%", battery.charge));
+            // Icon - Popover
+            self.popover_battery
+                .first_child()
+                .unwrap()
+                .dynamic_cast_ref::<gtk::Image>()
+                .unwrap()
+                .set_icon_name(Some(&icon));
+            // Label - Popover
+            self.popover_battery
+                .last_child()
+                .unwrap()
+                .dynamic_cast_ref::<gtk::Label>()
+                .unwrap()
+                .set_label(&format!("{}%", battery.charge));
         }
 
         /// Updates sound indicators
@@ -358,7 +353,6 @@ mod imp {
         fn update_all(&self) {
             self.update_ppd(system::ppd::get()); // FIXME this overrides the button sometimes and makes it janky and that sucks :(
             self.update_brightness();
-            self.update_battery();
             self.update_sound();
             self.update_bluetooth();
             self.update_network();
@@ -379,6 +373,23 @@ mod imp {
                 }
             };
             glib::timeout_add_seconds_local(UPDATE_FREQ, closure);
+
+            // Update battery only on changes
+            let this = glib::clone::Downgrade::downgrade(&self);
+            let rx = system::battery::listen();
+            if let Some(battery) = system::battery::get() {
+                self.update_battery(battery);
+            } else {
+                self.indicator_bat.set_visible(false);
+                self.popover_battery.set_visible(false);
+            }
+            glib::spawn_future_local(async move {
+                while let Ok(stats) = rx.recv().await {
+                    if let Some(a) = this.upgrade() {
+                        a.update_battery(stats);
+                    };
+                }
+            });
         }
     }
 
