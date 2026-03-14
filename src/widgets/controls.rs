@@ -15,7 +15,7 @@ mod imp {
 
     use crate::{
         f_child, l_child, setup_popover,
-        system::{self, battery::BatteryStats, ppd::PowerProfile},
+        system::{self, battery::BatteryStats, network::NetworkStats, ppd::PowerProfile},
     };
 
     use super::*;
@@ -83,7 +83,7 @@ mod imp {
                         if system::network::set_wifi_enabled(active).await.is_err() {
                             button.set_active(!active);
                         } else {
-                            this.update_network();
+                            //this.update_network(); TODO uhh
                         }
                     });
                 }
@@ -276,47 +276,43 @@ mod imp {
         }
 
         /// Update network indicator
-        fn update_network(&self) {
+        fn update_network(&self, network: NetworkStats) {
             let indicator = self.indicator_wifi.clone();
             let popover_networks = self.popover_networks.clone();
-            glib::MainContext::default().spawn_local(async move {
-                let network = system::network::get().await;
-                let popover_networks_box = f_child!(popover_networks, gtk::Box).clone();
-                indicator.set_visible(network.wifi_on | network.eth_connected);
-                popover_networks.set_active(network.wifi_on | network.eth_connected);
-                l_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label).set_visible(false); // Hide secondary label
-                let icon = if network.eth_connected {
+            let popover_networks_box = f_child!(popover_networks, gtk::Box).clone();
+            indicator.set_visible(network.wifi_on | network.eth_connected);
+            popover_networks.set_active(network.wifi_on | network.eth_connected);
+            l_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label).set_visible(false); // Hide secondary label
+            let icon = if network.eth_connected {
+                f_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label).set_label("Wired");
+                "network-wired"
+            } else if network.has_wireless || network.wifi_on {
+                if network.wifi_connected {
                     f_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
-                        .set_label("Wired");
-                    "network-wired"
-                } else if network.has_wireless || network.wifi_on {
-                    if network.wifi_connected {
-                        f_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
-                            .set_label("Wi-Fi");
-                        l_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
-                            .set_label(&network.wifi_ssid);
-                        l_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
-                            .set_visible(true);
-                        if network.wifi_strength <= 0.25 {
-                            "network-wireless-signal-weak"
-                        } else if network.wifi_strength <= 0.5 {
-                            "network-wireless-signal-ok"
-                        } else if network.wifi_strength <= 0.75 {
-                            "network-wireless-signal-good"
-                        } else {
-                            "network-wireless-signal-excellent"
-                        }
-                    } else if network.wifi_on {
-                        "network-wireless-offline"
+                        .set_label("Wi-Fi");
+                    l_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
+                        .set_label(&network.wifi_ssid);
+                    l_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
+                        .set_visible(true);
+                    if network.wifi_strength <= 0.25 {
+                        "network-wireless-signal-weak"
+                    } else if network.wifi_strength <= 0.5 {
+                        "network-wireless-signal-ok"
+                    } else if network.wifi_strength <= 0.75 {
+                        "network-wireless-signal-good"
                     } else {
-                        "network-wireless-disabled"
+                        "network-wireless-signal-excellent"
                     }
+                } else if network.wifi_on {
+                    "network-wireless-offline"
                 } else {
-                    "network-wired-disconnected"
-                };
-                indicator.set_icon_name(Some(icon));
-                f_child!(popover_networks_box, gtk::Image).set_icon_name(Some(icon));
-            });
+                    "network-wireless-disabled"
+                }
+            } else {
+                "network-wired-disconnected"
+            };
+            indicator.set_icon_name(Some(icon));
+            f_child!(popover_networks_box, gtk::Image).set_icon_name(Some(icon));
         }
 
         fn update_brightness(&self) {
@@ -355,7 +351,6 @@ mod imp {
             self.update_brightness();
             self.update_sound();
             self.update_bluetooth();
-            self.update_network();
         }
 
         // TODO: Maybe dynamically update individual indicators when things change? No idea how to do that without it being... on a timer... lol
@@ -387,6 +382,23 @@ mod imp {
                 while let Ok(stats) = rx.recv().await {
                     if let Some(a) = this.upgrade() {
                         a.update_battery(stats);
+                    };
+                }
+            });
+
+            // Update network only on changes
+            let this = glib::clone::Downgrade::downgrade(&self);
+            let rx = system::network::listen();
+            glib::MainContext::default().spawn_local(async move {
+                if let Some(a) = this.upgrade() {
+                    a.update_network(system::network::get().await);
+                }
+            });
+            let this = glib::clone::Downgrade::downgrade(&self);
+            glib::spawn_future_local(async move {
+                while let Ok(stats) = rx.recv().await {
+                    if let Some(a) = this.upgrade() {
+                        a.update_network(stats);
                     };
                 }
             });

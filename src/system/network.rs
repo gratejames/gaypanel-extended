@@ -1,4 +1,9 @@
+use std::time::Duration;
+
+use async_channel::Receiver;
+use gtk::{gio, glib};
 use nmrs::NetworkManager;
+use tokio::runtime::Runtime;
 pub struct NetworkStats {
     pub wifi_strength: f32,
     pub wifi_ssid: String,
@@ -44,4 +49,23 @@ pub async fn get() -> NetworkStats {
 pub async fn set_wifi_enabled(state: bool) -> Result<(), nmrs::ConnectionError> {
     let nm = NetworkManager::new().await.unwrap();
     nm.set_wifi_enabled(state).await
+}
+
+/// Listens for network events and reports changes through a sender/receiver
+pub fn listen() -> Receiver<NetworkStats> {
+    let (tx, rx) = async_channel::bounded(1);
+    glib::MainContext::default().spawn_local(async move {
+        let network = NetworkManager::new().await.unwrap();
+        network
+            .monitor_device_changes(move || {
+                let tx = tx.clone();
+                glib::MainContext::default().spawn_local(async move {
+                    let stats = get().await;
+                    tx.send_blocking(stats).unwrap();
+                });
+            })
+            .await
+            .unwrap();
+    });
+    rx
 }
