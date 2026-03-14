@@ -32,5 +32,7 @@ pub fn set_brightness(val: f64) {
     Command::new("brightnessctl")
         .args(["set", &format!("{}%", val * 100.)])
         .spawn()
+        .unwrap()
+        .wait()
         .unwrap();
 }

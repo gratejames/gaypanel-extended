@@ -87,7 +87,7 @@ mod imp {
                             }
                             Event::WorkspaceActivated { id, focused: _ } => {
                                 workspaces.iter_mut().for_each(|w| {
-                                    w.is_active = if w.id == id { true } else { false };
+                                    w.is_active = w.id == id;
                                 });
                                 true
                             }

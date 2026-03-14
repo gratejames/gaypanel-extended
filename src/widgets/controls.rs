@@ -9,7 +9,7 @@ const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 
 mod imp {
 
-    use std::{os::unix::process::CommandExt, process::Command};
+    use std::process::Command;
 
     use gtk::glib::clone;
 
@@ -114,7 +114,7 @@ mod imp {
                 self,
                 move |_| {
                     let power_command = this.power_command.borrow();
-                    if power_command.len() > 0 {
+                    if !power_command.is_empty() {
                         let _ = Command::new(power_command.clone()).spawn();
                     }
                 }
@@ -123,18 +123,18 @@ mod imp {
 
         fn connect_sound(&self) {
             l_child!(self.popover_sound, gtk::Scale).connect_value_changed(clone!(
-                #[weak(rename_to=this)]
+                #[weak(rename_to=_this)]
                 self,
                 move |sound| {
                     let value = sound.value();
                     gio::spawn_blocking(move || {
                         system::sound::set_volume_sink(value);
                     });
-                    glib::spawn_future(async move {
-                        let mut volume = system::sound::get_volume().await;
-                        volume.0.volume = value as f32;
-                        //this.update_sound(volume);
-                    });
+                    // glib::spawn_future(async move {
+                    //     let mut volume = system::sound::get_volume().await;
+                    //     volume.0.volume = value as f32;
+                    //     //this.update_sound(volume);
+                    // });
                 }
             ));
         }

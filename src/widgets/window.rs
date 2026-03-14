@@ -1,7 +1,6 @@
 use crate::widgets::clock::ClockWidget;
 use crate::widgets::controls::SystemControlsWidget;
 use crate::widgets::niri_workspaces::NiriWorkspacesWidget;
-use adw::prelude::*;
 use adw::subclass::application_window::AdwApplicationWindowImpl;
 use adw::subclass::prelude::*;
 use glib::Properties;

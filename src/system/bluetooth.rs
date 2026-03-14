@@ -13,7 +13,7 @@ pub async fn get() -> BluetoothStats {
         let addresses = adapter.device_addresses().await.unwrap();
         let mut name = None;
         for a in addresses {
-            let dev = adapter.device(a.clone()).unwrap();
+            let dev = adapter.device(a).unwrap();
             if dev.is_connected().await.unwrap() {
                 name = Some(dev.name().await.unwrap().unwrap_or_default());
             }

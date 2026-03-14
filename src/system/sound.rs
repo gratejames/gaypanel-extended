@@ -42,5 +42,7 @@ pub fn set_volume_sink(vol: f64) {
     Command::new("wpctl")
         .args(["set-volume", "@DEFAULT_AUDIO_SINK@", &vol.to_string()])
         .spawn()
+        .unwrap()
+        .wait()
         .unwrap();
 }
