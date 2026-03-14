@@ -83,21 +83,16 @@ mod imp {
         }
 
         fn connect_ppd(&self) {
-            self.popover_ppd.connect_clicked(clone!(
-                #[weak(rename_to=this)]
-                self,
-                move |_| {
-                    if let Some(ppd) = system::ppd::get() {
-                        let profile = match ppd {
-                            PowerProfile::Battery => PowerProfile::Balanced,
-                            PowerProfile::Balanced => PowerProfile::Performance,
-                            PowerProfile::Performance => PowerProfile::Battery,
-                        };
-                        system::ppd::set_power_profile(profile.clone());
-                        this.update_ppd(Some(profile));
-                    }
+            self.popover_ppd.connect_clicked(move |_| {
+                if let Some(ppd) = system::ppd::get() {
+                    let profile = match ppd {
+                        PowerProfile::Battery => PowerProfile::Balanced,
+                        PowerProfile::Balanced => PowerProfile::Performance,
+                        PowerProfile::Performance => PowerProfile::Battery,
+                    };
+                    system::ppd::set_power_profile(profile.clone());
                 }
-            ));
+            });
         }
 
         fn connect_power(&self) {
@@ -114,21 +109,12 @@ mod imp {
         }
 
         fn connect_sound(&self) {
-            l_child!(self.popover_sound, gtk::Scale).connect_value_changed(clone!(
-                #[weak(rename_to=_this)]
-                self,
-                move |sound| {
-                    let value = sound.value();
-                    gio::spawn_blocking(move || {
-                        system::sound::set_volume_sink(value);
-                    });
-                    // glib::spawn_future(async move {
-                    //     let mut volume = system::sound::get_volume().await;
-                    //     volume.0.volume = value as f32;
-                    //     //this.update_sound(volume);
-                    // });
-                }
-            ));
+            l_child!(self.popover_sound, gtk::Scale).connect_value_changed(move |sound| {
+                let value = sound.value();
+                gio::spawn_blocking(move || {
+                    system::sound::set_volume_sink(value);
+                });
+            });
         }
 
         fn connect_brightness(&self) {
@@ -144,6 +130,7 @@ mod imp {
                 }
             ));
         }
+
         fn connect_all(&self) {
             self.connect_bluetooth();
             self.connect_networks();
@@ -336,7 +323,6 @@ mod imp {
         }
 
         fn update_all(&self) {
-            self.update_ppd(system::ppd::get()); // FIXME this overrides the button sometimes and makes it janky and that sucks :(
             self.update_brightness();
             self.update_sound();
         }
@@ -399,6 +385,18 @@ mod imp {
                 while let Ok(stats) = rx.recv().await {
                     if let Some(a) = this.upgrade() {
                         a.update_bluetooth(stats);
+                    };
+                }
+            });
+
+            // Update ppd only on changes
+            let this = glib::clone::Downgrade::downgrade(&self);
+            let rx = system::ppd::listen();
+            self.update_ppd(system::ppd::get());
+            glib::spawn_future_local(async move {
+                while let Ok(stats) = rx.recv().await {
+                    if let Some(a) = this.upgrade() {
+                        a.update_ppd(stats);
                     };
                 }
             });

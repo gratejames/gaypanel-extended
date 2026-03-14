@@ -1,6 +1,5 @@
 use async_channel::Receiver;
 use futures::StreamExt;
-use gtk::glib::{self, gobject_ffi::g_signal_handler_block};
 use tokio::runtime::Runtime;
 
 pub struct BluetoothStats {
