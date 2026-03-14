@@ -15,7 +15,7 @@ mod imp {
 
     use crate::{
         f_child, l_child, setup_popover,
-        system::{self, VolumeStats},
+        system::{self, ppd::PowerProfile},
     };
 
     use super::*;
@@ -63,8 +63,11 @@ mod imp {
                 #[weak(rename_to=this)]
                 self,
                 move |button| {
-                    system::set_bluetooth(button.is_active());
+                    let active = button.is_active();
                     this.update_bluetooth();
+                    gio::spawn_blocking(move || {
+                        system::bluetooth::set_enabled(active);
+                    });
                 }
             ));
         }
@@ -77,7 +80,7 @@ mod imp {
                     let button = button.clone();
                     let active = button.is_active();
                     glib::MainContext::default().spawn_local(async move {
-                        if system::set_wifi(active).await.is_err() {
+                        if system::network::set_wifi_enabled(active).await.is_err() {
                             button.set_active(!active);
                         } else {
                             this.update_network();
@@ -92,13 +95,13 @@ mod imp {
                 #[weak(rename_to=this)]
                 self,
                 move |_| {
-                    if let Some(ppd) = system::get_power_profile() {
+                    if let Some(ppd) = system::ppd::get() {
                         let profile = match ppd {
-                            system::PowerProfile::Battery => system::PowerProfile::Balanced,
-                            system::PowerProfile::Balanced => system::PowerProfile::Performance,
-                            system::PowerProfile::Performance => system::PowerProfile::Battery,
+                            PowerProfile::Battery => PowerProfile::Balanced,
+                            PowerProfile::Balanced => PowerProfile::Performance,
+                            PowerProfile::Performance => PowerProfile::Battery,
                         };
-                        system::set_power_profile(profile.clone());
+                        system::ppd::set_power_profile(profile.clone());
                         this.update_ppd(Some(profile));
                     }
                 }
@@ -123,13 +126,15 @@ mod imp {
                 #[weak(rename_to=this)]
                 self,
                 move |sound| {
-                    let mut volume = system::get_volume();
                     let value = sound.value();
                     gio::spawn_blocking(move || {
-                        system::set_volume_out(value);
+                        system::sound::set_volume_sink(value);
                     });
-                    volume.0.volume = value as f32;
-                    this.update_sound(volume);
+                    glib::spawn_future(async move {
+                        let mut volume = system::sound::get_volume().await;
+                        volume.0.volume = value as f32;
+                        //this.update_sound(volume);
+                    });
                 }
             ));
         }
@@ -141,7 +146,7 @@ mod imp {
                 move |brightness| {
                     let value = brightness.value();
                     gio::spawn_blocking(move || {
-                        system::set_brightness(value);
+                        system::brightness::set_brightness(value);
                     });
                     this.update_brightness();
                 }
@@ -158,7 +163,7 @@ mod imp {
 
         /// Updates battery indicator
         fn update_battery(&self) {
-            if let Some(battery) = system::get_battery() {
+            if let Some(battery) = system::battery::get() {
                 self.indicator_bat.set_visible(true);
                 self.popover_battery.set_visible(true);
                 // Icon
@@ -203,41 +208,51 @@ mod imp {
         }
 
         /// Updates sound indicators
-        fn update_sound(&self, volume: (VolumeStats, Option<VolumeStats>)) {
-            let icon = if volume.0.volume == 0. || volume.0.muted {
-                "audio-volume-muted"
-            } else if volume.0.volume <= 0.3 {
-                "audio-volume-low"
-            } else if volume.0.volume <= 0.6 {
-                "audio-volume-medium"
-            } else if volume.0.volume <= 1.0 {
-                "audio-volume-high"
-            } else {
-                "audio-volume-overamplified"
-            };
-            self.indicator_volume.set_icon_name(Some(icon));
-            // TODO hide if mic is not in use
-            if let Some(mic) = volume.1 {
-                self.indicator_mic.set_visible(true);
-                self.indicator_mic
-                    .set_icon_name(Some(if mic.volume == 0. || mic.muted {
-                        "microphone-disabled"
-                    } else if mic.volume <= 0.3 {
-                        "microphone-sensitivity-low"
-                    } else if mic.volume <= 0.6 {
-                        "microphone-sensitivity-medium"
+        fn update_sound(&self) {
+            glib::MainContext::default().spawn_local(clone!(
+                #[strong(rename_to=i_mic)]
+                self.indicator_mic,
+                #[strong(rename_to=i_vol)]
+                self.indicator_mic,
+                #[strong(rename_to=p_sound)]
+                self.popover_sound,
+                async move {
+                    let volume = system::sound::get_volume().await;
+                    let icon = if volume.0.volume == 0. || volume.0.muted {
+                        "audio-volume-muted"
+                    } else if volume.0.volume <= 0.3 {
+                        "audio-volume-low"
+                    } else if volume.0.volume <= 0.6 {
+                        "audio-volume-medium"
+                    } else if volume.0.volume <= 1.0 {
+                        "audio-volume-high"
                     } else {
-                        "microphone-sensitivity-high"
-                    }));
-            } else {
-                self.indicator_mic.set_visible(false);
-            }
-            // Popover indicators
-            f_child!(self.popover_sound, gtk::Image).set_icon_name(Some(icon));
-            let slider = l_child!(self.popover_sound, gtk::Scale).clone();
-            if slider.value() as f32 != volume.0.volume {
-                slider.set_value(volume.0.volume as f64);
-            }
+                        "audio-volume-overamplified"
+                    };
+                    i_vol.set_icon_name(Some(icon));
+                    // TODO hide if mic is not in use
+                    if let Some(mic) = volume.1 {
+                        i_mic.set_visible(true);
+                        i_mic.set_icon_name(Some(if mic.volume == 0. || mic.muted {
+                            "microphone-disabled"
+                        } else if mic.volume <= 0.3 {
+                            "microphone-sensitivity-low"
+                        } else if mic.volume <= 0.6 {
+                            "microphone-sensitivity-medium"
+                        } else {
+                            "microphone-sensitivity-high"
+                        }));
+                    } else {
+                        i_mic.set_visible(false);
+                    }
+                    // Popover indicators
+                    f_child!(p_sound, gtk::Image).set_icon_name(Some(icon));
+                    let slider = l_child!(p_sound, gtk::Scale).clone();
+                    if slider.value() as f32 != volume.0.volume {
+                        slider.set_value(volume.0.volume as f64);
+                    }
+                }
+            ));
         }
 
         /// Update bluetooth indicator
@@ -245,8 +260,8 @@ mod imp {
             let popover_box = f_child!(self.popover_bluetooth, gtk::Box).clone();
             let popover_bluetooth = self.popover_bluetooth.clone();
             let indicator_bluetooth = self.indicator_bluetooth.clone();
-            let event_handler = async move {
-                let bluetooth = system::get_bluetooth();
+            glib::MainContext::default().spawn_local(async move {
+                let bluetooth = system::bluetooth::get();
                 let icon = if bluetooth.paired_device.is_some() {
                     "bluetooth-active"
                 } else if bluetooth.on {
@@ -262,16 +277,15 @@ mod imp {
                     .set_visible(bluetooth.paired_device.is_some());
                 l_child!(l_child!(popover_box, gtk::Box), gtk::Label)
                     .set_label(&bluetooth.paired_device.unwrap_or_default());
-            };
-            glib::MainContext::default().spawn_local(event_handler);
+            });
         }
 
         /// Update network indicator
         fn update_network(&self) {
             let indicator = self.indicator_wifi.clone();
             let popover_networks = self.popover_networks.clone();
-            let event_handler = async move {
-                let network = system::get_network().await;
+            glib::MainContext::default().spawn_local(async move {
+                let network = system::network::get().await;
                 let popover_networks_box = f_child!(popover_networks, gtk::Box).clone();
                 indicator.set_visible(network.wifi_on | network.eth_connected);
                 popover_networks.set_active(network.wifi_on | network.eth_connected);
@@ -307,28 +321,31 @@ mod imp {
                 };
                 indicator.set_icon_name(Some(icon));
                 f_child!(popover_networks_box, gtk::Image).set_icon_name(Some(icon));
-            };
-            glib::MainContext::default().spawn_local(event_handler);
+            });
         }
 
         fn update_brightness(&self) {
-            if let Some(brightness) = system::get_brightness() {
-                self.popover_brightness.set_visible(true);
-                l_child!(self.popover_brightness, gtk::Scale).set_value(brightness as f64);
-            } else {
-                self.popover_brightness.set_visible(false);
-            }
+            glib::MainContext::default().spawn_local(clone!(
+                #[strong(rename_to=popover_brightness)]
+                self.popover_brightness,
+                async move {
+                    if let Some(brightness) = system::brightness::get().await {
+                        popover_brightness.set_visible(true);
+                        l_child!(popover_brightness, gtk::Scale).set_value(brightness as f64);
+                    } else {
+                        popover_brightness.set_visible(false);
+                    }
+                }
+            ));
         }
 
-        fn update_ppd(&self, profile: Option<system::PowerProfile>) {
+        fn update_ppd(&self, profile: Option<PowerProfile>) {
             let popover_box = f_child!(self.popover_ppd, gtk::Box).clone();
             if let Some(ppd) = profile {
                 let (icon, name) = match ppd {
-                    system::PowerProfile::Battery => ("power-profile-power-saver", "Battery"),
-                    system::PowerProfile::Balanced => ("power-profile-balanced", "Balanced"),
-                    system::PowerProfile::Performance => {
-                        ("power-profile-performance", "Performance")
-                    }
+                    PowerProfile::Battery => ("power-profile-power-saver", "Battery"),
+                    PowerProfile::Balanced => ("power-profile-balanced", "Balanced"),
+                    PowerProfile::Performance => ("power-profile-performance", "Performance"),
                 };
                 f_child!(popover_box, gtk::Image).set_icon_name(Some(icon));
                 l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_visible(true);
@@ -339,10 +356,10 @@ mod imp {
         }
 
         fn update_all(&self) {
-            self.update_ppd(system::get_power_profile()); // FIXME this overrides the button sometimes and makes it janky and that sucks :(
+            self.update_ppd(system::ppd::get()); // FIXME this overrides the button sometimes and makes it janky and that sucks :(
             self.update_brightness();
             self.update_battery();
-            self.update_sound(system::get_volume());
+            self.update_sound();
             self.update_bluetooth();
             self.update_network();
         }
