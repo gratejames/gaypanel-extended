@@ -15,7 +15,10 @@ mod imp {
 
     use crate::{
         f_child, l_child, setup_popover,
-        system::{self, battery::BatteryStats, network::NetworkStats, ppd::PowerProfile},
+        system::{
+            self, battery::BatteryStats, bluetooth::BluetoothStats, network::NetworkStats,
+            ppd::PowerProfile,
+        },
     };
 
     use super::*;
@@ -64,7 +67,7 @@ mod imp {
                 self,
                 move |button| {
                     let active = button.is_active();
-                    this.update_bluetooth();
+                    // this.update_bluetooth();
                     gio::spawn_blocking(move || {
                         system::bluetooth::set_enabled(active);
                     });
@@ -73,21 +76,15 @@ mod imp {
         }
 
         fn connect_networks(&self) {
-            self.popover_networks.connect_clicked(clone!(
-                #[weak(rename_to=this)]
-                self,
-                move |button| {
-                    let button = button.clone();
-                    let active = button.is_active();
-                    glib::MainContext::default().spawn_local(async move {
-                        if system::network::set_wifi_enabled(active).await.is_err() {
-                            button.set_active(!active);
-                        } else {
-                            //this.update_network(); TODO uhh
-                        }
-                    });
-                }
-            ));
+            self.popover_networks.connect_clicked(move |button| {
+                let button = button.clone();
+                let active = button.is_active();
+                glib::MainContext::default().spawn_local(async move {
+                    if system::network::set_wifi_enabled(active).await.is_err() {
+                        button.set_active(!active);
+                    }
+                });
+            });
         }
 
         fn connect_ppd(&self) {
@@ -251,28 +248,25 @@ mod imp {
         }
 
         /// Update bluetooth indicator
-        fn update_bluetooth(&self) {
+        fn update_bluetooth(&self, bluetooth: BluetoothStats) {
             let popover_box = f_child!(self.popover_bluetooth, gtk::Box).clone();
             let popover_bluetooth = self.popover_bluetooth.clone();
             let indicator_bluetooth = self.indicator_bluetooth.clone();
-            glib::MainContext::default().spawn_local(async move {
-                let bluetooth = system::bluetooth::get();
-                let icon = if bluetooth.paired_device.is_some() {
-                    "bluetooth"
-                } else if bluetooth.on {
-                    "bluetooth-disconnected"
-                } else {
-                    "bluetooth-disabled"
-                };
-                indicator_bluetooth.set_visible(bluetooth.on);
-                indicator_bluetooth.set_icon_name(Some(icon));
-                popover_bluetooth.set_active(bluetooth.on);
-                f_child!(popover_box, gtk::Image).set_icon_name(Some(icon));
-                l_child!(l_child!(popover_box, gtk::Box), gtk::Label)
-                    .set_visible(bluetooth.paired_device.is_some());
-                l_child!(l_child!(popover_box, gtk::Box), gtk::Label)
-                    .set_label(&bluetooth.paired_device.unwrap_or_default());
-            });
+            let icon = if bluetooth.paired_device.is_some() {
+                "bluetooth"
+            } else if bluetooth.on {
+                "bluetooth-disconnected"
+            } else {
+                "bluetooth-disabled"
+            };
+            indicator_bluetooth.set_visible(bluetooth.on);
+            indicator_bluetooth.set_icon_name(Some(icon));
+            popover_bluetooth.set_active(bluetooth.on);
+            f_child!(popover_box, gtk::Image).set_icon_name(Some(icon));
+            l_child!(l_child!(popover_box, gtk::Box), gtk::Label)
+                .set_visible(bluetooth.paired_device.is_some());
+            l_child!(l_child!(popover_box, gtk::Box), gtk::Label)
+                .set_label(&bluetooth.paired_device.unwrap_or_default());
         }
 
         /// Update network indicator
@@ -350,7 +344,6 @@ mod imp {
             self.update_ppd(system::ppd::get()); // FIXME this overrides the button sometimes and makes it janky and that sucks :(
             self.update_brightness();
             self.update_sound();
-            self.update_bluetooth();
         }
 
         // TODO: Maybe dynamically update individual indicators when things change? No idea how to do that without it being... on a timer... lol
@@ -399,6 +392,18 @@ mod imp {
                 while let Ok(stats) = rx.recv().await {
                     if let Some(a) = this.upgrade() {
                         a.update_network(stats);
+                    };
+                }
+            });
+
+            // Update bluetooth only on changes
+            let this = glib::clone::Downgrade::downgrade(&self);
+            let rx = system::bluetooth::listen();
+            self.update_bluetooth(system::bluetooth::get());
+            glib::spawn_future_local(async move {
+                while let Ok(stats) = rx.recv().await {
+                    if let Some(a) = this.upgrade() {
+                        a.update_bluetooth(stats);
                     };
                 }
             });
