@@ -1,5 +1,5 @@
 use adw::prelude::*;
-use gtk::{CssProvider, gdk::Display};
+use gtk::{CssProvider, gdk::Display, glib::translate::FromGlib};
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
 
 mod system;
@@ -7,8 +7,10 @@ mod widgets;
 
 fn activate(application: &gtk::Application) {
     // Create a normal GTK window however you like
+    let _ = adw::StyleManager::default(); // Simply CREATING this polls the accent color what the FUCK
     let window = widgets::window::GayPanel::new(application);
 
+    // println!("{:?}", s.accent_color());
     // Before the window is first realized, set it up to be a layer surface
     window.init_layer_shell();
 

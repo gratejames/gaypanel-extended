@@ -3,6 +3,7 @@
   to { opacity: 1; transform: translateY(0px) scale(1.0); }
 }
 
+
 /* Make the panel black, with a bold font */
 .panel {
   background: black;
