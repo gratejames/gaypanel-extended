@@ -62,21 +62,16 @@ mod imp {
 
     impl SystemControlsWidget {
         fn connect_bluetooth(&self) {
-            self.popover_bluetooth.connect_clicked(clone!(
-                #[weak(rename_to=this)]
-                self,
-                move |button| {
-                    let active = button.is_active();
-                    // this.update_bluetooth();
-                    gio::spawn_blocking(move || {
-                        system::bluetooth::set_enabled(active);
-                    });
-                }
-            ));
+            self.popover_bluetooth.connect_clicked(|button| {
+                let active = button.is_active();
+                gio::spawn_blocking(move || {
+                    system::bluetooth::set_enabled(active);
+                });
+            });
         }
 
         fn connect_networks(&self) {
-            self.popover_networks.connect_clicked(move |button| {
+            self.popover_networks.connect_clicked(|button| {
                 let button = button.clone();
                 let active = button.is_active();
                 glib::MainContext::default().spawn_local(async move {
