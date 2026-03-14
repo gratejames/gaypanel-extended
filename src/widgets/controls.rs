@@ -263,9 +263,9 @@ mod imp {
             glib::MainContext::default().spawn_local(async move {
                 let bluetooth = system::bluetooth::get();
                 let icon = if bluetooth.paired_device.is_some() {
-                    "bluetooth-active"
-                } else if bluetooth.on {
                     "bluetooth"
+                } else if bluetooth.on {
+                    "bluetooth-disconnected"
                 } else {
                     "bluetooth-disabled"
                 };
