@@ -1,9 +1,6 @@
-use std::time::Duration;
-
 use async_channel::Receiver;
-use gtk::{gio, glib};
+use gtk::glib;
 use nmrs::NetworkManager;
-use tokio::runtime::Runtime;
 pub struct NetworkStats {
     pub wifi_strength: f32,
     pub wifi_ssid: String,

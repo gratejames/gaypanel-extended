@@ -322,13 +322,8 @@ mod imp {
             }
         }
 
-        fn update_all(&self) {
-            self.update_brightness();
-            self.update_sound();
-        }
-
-        // TODO: Maybe dynamically update individual indicators when things change? No idea how to do that without it being... on a timer... lol
         fn init_update_timer(&self) {
+            // TODO update brightness/sound automatically (hell hell hell hell (since they're commands))
             let closure = {
                 // yeah this is an inline clone!() :neofox_googly_woozy:
                 let this = glib::clone::Downgrade::downgrade(&self);
@@ -337,7 +332,8 @@ mod imp {
                         glib::g_debug!(glib::CLONE_MACRO_LOG_DOMAIN, "Failed to upgrade `this`",);
                         return glib::ControlFlow::Continue;
                     };
-                    this.update_all();
+                    this.update_brightness();
+                    this.update_sound();
                     glib::ControlFlow::Continue
                 }
             };
@@ -421,7 +417,6 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for SystemControlsWidget {
         fn constructed(&self) {
-            self.update_all();
             self.connect_all();
             self.init_update_timer();
             // Set up popover

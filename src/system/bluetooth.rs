@@ -62,7 +62,7 @@ pub fn listen() -> Receiver<BluetoothStats> {
                 tokio::spawn(async move {
                     let events = adapter.events().await.unwrap();
                     futures::pin_mut!(events);
-                    while let Some(_) = events.next().await {
+                    while events.next().await.is_some() {
                         let stats = get_with_adapter(&adapter).await;
                         tx.send_blocking(stats).unwrap();
                     }

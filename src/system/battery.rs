@@ -55,7 +55,7 @@ pub fn listen() -> Receiver<BatteryStats> {
                     gio::spawn_blocking(move || {
                         tx.send_blocking(BatteryStats {
                             is_charging: state == battery::State::Charging,
-                            charge: charge,
+                            charge,
                         })
                         .unwrap();
                     });
