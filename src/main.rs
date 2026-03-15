@@ -1,5 +1,5 @@
 use adw::prelude::*;
-use gtk::{CssProvider, gdk::Display, glib::translate::FromGlib};
+use gtk::{CssProvider, gdk::Display};
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
 
 mod system;
