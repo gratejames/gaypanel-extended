@@ -126,7 +126,7 @@ mod imp {
                     gio::spawn_blocking(move || {
                         system::brightness::set_brightness(value);
                     });
-                    this.update_brightness();
+                    //this.update_brightness();
                 }
             ));
         }
@@ -291,19 +291,9 @@ mod imp {
             f_child!(popover_networks_box, gtk::Image).set_icon_name(Some(icon));
         }
 
-        fn update_brightness(&self) {
-            glib::MainContext::default().spawn_local(clone!(
-                #[strong(rename_to=popover_brightness)]
-                self.popover_brightness,
-                async move {
-                    if let Some(brightness) = system::brightness::get().await {
-                        popover_brightness.set_visible(true);
-                        l_child!(popover_brightness, gtk::Scale).set_value(brightness as f64);
-                    } else {
-                        popover_brightness.set_visible(false);
-                    }
-                }
-            ));
+        fn update_brightness(&self, brightness: f32) {
+            self.popover_brightness.set_visible(true);
+            l_child!(self.popover_brightness, gtk::Scale).set_value(brightness as f64);
         }
 
         fn update_ppd(&self, profile: Option<PowerProfile>) {
@@ -332,7 +322,7 @@ mod imp {
                         glib::g_debug!(glib::CLONE_MACRO_LOG_DOMAIN, "Failed to upgrade `this`",);
                         return glib::ControlFlow::Continue;
                     };
-                    this.update_brightness();
+                    //this.update_brightness();
                     this.update_sound();
                     glib::ControlFlow::Continue
                 }
@@ -393,6 +383,26 @@ mod imp {
                 while let Ok(stats) = rx.recv().await {
                     if let Some(a) = this.upgrade() {
                         a.update_ppd(stats);
+                    };
+                }
+            });
+
+            // Update brightness only on changes
+            let this = glib::clone::Downgrade::downgrade(&self);
+            let rx = system::brightness::listen();
+            self.popover_brightness.set_visible(false);
+            glib::MainContext::default().spawn_local(async move {
+                if let Some(a) = this.upgrade()
+                    && let Some(brightness) = system::brightness::get().await
+                {
+                    a.update_brightness(brightness);
+                }
+            });
+            let this = glib::clone::Downgrade::downgrade(&self);
+            glib::spawn_future_local(async move {
+                while let Ok(stats) = rx.recv().await {
+                    if let Some(a) = this.upgrade() {
+                        a.update_brightness(stats);
                     };
                 }
             });
