@@ -50,11 +50,15 @@ Second, a few things to note:
 
 ## TODO:
 
-### things i have to do right now
-- make the system controls widget only update each part dynamically
-  - split system crate into system::get and system::set, and also make listeners at system::listen (see niri widget)
-  - hook up system::listen to system controls widget
-- then make the system controls widget sliders/buttons smooth. (hard maybe)
+### fixing stuff
+- maybe the system controls widget should have an option to show battery percentage in the bar indicator
+- the sliders are really janky!
+  - i would love love LOVE to use dbus to talk to wireplumber/brightness but i can't
+    - also to change brightness off dbus i have to use systemd-logind and systemd is ai bullshit so fuck them royally
+      - so i guess we're just stuck with the brightness being a bit janky? i wish there was an easy way to at least monitor /sys/class/backlight/*/brightness without pulling in ANOTHER fucking rust library holy fuck
+    - like i can't find any wireplumber dbus library... i might just implement it myself with zbus. i hate the jankiness of that slider
 
-### harder stuff
+### future stuff
 - System tray widget (look at the niri widget to see how to update only on certain events)
+- Notifications/MPRIS widget
+  - also do you all want like there to be a separate mpris widget because i'm thinking of merging these and sticking mpris controls in the notifs dropdown

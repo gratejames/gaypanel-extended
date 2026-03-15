@@ -103,7 +103,7 @@ calendar label.today:not(:focus) {
   color: black;
   background: rgba(255, 255, 255, 0.3);
   border-radius: 24px;
-  padding: 2px 8px;
+  padding: 2px 6px;
   font-size: 11px;
   transition: 0.1s ease padding;
   min-height: 0;
