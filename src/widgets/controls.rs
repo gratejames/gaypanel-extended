@@ -118,17 +118,12 @@ mod imp {
         }
 
         fn connect_brightness(&self) {
-            l_child!(self.popover_brightness, gtk::Scale).connect_value_changed(clone!(
-                #[weak(rename_to=this)]
-                self,
-                move |brightness| {
-                    let value = brightness.value();
-                    gio::spawn_blocking(move || {
-                        system::brightness::set_brightness(value);
-                    });
-                    //this.update_brightness();
-                }
-            ));
+            l_child!(self.popover_brightness, gtk::Scale).connect_value_changed(|s| {
+                let value = s.value();
+                gio::spawn_blocking(move || {
+                    system::brightness::set_brightness(value);
+                });
+            });
         }
 
         fn connect_all(&self) {
