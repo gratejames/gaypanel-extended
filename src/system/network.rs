@@ -58,7 +58,9 @@ pub fn listen() -> Receiver<NetworkStats> {
                 let tx = tx.clone();
                 glib::MainContext::default().spawn_local(async move {
                     let stats = get().await;
-                    tx.send_blocking(stats).unwrap();
+                    gtk::gio::spawn_blocking(move || {
+                        tx.send_blocking(stats).unwrap();
+                    });
                 });
             })
             .await
