@@ -62,8 +62,10 @@ mod imp {
 
     impl SystemControlsWidget {
         fn connect_bluetooth(&self) {
-            self.popover_bluetooth.connect_clicked(|button| {
+            let blue_box = f_child!(self.popover_bluetooth, gtk::Box).clone();
+            self.popover_bluetooth.connect_clicked(move |button| {
                 let active = button.is_active();
+                f_child!(blue_box, gtk::Image).set_icon_name(Some("content-loading"));
                 gio::spawn_blocking(move || {
                     system::bluetooth::set_enabled(active);
                 });
@@ -71,9 +73,11 @@ mod imp {
         }
 
         fn connect_networks(&self) {
-            self.popover_networks.connect_clicked(|button| {
+            let net_box = f_child!(self.popover_networks, gtk::Box).clone();
+            self.popover_networks.connect_clicked(move |button| {
                 let button = button.clone();
                 let active = button.is_active();
+                f_child!(net_box, gtk::Image).set_icon_name(Some("content-loading"));
                 glib::MainContext::default().spawn_local(async move {
                     if system::network::set_wifi_enabled(active).await.is_err() {
                         button.set_active(!active);
@@ -83,6 +87,7 @@ mod imp {
         }
 
         fn connect_ppd(&self) {
+            let ppd_box = f_child!(self.popover_ppd, gtk::Box).clone();
             self.popover_ppd.connect_clicked(move |_| {
                 if let Some(ppd) = system::ppd::get() {
                     let profile = match ppd {
@@ -91,6 +96,7 @@ mod imp {
                         PowerProfile::Performance => PowerProfile::Battery,
                     };
                     system::ppd::set_power_profile(profile.clone());
+                    f_child!(ppd_box, gtk::Image).set_icon_name(Some("content-loading"));
                 }
             });
         }
@@ -256,7 +262,7 @@ mod imp {
             l_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label).set_visible(false); // Hide secondary label
             let icon = if network.eth_connected {
                 f_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label).set_label("Wired");
-                "network-wired"
+                "network-wired-symbolic"
             } else if network.has_wireless || network.wifi_on {
                 if network.wifi_connected {
                     f_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
