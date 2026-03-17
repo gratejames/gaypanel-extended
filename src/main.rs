@@ -6,29 +6,22 @@ mod system;
 mod widgets;
 
 fn activate(application: &gtk::Application) {
-    // Create a normal GTK window however you like
-    let _ = adw::StyleManager::default(); // Simply CREATING this polls the accent color what the FUCK
+    let s = adw::StyleManager::default(); // Simply CREATING this polls the accent color what the FUCK
+    s.set_color_scheme(adw::ColorScheme::ForceDark); // TODO make this configurable ig. this makes stuff like icons the right color
+
+    // Creates panel window
     let window = widgets::window::GayPanel::new(application);
-
-    // println!("{:?}", s.accent_color());
-    // Before the window is first realized, set it up to be a layer surface
     window.init_layer_shell();
-
-    // Display above normal windows
     window.set_layer(Layer::Top);
-
-    // Push other windows out of the way
     window.auto_exclusive_zone_enable();
 
-    // ... or like this
-    // Anchors are if the window is pinned to each edge of the output
+    // Set anchors
     let anchors = [
         (Edge::Left, true),
         (Edge::Right, true),
         (Edge::Top, true),
         (Edge::Bottom, false),
     ];
-
     for (anchor, state) in anchors {
         window.set_anchor(anchor, state);
     }
@@ -37,11 +30,8 @@ fn activate(application: &gtk::Application) {
 }
 
 fn load_css() {
-    // Load the CSS file and add it to the provider
     let provider = CssProvider::new();
     provider.load_from_string(include_str!("../resources/style.css"));
-
-    // Add the provider to the default screen
     gtk::style_context_add_provider_for_display(
         &Display::default().expect("Could not connect to a display."),
         &provider,
@@ -51,11 +41,9 @@ fn load_css() {
 
 fn main() {
     let application = gtk::Application::new(Some("ca.potatoe.Gaypanel"), Default::default());
-
     application.connect_startup(|_| load_css());
     application.connect_activate(|app| {
         activate(app);
     });
-
     application.run();
 }
