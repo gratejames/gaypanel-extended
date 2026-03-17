@@ -308,8 +308,9 @@ mod imp {
                 f_child!(popover_box, gtk::Image).set_icon_name(Some(icon));
                 l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_visible(true);
                 l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_label(name);
+                self.popover_ppd.set_visible(true);
             } else {
-                l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_visible(false);
+                self.popover_ppd.set_visible(false);
             }
         }
 
