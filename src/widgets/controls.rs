@@ -370,7 +370,9 @@ mod imp {
             if let Some(blue) = system::bluetooth::get() {
                 self.update_bluetooth(blue);
             } else {
-                self.popover_bluetooth.set_visible(false); // FIXME deal with adapters you can plug in and unplug. this only works for built in adapters. i need it to automatically hide when pluggable adapters disconnect
+                // FIXME deal with adapters you can plug in and unplug. this only works for built in adapters. i need it to automatically hide when pluggable adapters disconnect
+                self.indicator_bluetooth.set_visible(false);
+                self.popover_bluetooth.set_visible(false);
             }
             glib::spawn_future_local(async move {
                 while let Ok(stats) = rx.recv().await {
