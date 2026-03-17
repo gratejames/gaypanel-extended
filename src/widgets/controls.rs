@@ -367,7 +367,11 @@ mod imp {
             // Update bluetooth only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
             let rx = system::bluetooth::listen();
-            self.update_bluetooth(system::bluetooth::get());
+            if let Some(blue) = system::bluetooth::get() {
+                self.update_bluetooth(blue);
+            } else {
+                self.popover_bluetooth.set_visible(false); // FIXME deal with adapters you can plug in and unplug. this only works for built in adapters. i need it to automatically hide when pluggable adapters disconnect
+            }
             glib::spawn_future_local(async move {
                 while let Ok(stats) = rx.recv().await {
                     if let Some(a) = this.upgrade() {

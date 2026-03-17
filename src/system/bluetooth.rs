@@ -7,19 +7,14 @@ pub struct BluetoothStats {
     pub paired_device: Option<String>,
 }
 
-// FIXME: A lot of unwraps. I am pretty sure they're guaranteed to be alright, but... we could get errors here, I guess...
-/// Returns true if bluetooth is powered on
 #[tokio::main(flavor = "current_thread")]
-pub async fn get() -> BluetoothStats {
+pub async fn get() -> Option<BluetoothStats> {
     if let Ok(session) = bluer::Session::new().await
         && let Ok(adapter) = session.default_adapter().await
     {
-        get_with_adapter(&adapter).await
+        Some(get_with_adapter(&adapter).await)
     } else {
-        BluetoothStats {
-            on: false,
-            paired_device: None,
-        }
+        None
     }
 }
 
