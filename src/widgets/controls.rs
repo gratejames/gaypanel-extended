@@ -144,7 +144,7 @@ mod imp {
         /// Updates battery indicator
         fn update_battery(&self, battery: BatteryStats) {
             self.indicator_bat.set_visible(true);
-            self.popover_battery.set_visible(true);
+            self.popover_battery.parent().unwrap().set_visible(true);
             // Icon
             let mut icon = format!("battery-level-{}0", (battery.charge / 10.).round())
                 .replace("level-100", "full")
@@ -337,7 +337,7 @@ mod imp {
                 self.update_battery(battery);
             } else {
                 self.indicator_bat.set_visible(false);
-                self.popover_battery.set_visible(false);
+                self.popover_battery.parent().unwrap().set_visible(false);
             }
             glib::spawn_future_local(async move {
                 while let Ok(stats) = rx.recv().await {
