@@ -1,6 +1,5 @@
 use adw::prelude::*;
 use gtk::{CssProvider, gdk::Display};
-use gtk4_layer_shell::{Edge, Layer, LayerShell};
 
 mod system;
 mod widgets;
@@ -10,22 +9,7 @@ fn activate(application: &gtk::Application) {
     s.set_color_scheme(adw::ColorScheme::ForceDark); // TODO make this configurable ig. this makes stuff like icons the right color
 
     // Creates panel window
-    let window = widgets::window::GayPanel::new(application);
-    window.init_layer_shell();
-    window.set_layer(Layer::Top);
-    window.auto_exclusive_zone_enable();
-
-    // Set anchors
-    let anchors = [
-        (Edge::Left, true),
-        (Edge::Right, true),
-        (Edge::Top, true),
-        (Edge::Bottom, false),
-    ];
-    for (anchor, state) in anchors {
-        window.set_anchor(anchor, state);
-    }
-
+    let window = widgets::window::GayPanel::new(application, widgets::window::Direction::Top);
     window.present();
 }
 

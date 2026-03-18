@@ -6,6 +6,7 @@ use adw::subclass::prelude::*;
 use glib::Properties;
 use gtk::glib::{self};
 use gtk::{Application, CompositeTemplate, gio};
+use gtk4_layer_shell::{Edge, Layer, LayerShell};
 
 mod imp {
     use super::*;
@@ -43,13 +44,30 @@ glib::wrapper! {
         @implements gio::ActionMap, gio::ActionGroup, gtk::ConstraintTarget, gtk::Accessible, gtk::Buildable, gtk::Native, gtk::Root, gtk::ShortcutManager, gtk::ApplicationWindow;
 }
 
+#[derive(PartialEq)]
+pub enum Direction {
+    Top,
+    Bottom,
+}
+
 impl GayPanel {
-    pub fn new(app: &Application) -> Self {
+    pub fn new(app: &Application, direction: Direction) -> Self {
         ClockWidget::new(); // FIXME guh??? why do i gotta do this
         SystemControlsWidget::new(); // FIXME guh??? why do i gotta do this
         NiriWorkspacesWidget::new(); // FIXME guh??? why do i gotta do this
-        glib::Object::builder::<Self>()
+        let window = glib::Object::builder::<Self>()
             .property("application", app)
-            .build()
+            .build();
+        // Init layer shell, treat it like a bar
+        window.init_layer_shell();
+        window.set_layer(Layer::Top);
+        window.auto_exclusive_zone_enable();
+        // Attach it to a given direction (TODO: maybe add left and right but idk how the hell i'm gonna make that work lmao)
+        window.set_anchor(Edge::Left, true);
+        window.set_anchor(Edge::Right, true);
+        window.set_anchor(Edge::Top, direction == Direction::Top);
+        window.set_anchor(Edge::Bottom, direction == Direction::Bottom);
+        // :) <---- evil
+        window
     }
 }

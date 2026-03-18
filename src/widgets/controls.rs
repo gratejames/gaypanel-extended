@@ -188,7 +188,7 @@ mod imp {
                 #[strong(rename_to=i_mic)]
                 self.indicator_mic,
                 #[strong(rename_to=i_vol)]
-                self.indicator_mic,
+                self.indicator_volume,
                 #[strong(rename_to=p_sound)]
                 self.popover_sound,
                 async move {
@@ -314,6 +314,21 @@ mod imp {
             }
         }
 
+        fn init_sound_scroll(&self) {
+            let controller =
+                gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
+            controller.connect_scroll(|_, _, b| {
+                glib::spawn_future_local(async move {
+                    let sound = (system::sound::get_volume().await.0.volume as f64
+                        - b.signum() * 0.05)
+                        .clamp(0., 1.);
+                    system::sound::set_volume_sink(sound);
+                });
+                glib::Propagation::Proceed
+            });
+            self.obj().add_controller(controller);
+        }
+
         fn init_update_timer(&self) {
             // TODO update brightness/sound automatically (hell hell hell hell (since they're commands))
             let closure = {
@@ -437,6 +452,7 @@ mod imp {
         fn constructed(&self) {
             self.connect_all();
             self.init_update_timer();
+            self.init_sound_scroll();
             // Set up popover
             setup_popover!(self);
         }
