@@ -327,7 +327,7 @@ mod imp {
                 });
                 glib::Propagation::Proceed
             });
-            self.obj().add_controller(controller);
+            self.indicator_volume.add_controller(controller.clone());
         }
 
         fn init_update_timer(&self) {
