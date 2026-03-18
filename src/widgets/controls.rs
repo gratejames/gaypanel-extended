@@ -6,6 +6,7 @@ use gtk::{CompositeTemplate, TemplateChild, gio};
 use std::cell::RefCell;
 
 const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
+const VOLUME_SCROLL_STEP: f64 = 0.05;
 
 mod imp {
 
@@ -320,7 +321,7 @@ mod imp {
             controller.connect_scroll(|_, _, b| {
                 glib::spawn_future_local(async move {
                     let sound = (system::sound::get_volume().await.0.volume as f64
-                        - b.signum() * 0.05)
+                        - b.signum() * VOLUME_SCROLL_STEP)
                         .clamp(0., 1.);
                     system::sound::set_volume_sink(sound);
                 });
