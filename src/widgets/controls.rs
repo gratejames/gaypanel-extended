@@ -129,7 +129,9 @@ mod imp {
             l_child!(self.popover_brightness, gtk::Scale).set_round_digits(2);
             l_child!(self.popover_brightness, gtk::Scale).connect_change_value(|_, _, value| {
                 let value = (value * 100.).round() / 100.;
-                system::brightness::set_brightness(value);
+                glib::spawn_future_local(async move {
+                    system::brightness::set_brightness(value).await;
+                });
                 glib::Propagation::Proceed
             });
         }

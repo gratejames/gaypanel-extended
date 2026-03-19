@@ -10,6 +10,7 @@ use inotify::{Inotify, WatchMask};
 
 use async_channel::Receiver;
 use tokio::runtime::Runtime;
+use zbus::Connection;
 
 const REFRESH_RATE: u64 = 500;
 
@@ -46,14 +47,30 @@ fn get_device() -> Option<PathBuf> {
 }
 
 /// Sets brightness
-pub fn set_brightness(val: f64) {
-    Command::new("brightnessctl")
-        .args(["set", &format!("{}%", val * 100.)])
-        .stdout(Stdio::null())
-        .spawn()
-        .unwrap()
-        .wait()
-        .unwrap();
+pub async fn set_brightness(val: f64) {
+    let connection = Connection::system().await.unwrap();
+    if let Some(device) = get_device() {
+        let max = fs::read_to_string(device.join("max_brightness"))
+            .unwrap()
+            .trim_end()
+            .parse::<f64>()
+            .unwrap();
+        connection
+            .call_method(
+                Some("org.freedesktop.login1"),
+                "/org/freedesktop/login1/session/auto",
+                Some("org.freedesktop.login1.Session"),
+                "SetBrightness",
+                &(
+                    "backlight",
+                    device.file_name().unwrap().to_str().unwrap(),
+                    (val * max) as u32,
+                ),
+            )
+            .await
+            .unwrap();
+    }
+    connection.close().await.unwrap();
 }
 
 /// Listens for brightness events
