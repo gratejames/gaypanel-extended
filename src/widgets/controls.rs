@@ -469,7 +469,6 @@ mod imp {
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
             for s in p {
                 if s.name() == "show-battery-percentage" {
-                    println!("{:?}", self.show_battery_percentage);
                     l_child!(self.indicator_bat, gtk::Label)
                         .set_visible(self.show_battery_percentage.borrow().clone());
                 }

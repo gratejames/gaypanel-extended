@@ -6,6 +6,8 @@ use gtk::{CompositeTemplate, gio};
 
 mod imp {
 
+    use std::cell::RefCell;
+
     use gtk::EventControllerScrollFlags;
     use niri_ipc::{Action, Event, Request, Response, Workspace};
 
@@ -14,10 +16,23 @@ mod imp {
     #[derive(Debug, Default, Properties, CompositeTemplate)]
     #[template(file = "resources/ui/widgets/niri_workspaces.blp")]
     #[properties(wrapper_type = super::NiriWorkspacesWidget)]
-    pub struct NiriWorkspacesWidget;
+    pub struct NiriWorkspacesWidget {
+        /// Show all workspaces from all outputs
+        #[property(get, set)]
+        pub show_all_outputs: RefCell<bool>,
+    }
 
     impl NiriWorkspacesWidget {
         pub fn update_all(&self, mut workspaces: Vec<Workspace>, update_layout: bool) {
+            let monitor = {
+                let display = adw::prelude::WidgetExt::display(&self.obj().clone());
+                display
+                    .monitor_at_surface(&self.obj().native().unwrap().surface().unwrap())
+                    .unwrap()
+                    .connector()
+                    .unwrap()
+                    .to_string()
+            };
             workspaces.sort_by(|a, b| a.idx.cmp(&b.idx));
             if update_layout {
                 while let Some(child) = self.obj().first_child() {
@@ -47,6 +62,11 @@ mod imp {
                         }
                     });
                     label.set_label(&w.name.unwrap_or(format!("{}", w.idx)));
+                    label.set_visible(
+                        w.output.is_none()
+                            || w.output.is_some_and(|o| o == monitor)
+                            || self.show_all_outputs.borrow().clone(),
+                    );
                     self.obj().append(&label);
                 }
             } else {
@@ -57,6 +77,11 @@ mod imp {
                     } else {
                         child.remove_css_class("selected");
                     }
+                    child.set_visible(
+                        w.output.is_none()
+                            || w.output.is_some_and(|o| o == monitor)
+                            || self.show_all_outputs.borrow().clone(),
+                    );
                     if let Some(sibling) = child.next_sibling() {
                         child = sibling;
                     }
