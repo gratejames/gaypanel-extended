@@ -70,10 +70,7 @@ pub fn listen() -> Receiver<f32> {
                 .unwrap();
             inotify
                 .watches()
-                .add(
-                    entry.join("brightness"),
-                    WatchMask::MODIFY | WatchMask::CLOSE,
-                )
+                .add(entry.join("brightness"), WatchMask::MODIFY)
                 .expect("Failed to add file watch");
             rt.block_on(async move {
                 let mut buffer = [0; 128];
