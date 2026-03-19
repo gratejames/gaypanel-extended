@@ -9,7 +9,7 @@ fn activate(application: &gtk::Application) {
     s.set_color_scheme(adw::ColorScheme::ForceDark); // TODO make this configurable ig. this makes stuff like icons the right color
 
     // Creates panel window
-    let window = widgets::window::GayPanel::new(application, widgets::window::Direction::Top);
+    let window = widgets::window::GayPanel::new(application);
     window.present();
 }
 
