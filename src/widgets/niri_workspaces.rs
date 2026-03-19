@@ -20,6 +20,8 @@ mod imp {
         /// Show all workspaces from all outputs
         #[property(get, set)]
         pub show_all_outputs: RefCell<bool>,
+        #[property(get, set)]
+        pub show_labels: RefCell<bool>,
     }
 
     impl NiriWorkspacesWidget {
@@ -61,7 +63,11 @@ mod imp {
                                 .unwrap();
                         }
                     });
-                    label.set_label(&w.name.unwrap_or(format!("{}", w.idx)));
+                    if self.show_labels.borrow().clone() {
+                        label.set_label(&w.name.unwrap_or(format!("{}", w.idx)));
+                    } else {
+                        label.set_label("");
+                    }
                     label.set_visible(
                         w.output.is_none()
                             || w.output.is_some_and(|o| o == monitor)
