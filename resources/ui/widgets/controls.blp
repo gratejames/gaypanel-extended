@@ -2,6 +2,7 @@ using Gtk 4.0;
 
 template $SystemControlsWidget : Box {
     power_command: "wleave";
+    show_battery_percentage: false;
     popover: Popover {
         has-arrow: false;
         css-classes: ["controls"];
@@ -25,7 +26,7 @@ template $SystemControlsWidget : Box {
                         }
                     }
                 }
-                
+
                 [end]
                 Button popover_power {
                     css-classes: ["round"];
@@ -51,7 +52,7 @@ template $SystemControlsWidget : Box {
                     };
                 }
             }
-            
+
             // Third row: Brightness
             Box popover_brightness {
                 orientation: horizontal;
@@ -107,7 +108,7 @@ template $SystemControlsWidget : Box {
                         row: 0;
                     }
                 }
-                
+
                 ToggleButton popover_bluetooth {
                     Box {
                         spacing: 12;

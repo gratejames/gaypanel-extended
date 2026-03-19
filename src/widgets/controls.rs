@@ -5,7 +5,6 @@ use gtk::glib;
 use gtk::{CompositeTemplate, TemplateChild, gio};
 use std::cell::RefCell;
 
-const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 const VOLUME_SCROLL_STEP: f64 = 0.05;
 
 mod imp {
@@ -28,10 +27,14 @@ mod imp {
     #[template(file = "resources/ui/widgets/controls.blp")]
     #[properties(wrapper_type = super::SystemControlsWidget)]
     pub struct SystemControlsWidget {
+        // Properties
         #[property(get, set)]
         pub popover: RefCell<gtk::Popover>,
         #[property(get, set)]
         pub power_command: RefCell<String>,
+        #[property(get, set)]
+        pub show_battery_percentage: RefCell<bool>,
+        // Children
         #[template_child]
         pub button: TemplateChild<gtk::Button>,
         #[template_child]
@@ -336,7 +339,7 @@ mod imp {
         }
 
         fn init_update_timer(&self) {
-            // TODO update brightness/sound automatically (hell hell hell hell (since they're commands))
+            // TODO update sound automatically (hell hell hell hell (since they're commands))
             let closure = {
                 // yeah this is an inline clone!() :neofox_googly_woozy:
                 let this = glib::clone::Downgrade::downgrade(&self);
@@ -345,12 +348,12 @@ mod imp {
                         glib::g_debug!(glib::CLONE_MACRO_LOG_DOMAIN, "Failed to upgrade `this`",);
                         return glib::ControlFlow::Continue;
                     };
-                    //this.update_brightness();
                     this.update_sound();
                     glib::ControlFlow::Continue
                 }
             };
-            glib::timeout_add_seconds_local(UPDATE_FREQ, closure);
+            self.update_sound();
+            glib::timeout_add_seconds_local(1, closure);
 
             // Update battery only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
@@ -465,8 +468,10 @@ mod imp {
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
             for s in p {
-                if s.name() == "format" {
-                    // ???
+                if s.name() == "show-battery-percentage" {
+                    println!("{:?}", self.show_battery_percentage);
+                    l_child!(self.indicator_bat, gtk::Label)
+                        .set_visible(self.show_battery_percentage.borrow().clone());
                 }
             }
         }

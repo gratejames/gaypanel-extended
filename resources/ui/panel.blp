@@ -16,14 +16,14 @@ template $GayPanel: Adw.ApplicationWindow {
 
     [start]
     $NiriWorkspacesWidget {
-      
+
     }
 
     [center]
     Box {
       spacing: 8;
 
-      // Label {      
+      // Label {
       //   label: "[notifs]";
       // }
 
@@ -42,6 +42,8 @@ template $GayPanel: Adw.ApplicationWindow {
 
       $SystemControlsWidget {
         power_command: "wleave";
+        // Uncomment to show battery percentage in the indicator (not popover window)
+        //show_battery_percentage: true;
       }
     }
 
