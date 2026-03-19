@@ -1,3 +1,6 @@
+use std::path::{Path, PathBuf};
+use std::process::Command;
+
 use crate::widgets::clock::ClockWidget;
 use crate::widgets::controls::SystemControlsWidget;
 use crate::widgets::niri_workspaces::NiriWorkspacesWidget;
@@ -59,7 +62,28 @@ impl GayPanel {
         let window = glib::Object::builder::<Self>()
             .property("application", app)
             .build();
-        // Init layer shell, treat it like a bar
+        GayPanel::init_layer_shell(&window);
+        window
+    }
+
+    pub fn from_builder(app: &Application, file_path: PathBuf) -> Self {
+        GayPanel::static_type();
+        let template = {
+            let compiler = Command::new("blueprint-compiler")
+                .args(["compile", file_path.to_str().unwrap()])
+                .output()
+                .expect("Couldn't run blueprint");
+            String::from_utf8(compiler.stdout).expect("blueprint-compiler failed unexpectedly")
+        };
+        let builder = gtk::Builder::from_string(&template);
+        let window = builder
+            .object::<GayPanel>("panel")
+            .expect("Couldn't get panel. Is there a widget named \"panel\"?");
+        window.set_property("application", app);
+        GayPanel::init_layer_shell(&window);
+        window
+    }
+    fn init_layer_shell(window: &GayPanel) {
         window.init_layer_shell();
         window.set_layer(Layer::Top);
         window.auto_exclusive_zone_enable();
@@ -71,7 +95,5 @@ impl GayPanel {
             "bottom" => window.set_anchor(Edge::Bottom, true),
             _ => (),
         }
-        // :) <---- evil
-        window
     }
 }
