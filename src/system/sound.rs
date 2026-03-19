@@ -3,6 +3,7 @@ use std::process::Command;
 pub struct VolumeStats {
     pub volume: f32,
     pub muted: bool,
+    pub in_use: bool,
 }
 
 /// Returns the volume of the default sink
@@ -21,6 +22,7 @@ pub async fn get_volume() -> (VolumeStats, Option<VolumeStats>) {
             Some(VolumeStats {
                 volume: stdout[8..12].parse::<f32>().unwrap(),
                 muted: stdout.contains("[MUTED]"),
+                in_use: is_mic_in_use(),
             })
         } else {
             None
@@ -29,6 +31,7 @@ pub async fn get_volume() -> (VolumeStats, Option<VolumeStats>) {
             VolumeStats {
                 volume: stdout[8..12].parse::<f32>().unwrap(),
                 muted: stdout.contains("[MUTED]"),
+                in_use: true,
             },
             source,
         )
@@ -45,4 +48,15 @@ pub fn set_volume_sink(vol: f64) {
         .unwrap()
         .wait()
         .unwrap();
+}
+
+fn is_mic_in_use() -> bool {
+    let result = Command::new("wpctl").args(["status"]).output();
+    if let Ok(output) = result {
+        let stdout = String::from_utf8(output.stdout).expect("wpctl failed unexpectedly");
+        let regex = regex::Regex::new(r"(?ms).*Audio.*input_.*\n.*Video.*").unwrap();
+        regex.is_match(&stdout)
+    } else {
+        false
+    }
 }

@@ -211,7 +211,7 @@ mod imp {
                     i_vol.set_icon_name(Some(icon));
                     // TODO hide if mic is not in use
                     if let Some(mic) = volume.1 {
-                        i_mic.set_visible(true);
+                        i_mic.set_visible(mic.in_use);
                         i_mic.set_icon_name(Some(if mic.volume == 0. || mic.muted {
                             "microphone-disabled"
                         } else if mic.volume <= 0.3 {
