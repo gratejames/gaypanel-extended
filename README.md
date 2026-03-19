@@ -49,8 +49,6 @@ Second, a few things to note:
 
 ## TODO:
 ### 0.1
-- user-facing configuration!
-  - i want everything to be blueprint files. i think you can have as much bars as you want, depending on how many blueprint files are in the config directory. there should also be a way to load a style.css that overrides the built-in one
 - document the hell outta this
 ### 0.2
 - System tray widget (look at the niri widget to see how to update only on certain events)
