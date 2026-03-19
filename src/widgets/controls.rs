@@ -125,11 +125,12 @@ mod imp {
         }
 
         fn connect_brightness(&self) {
-            l_child!(self.popover_brightness, gtk::Scale).connect_value_changed(|s| {
-                let value = s.value();
-                gio::spawn_blocking(move || {
-                    system::brightness::set_brightness(value);
-                });
+            // Preventing floating point weirdness by clamping percentages. seriously intel wtf were (are) you smoking
+            l_child!(self.popover_brightness, gtk::Scale).set_round_digits(2);
+            l_child!(self.popover_brightness, gtk::Scale).connect_change_value(|_, _, value| {
+                let value = (value * 100.).round() / 100.;
+                system::brightness::set_brightness(value);
+                glib::Propagation::Proceed
             });
         }
 
@@ -295,7 +296,9 @@ mod imp {
 
         fn update_brightness(&self, brightness: f32) {
             self.popover_brightness.set_visible(true);
-            l_child!(self.popover_brightness, gtk::Scale).set_value(brightness as f64);
+            // Preventing floating point weirdness by clamping percentages. seriously intel wtf were (are) you smoking
+            let rounded = (brightness * 100.).round() / 100.;
+            l_child!(self.popover_brightness, gtk::Scale).set_value(rounded.into());
         }
 
         fn update_ppd(&self, profile: Option<PowerProfile>) {
