@@ -48,16 +48,11 @@ Second, a few things to note:
 - I use this myself so I might not like a design decision proposed in your PR because uh, I use it. I don't know what this looks like, so I can't give an example, but I wanted to leave it as a disclaimer
 
 ## TODO:
-
-### fixing stuff
-- maybe the system controls widget should have an option to show battery percentage in the bar indicator
-- the sliders are really janky!
-  - i would love love LOVE to use dbus to talk to wireplumber/brightness but i can't
-    - also to change brightness off dbus i have to use systemd-logind and systemd is ai bullshit so fuck them royally
-      - so i guess we're just stuck with the brightness being a bit janky? i wish there was an easy way to at least monitor /sys/class/backlight/*/brightness without pulling in ANOTHER fucking rust library holy fuck
-    - like i can't find any wireplumber dbus library... i might just implement it myself with zbus. i hate the jankiness of that slider
-
-### future stuff
+### 0.1
+- user-facing configuration!
+  - i want everything to be blueprint files. i think you can have as much bars as you want, depending on how many blueprint files are in the config directory. there should also be a way to load a style.css that overrides the built-in one
+- document the hell outta this
+### 0.2
 - System tray widget (look at the niri widget to see how to update only on certain events)
 - Notifications/MPRIS widget
   - also do you all want like there to be a separate mpris widget because i'm thinking of merging these and sticking mpris controls in the notifs dropdown
