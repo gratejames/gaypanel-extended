@@ -9,7 +9,7 @@ An opinionated panel for Wayland.
 
 ## Why?
 
-I saw that Quickshell was taking up too much RAM (and developing something it was just as hard as developing this) for my liking, and that Waybar was filled with AI slop. And also pretty much every other panel was filled with it too. Terrible! I forked Waybar out of spite and called it Gaybar, heh. But the source code *sucked*. I didn't wanna maintain *that*. Plus Waybar crashed all the time, yikes.
+I saw that Quickshell was taking up too much RAM for my liking (and developing something with it was just as hard as developing this), and that Waybar was filled with AI slop. And also pretty much every other panel was filled with it too. Terrible! I forked Waybar out of spite and called it Gaybar, heh. But the source code *sucked*. I didn't wanna maintain *that*. Plus Waybar crashed all the time, yikes.
 
 So I said "Fine, I'll drop my other projects to work on this". It didn't take too long!!
 
