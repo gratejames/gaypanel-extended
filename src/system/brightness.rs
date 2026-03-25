@@ -1,9 +1,4 @@
-use std::{
-    fs,
-    path::PathBuf,
-    process::{Command, Stdio},
-    time::Duration,
-};
+use std::{fs, path::PathBuf};
 
 use futures::StreamExt;
 use inotify::{Inotify, WatchMask};
@@ -11,8 +6,6 @@ use inotify::{Inotify, WatchMask};
 use async_channel::Receiver;
 use tokio::runtime::Runtime;
 use zbus::Connection;
-
-const REFRESH_RATE: u64 = 500;
 
 /// Returns Some(brightness) if brightnessctl is found and returns a value, otherwise None
 pub async fn get() -> Option<f32> {

@@ -1,4 +1,4 @@
-use std::path::{Path, PathBuf};
+use std::path::PathBuf;
 use std::process::Command;
 
 use crate::widgets::clock::ClockWidget;
@@ -23,6 +23,8 @@ mod imp {
     pub struct GayPanel {
         #[property(get, set)]
         pub anchor_direction: RefCell<String>,
+        #[property(get, set)]
+        pub monitor: RefCell<String>,
     }
 
     #[glib::object_subclass]
