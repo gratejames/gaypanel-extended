@@ -1,4 +1,7 @@
-use std::sync::RwLock;
+use std::{
+    fs,
+    sync::{Arc, RwLock},
+};
 
 use adw::prelude::*;
 use gtk::{CssProvider, gdk::Display, glib::clone};
@@ -11,15 +14,20 @@ fn activate(application: &gtk::Application) {
     let s = adw::StyleManager::default();
     s.set_color_scheme(adw::ColorScheme::ForceDark); // TODO make this configurable ig. this makes stuff like icons the right color
 
-    // Creates panel windows
+    // Creates panel windows on fixed displays
     if let Ok(dir) = std::fs::read_dir(std::env::var("HOME").unwrap() + "/.config/gaypanel/bars") {
         for entry in dir {
-            let window =
-                widgets::window::GayPanel::from_builder(application, entry.unwrap().path());
-            let window_mon = window.property::<String>("monitor");
-            window.present();
-            if window_mon != "primary" && window_mon != "all" {
-                window.set_visible(false);
+            let path = entry.unwrap().path();
+            if !fs::read_to_string(path.clone())
+                .unwrap()
+                .contains("monitor: \"all\"")
+            {
+                let window = widgets::window::GayPanel::from_builder(application, path);
+                let window_mon = window.property::<String>("monitor");
+                window.present();
+                if window_mon != "primary" {
+                    window.set_visible(false);
+                }
             }
         }
     } else {
@@ -37,18 +45,55 @@ fn activate(application: &gtk::Application) {
 fn monitor_monitors(application: &gtk::Application) {
     let mons = Display::default().unwrap().monitors();
     // we have to keep our own list of monitor names so get ready cause this is gonna be CURSED
-    let monitor_names = std::sync::Arc::new(RwLock::new(
+    let monitor_names = Arc::new(RwLock::new(
         mons.iter::<gtk::gdk::Monitor>()
             .map(|m| m.unwrap().connector().unwrap().to_string())
             .collect::<Vec<String>>(),
     ));
-    // Show windows
+    // Creates panel windows with the "all" keyword
+    let global_panels = Arc::new(
+        if let Ok(dir) =
+            std::fs::read_dir(std::env::var("HOME").unwrap() + "/.config/gaypanel/bars")
+        {
+            let mut paths = vec![];
+            dir.for_each(|entry| {
+                let path = entry.unwrap().path();
+                if fs::read_to_string(path.clone())
+                    .unwrap()
+                    .contains("monitor: \"all\"")
+                {
+                    {
+                        let path = path.clone();
+                        mons.iter::<gtk::gdk::Monitor>().for_each(move |m| {
+                            let window =
+                                widgets::window::GayPanel::from_builder(application, path.clone());
+                            let m = m.unwrap();
+                            window
+                                .dynamic_cast_ref::<adw::ApplicationWindow>()
+                                .unwrap()
+                                .set_monitor(Some(&m.clone()));
+                            window.set_property(
+                                "monitor",
+                                format!("all_{}", m.connector().unwrap().to_string()),
+                            );
+                            window.present();
+                        });
+                    }
+                    paths.push(path);
+                }
+            });
+            paths
+        } else {
+            vec![]
+        },
+    );
+    // Show windows on fixed displays if that display exists
     mons.iter::<gtk::gdk::Monitor>().for_each(|m| {
         let m = m.unwrap();
         let name = m.connector().unwrap().to_string();
         set_window_mon(&application, &name, Some(&m));
     });
-    // Listen for monitor changes
+    // Listen for monitor changes and show/hide fixed monitor bars, or create/destroy bars with the "all" keyword
     mons.connect_items_changed(clone!(
         #[strong]
         application,
@@ -64,6 +109,7 @@ fn monitor_monitors(application: &gtk::Application) {
                     .unwrap()
                     .unwrap();
                 let monitor_names = monitor_names.clone();
+                let global_panels = global_panels.clone();
                 mon.connect_connector_notify(clone!(
                     #[strong]
                     application,
@@ -71,6 +117,16 @@ fn monitor_monitors(application: &gtk::Application) {
                         let new = mon.connector().unwrap_or_default().to_string();
                         monitor_names.write().unwrap().push(new.clone());
                         set_window_mon(&application, &new, Some(mon));
+                        global_panels.clone().iter().for_each(|p| {
+                            let window =
+                                widgets::window::GayPanel::from_builder(&application, p.clone());
+                            window
+                                .dynamic_cast_ref::<adw::ApplicationWindow>()
+                                .unwrap()
+                                .set_monitor(Some(mon));
+                            window.set_property("monitor", format!("all_{}", new));
+                            window.present();
+                        });
                     }
                 ));
             }
@@ -84,6 +140,9 @@ fn set_window_mon(application: &gtk::Application, name: &str, mon: Option<&gtk::
         if window.property::<String>("monitor") == name {
             window.set_visible(mon.is_some());
             window.set_monitor(mon);
+        }
+        if mon.is_none() && window.property::<String>("monitor") == format!("all_{}", name) {
+            window.close();
         }
     });
 }
