@@ -138,7 +138,6 @@ impl PanelServer {
         monitors: Vec<(String, Monitor)>,
         panels: &Vec<(String, PathBuf)>,
     ) {
-        println!("create_necessary called");
         monitors.iter().for_each(move |m| {
             panels.iter().for_each(|p| {
                 if p.0 == "all" || p.0 == m.0 {
