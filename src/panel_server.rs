@@ -71,11 +71,7 @@ impl PanelServer {
     pub fn create_init(&self, application: &Application) {
         PanelServer::create_necessary(
             application,
-            self.monitors
-                .iter::<Monitor>()
-                .filter_map(|x| if let Ok(x) = x { Some(x) } else { None })
-                .zip(self.monitor_names.read().unwrap().iter().map(|x| x.clone()))
-                .collect::<Vec<(Monitor, String)>>(),
+            PanelServer::assemble_monitor_list(&self.monitors, &self.monitor_names),
             &self.panels,
         );
     }
@@ -95,10 +91,7 @@ impl PanelServer {
                     PanelServer::destroy_all(&application);
                     PanelServer::create_necessary(
                         &application,
-                        mons.iter::<Monitor>()
-                            .filter_map(|x| if let Ok(x) = x { Some(x) } else { None })
-                            .zip(monitor_names.read().unwrap().iter().map(|x| x.clone()))
-                            .collect::<Vec<(Monitor, String)>>(),
+                        PanelServer::assemble_monitor_list(&mons, &monitor_names),
                         &panels,
                     );
                 }
@@ -122,10 +115,7 @@ impl PanelServer {
                             PanelServer::destroy_all(&application);
                             PanelServer::create_necessary(
                                 &application,
-                                mons.iter::<Monitor>()
-                                    .filter_map(|x| if let Ok(x) = x { Some(x) } else { None })
-                                    .zip(monitor_names.read().unwrap().iter().map(|x| x.clone()))
-                                    .collect::<Vec<(Monitor, String)>>(),
+                                PanelServer::assemble_monitor_list(&mons, &monitor_names),
                                 &panels,
                             );
                         }
@@ -145,19 +135,19 @@ impl PanelServer {
     /// Creates windows that are only for available monitors
     pub fn create_necessary(
         application: &Application,
-        monitors: Vec<(Monitor, String)>,
+        monitors: Vec<(String, Monitor)>,
         panels: &Vec<(String, PathBuf)>,
     ) {
         println!("create_necessary called");
         monitors.iter().for_each(move |m| {
             panels.iter().for_each(|p| {
-                if p.0 == "all" || p.0 == m.1 {
+                if p.0 == "all" || p.0 == m.0 {
                     let window = GayPanel::from_builder(application, p.1.clone());
                     window
                         .dynamic_cast_ref::<adw::ApplicationWindow>()
                         .unwrap()
-                        .set_monitor(Some(&m.0.clone()));
-                    window.set_property("monitor", m.1.clone());
+                        .set_monitor(Some(&m.1.clone()));
+                    window.set_property("monitor", m.0.clone());
                     window.present();
                 }
             });
@@ -175,5 +165,20 @@ impl PanelServer {
             let window = GayPanel::new(application);
             window.present();
         }
+    }
+
+    /// This function could have been a macro.
+    fn assemble_monitor_list(
+        monitors: &ListModel,
+        monitor_names: &CursedVec,
+    ) -> Vec<(String, Monitor)> {
+        let monitor_list = monitors
+            .iter::<Monitor>()
+            .filter_map(|x| if let Ok(x) = x { Some(x) } else { None });
+        let monitor_names = monitor_names.read().unwrap().clone();
+        let name_list = monitor_names.iter().map(|x| x.clone());
+        name_list
+            .zip(monitor_list)
+            .collect::<Vec<(String, Monitor)>>()
     }
 }

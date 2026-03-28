@@ -1,11 +1,5 @@
-use std::{
-    fs,
-    sync::{Arc, RwLock},
-};
-
 use adw::prelude::*;
-use gtk::{CssProvider, gdk::Display, glib::clone};
-use gtk4_layer_shell::LayerShell;
+use gtk::{CssProvider, gdk::Display};
 
 use crate::panel_server::PanelServer;
 
