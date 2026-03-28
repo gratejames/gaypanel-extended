@@ -74,7 +74,8 @@ impl PanelServer {
             self.monitors
                 .iter::<Monitor>()
                 .filter_map(|x| if let Ok(x) = x { Some(x) } else { None })
-                .collect::<Vec<Monitor>>(),
+                .zip(self.monitor_names.read().unwrap().iter().map(|x| x.clone()))
+                .collect::<Vec<(Monitor, String)>>(),
             &self.panels,
         );
     }
@@ -96,7 +97,8 @@ impl PanelServer {
                         &application,
                         mons.iter::<Monitor>()
                             .filter_map(|x| if let Ok(x) = x { Some(x) } else { None })
-                            .collect::<Vec<Monitor>>(),
+                            .zip(monitor_names.read().unwrap().iter().map(|x| x.clone()))
+                            .collect::<Vec<(Monitor, String)>>(),
                         &panels,
                     );
                 }
@@ -122,7 +124,8 @@ impl PanelServer {
                                 &application,
                                 mons.iter::<Monitor>()
                                     .filter_map(|x| if let Ok(x) = x { Some(x) } else { None })
-                                    .collect::<Vec<Monitor>>(),
+                                    .zip(monitor_names.read().unwrap().iter().map(|x| x.clone()))
+                                    .collect::<Vec<(Monitor, String)>>(),
                                 &panels,
                             );
                         }
@@ -142,20 +145,19 @@ impl PanelServer {
     /// Creates windows that are only for available monitors
     pub fn create_necessary(
         application: &Application,
-        monitors: Vec<Monitor>,
+        monitors: Vec<(Monitor, String)>,
         panels: &Vec<(String, PathBuf)>,
     ) {
+        println!("create_necessary called");
         monitors.iter().for_each(move |m| {
-            let m_description = m.description().unwrap().to_string();
             panels.iter().for_each(|p| {
-                if p.0 == "all" || p.0 == m_description {
+                if p.0 == "all" || p.0 == m.1 {
                     let window = GayPanel::from_builder(application, p.1.clone());
                     window
                         .dynamic_cast_ref::<adw::ApplicationWindow>()
                         .unwrap()
-                        .set_monitor(Some(&m.clone()));
-                    window
-                        .set_property("monitor", format!("{}", m.connector().unwrap().to_string()));
+                        .set_monitor(Some(&m.0.clone()));
+                    window.set_property("monitor", m.1.clone());
                     window.present();
                 }
             });
