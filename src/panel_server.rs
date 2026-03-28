@@ -138,31 +138,33 @@ impl PanelServer {
         monitors: Vec<(String, Monitor)>,
         panels: &Vec<(String, PathBuf)>,
     ) {
-        monitors.iter().for_each(move |m| {
-            panels.iter().for_each(|p| {
-                if p.0 == "all" || p.0 == m.0 {
-                    let window = GayPanel::from_builder(application, p.1.clone());
-                    window
-                        .dynamic_cast_ref::<adw::ApplicationWindow>()
-                        .unwrap()
-                        .set_monitor(Some(&m.1.clone()));
-                    window.set_property("monitor", m.0.clone());
-                    window.present();
-                }
-            });
-        });
-        // Open monitor: "primary" panels. GTK4/Wayland doesn't have a concept of primary monitors apparently,
-        // so we're just making a single panel not assigned to any window.
-        panels.iter().for_each(|p| {
-            if p.0 == "primary" {
-                let window = GayPanel::from_builder(application, p.1.clone());
-                window.present();
-            }
-        });
         // Only on empty `panels`
         if panels.len() == 0 {
             let window = GayPanel::new(application);
             window.present();
+        } else {
+            monitors.iter().for_each(move |m| {
+                panels.iter().for_each(|p| {
+                    if p.0 == "all" || p.0 == m.0 {
+                        println!("created");
+                        let window = GayPanel::from_builder(application, p.1.clone());
+                        window
+                            .dynamic_cast_ref::<adw::ApplicationWindow>()
+                            .unwrap()
+                            .set_monitor(Some(&m.1.clone()));
+                        window.set_property("monitor", m.0.clone());
+                        window.present();
+                    }
+                });
+            });
+            // Open monitor: "primary" panels. GTK4/Wayland doesn't have a concept of primary monitors apparently,
+            // so we're just making a single panel not assigned to any window.
+            panels.iter().for_each(|p| {
+                if p.0 == "primary" {
+                    let window = GayPanel::from_builder(application, p.1.clone());
+                    window.present();
+                }
+            });
         }
     }
 

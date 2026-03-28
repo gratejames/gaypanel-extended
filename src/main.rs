@@ -11,6 +11,9 @@ fn activate(application: &gtk::Application) {
     let s = adw::StyleManager::default();
     s.set_color_scheme(adw::ColorScheme::ForceDark); // TODO make this configurable ig. this makes stuff like icons the right color
 
+    // Start listeners
+    system::ppd::listen();
+
     let server = PanelServer::new();
     server.create_init(application);
     server.listen(application);

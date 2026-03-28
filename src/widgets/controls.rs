@@ -9,7 +9,7 @@ const VOLUME_SCROLL_STEP: f64 = 0.05;
 
 mod imp {
 
-    use std::process::Command;
+    use std::{process::Command, sync::RwLock};
 
     use gtk::glib::clone;
 
@@ -399,8 +399,10 @@ mod imp {
                 self.indicator_bluetooth.set_visible(false);
                 self.popover_bluetooth.set_visible(false);
             }
+            println!("|- update timer init");
             glib::spawn_future_local(async move {
                 while let Ok(stats) = rx.recv().await {
+                    println!("blue changed");
                     if let Some(a) = this.upgrade() {
                         a.update_bluetooth(stats);
                     };
@@ -409,10 +411,11 @@ mod imp {
 
             // Update ppd only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
-            let rx = system::ppd::listen();
+            let rx = system::ppd::get_rx();
             self.update_ppd(system::ppd::get());
             glib::spawn_future_local(async move {
                 while let Ok(stats) = rx.recv().await {
+                    println!("|-- received ppd event");
                     if let Some(a) = this.upgrade() {
                         a.update_ppd(stats);
                     };
@@ -459,11 +462,16 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for SystemControlsWidget {
         fn constructed(&self) {
-            self.connect_all();
-            self.init_update_timer();
-            self.init_sound_scroll();
-            // Set up popover
-            setup_popover!(self);
+            self.parent_constructed();
+            // FIXME (if you have the patience) please please please don't ask why there's somehow TWO widget inits per window. I don't know ok
+            static SETUP: RwLock<usize> = RwLock::new(0);
+            if *SETUP.read().unwrap() % 2 == 1 {
+                self.connect_all();
+                self.init_update_timer();
+                self.init_sound_scroll();
+                setup_popover!(self);
+            }
+            *SETUP.write().unwrap() += 1;
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
@@ -482,11 +490,5 @@ mod imp {
 glib::wrapper! {
     pub struct SystemControlsWidget(ObjectSubclass<imp::SystemControlsWidget>)
         @extends gtk::Box, gtk::Widget,
-        @implements gio::ActionMap, gio::ActionGroup, gtk::ConstraintTarget, gtk::Accessible, gtk::Buildable, gtk::Native, gtk::Root, gtk::Actionable;
-}
-
-impl SystemControlsWidget {
-    pub fn new() -> Self {
-        glib::Object::builder::<Self>().build()
-    }
+        @implements  gtk::ConstraintTarget, gtk::Accessible, gtk::Buildable;
 }

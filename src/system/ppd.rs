@@ -1,10 +1,17 @@
+use std::sync::RwLock;
+
 use async_channel::Receiver;
 use futures::StreamExt;
 use ppd::{PpdProxy, PpdProxyBlocking};
 use tokio::runtime::Runtime;
 use zbus::Connection;
 
-#[derive(Clone)]
+// FIXME A lot of reusable code, maybe make a Trait for this stuff
+
+// TODO isn't option<powerprofile> always Some???
+static RX: RwLock<Option<Receiver<Option<PowerProfile>>>> = RwLock::new(None);
+
+#[derive(Clone, Debug)]
 pub enum PowerProfile {
     Battery,
     Balanced,
@@ -46,7 +53,7 @@ pub fn set_power_profile(profile: PowerProfile) {
 }
 
 /// Listens for PPD events and reports changes through a sender/receiver
-pub fn listen() -> Receiver<Option<PowerProfile>> {
+pub fn listen() {
     let (tx, rx) = async_channel::bounded(1);
     std::thread::spawn(move || {
         let rt = Runtime::new().unwrap();
@@ -64,10 +71,18 @@ pub fn listen() -> Receiver<Option<PowerProfile>> {
                         "power-saver" => Some(PowerProfile::Battery),
                         _ => None,
                     };
-                    tx.send_blocking(profile).unwrap();
+                    tx.send(profile).await.unwrap();
                 }
             }
         });
     });
-    rx
+    *RX.write().unwrap() = Some(rx);
+}
+
+pub fn get_rx() -> Receiver<Option<PowerProfile>> {
+    if let Some(rx) = RX.read().unwrap().clone() {
+        rx
+    } else {
+        panic!("get_rx() was called before listen()");
+    }
 }
