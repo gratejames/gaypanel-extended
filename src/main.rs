@@ -13,6 +13,10 @@ fn activate(application: &gtk::Application) {
 
     // Start listeners
     system::ppd::PpdModule::listen();
+    system::battery::BatteryModule::listen();
+    system::bluetooth::BluetoothModule::listen();
+    system::network::NetworkModule::listen();
+    system::brightness::BrightnessModule::listen();
 
     let server = PanelServer::new();
     server.create_init(application);

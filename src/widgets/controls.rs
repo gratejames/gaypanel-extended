@@ -74,7 +74,10 @@ mod imp {
                 let active = button.is_active();
                 f_child!(blue_box, gtk::Image).set_icon_name(Some("content-loading"));
                 gio::spawn_blocking(move || {
-                    system::bluetooth::set_enabled(active);
+                    system::bluetooth::BluetoothModule::set(BluetoothStats {
+                        on: active,
+                        paired_device: None,
+                    });
                 });
             });
         }
@@ -86,7 +89,14 @@ mod imp {
                 let active = button.is_active();
                 f_child!(net_box, gtk::Image).set_icon_name(Some("content-loading"));
                 glib::MainContext::default().spawn_local(async move {
-                    if system::network::set_wifi_enabled(active).await.is_err() {
+                    let stats = system::network::NetworkModule::get_async().await.unwrap();
+                    if stats.has_wireless && !stats.eth_connected {
+                        system::network::NetworkModule::set_async(NetworkStats {
+                            wifi_on: active, // TODO toggle ethernet if not has_wireless/ethernet off
+                            ..Default::default()
+                        })
+                        .await;
+                    } else {
                         button.set_active(!active);
                     }
                 });
@@ -102,7 +112,7 @@ mod imp {
                         PowerProfile::Balanced => PowerProfile::Performance,
                         PowerProfile::Performance => PowerProfile::Battery,
                     };
-                    system::ppd::PpdModule::set(Some(profile.clone()));
+                    system::ppd::PpdModule::set(profile.clone());
                     f_child!(ppd_box, gtk::Image).set_icon_name(Some("content-loading"));
                 }
             });
@@ -136,7 +146,7 @@ mod imp {
             l_child!(self.popover_brightness, gtk::Scale).connect_change_value(|_, _, value| {
                 let value = (value * 100.).round() / 100.;
                 glib::spawn_future_local(async move {
-                    system::brightness::set_brightness(value).await;
+                    system::brightness::BrightnessModule::set_async(value).await;
                 });
                 glib::Propagation::Proceed
             });
@@ -302,11 +312,11 @@ mod imp {
             f_child!(popover_networks_box, gtk::Image).set_icon_name(Some(icon));
         }
 
-        fn update_brightness(&self, brightness: f32) {
+        fn update_brightness(&self, brightness: f64) {
             self.popover_brightness.set_visible(true);
             // Preventing floating point weirdness by clamping percentages. seriously intel wtf were (are) you smoking
             let rounded = (brightness * 100.).round() / 100.;
-            l_child!(self.popover_brightness, gtk::Scale).set_value(rounded.into());
+            l_child!(self.popover_brightness, gtk::Scale).set_value(rounded);
         }
 
         fn update_ppd(&self, profile: Option<PowerProfile>) {
@@ -360,8 +370,8 @@ mod imp {
 
             // Update battery only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
-            let rx = system::battery::listen();
-            if let Some(battery) = system::battery::get() {
+            let rx = system::battery::BatteryModule::rx();
+            if let Some(battery) = system::battery::BatteryModule::get() {
                 self.update_battery(battery);
             } else {
                 self.indicator_bat.set_visible(false);
@@ -377,10 +387,10 @@ mod imp {
 
             // Update network only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
-            let rx = system::network::listen();
+            let rx = system::network::NetworkModule::rx();
             glib::MainContext::default().spawn_local(async move {
                 if let Some(a) = this.upgrade() {
-                    a.update_network(system::network::get().await);
+                    a.update_network(system::network::NetworkModule::get_async().await.unwrap());
                 }
             });
             let this = glib::clone::Downgrade::downgrade(&self);
@@ -394,18 +404,16 @@ mod imp {
 
             // Update bluetooth only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
-            let rx = system::bluetooth::listen();
-            if let Some(blue) = system::bluetooth::get() {
+            let rx = system::bluetooth::BluetoothModule::rx();
+            if let Some(blue) = system::bluetooth::BluetoothModule::get() {
                 self.update_bluetooth(blue);
             } else {
                 // FIXME deal with adapters you can plug in and unplug. this only works for built in adapters. i need it to automatically hide when pluggable adapters disconnect
                 self.indicator_bluetooth.set_visible(false);
                 self.popover_bluetooth.set_visible(false);
             }
-            println!("|- update timer init");
             glib::spawn_future_local(async move {
                 while let Ok(stats) = rx.recv().await {
-                    println!("blue changed");
                     if let Some(a) = this.upgrade() {
                         a.update_bluetooth(stats);
                     };
@@ -419,18 +427,19 @@ mod imp {
             glib::spawn_future_local(async move {
                 while let Ok(stats) = rx.recv().await {
                     if let Some(a) = this.upgrade() {
-                        a.update_ppd(stats);
+                        a.update_ppd(Some(stats));
                     }
                 }
             });
 
             // Update brightness only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
-            let rx = system::brightness::listen();
+            let rx = system::brightness::BrightnessModule::rx();
             self.popover_brightness.set_visible(false);
             glib::MainContext::default().spawn_local(async move {
                 if let Some(a) = this.upgrade()
-                    && let Some(brightness) = system::brightness::get().await
+                    && let Some(brightness) =
+                        system::brightness::BrightnessModule::get_async().await
                 {
                     a.update_brightness(brightness);
                 }

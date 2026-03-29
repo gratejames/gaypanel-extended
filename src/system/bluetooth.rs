@@ -1,14 +1,56 @@
-use async_channel::Receiver;
 use futures::StreamExt;
 use tokio::runtime::Runtime;
 
+use crate::{senders, system::SystemModule};
+
+#[derive(Clone)]
 pub struct BluetoothStats {
     pub on: bool,
     pub paired_device: Option<String>,
 }
 
+pub struct BluetoothModule;
+
+impl SystemModule for BluetoothModule {
+    type ReturnType = BluetoothStats;
+
+    senders!(BluetoothModule);
+
+    fn get() -> Option<Self::ReturnType> {
+        get()
+    }
+
+    fn set(t: Self::ReturnType) {
+        set_enabled(t.on);
+    }
+
+    fn listen() {
+        std::thread::spawn(move || {
+            let rt = Runtime::new().unwrap();
+            rt.block_on(async move {
+                if let Ok(session) = bluer::Session::new().await
+                    && let Ok(adapter) = session.default_adapter().await
+                {
+                    tokio::spawn(async move {
+                        let events = adapter.events().await.unwrap();
+                        futures::pin_mut!(events);
+                        while events.next().await.is_some() {
+                            let stats = get_with_adapter(&adapter).await;
+                            Self::senders().read().unwrap().iter().for_each(|tx| {
+                                tx.send_blocking(stats.clone()).unwrap();
+                            });
+                        }
+                    })
+                    .await
+                    .unwrap();
+                }
+            });
+        });
+    }
+}
+
 #[tokio::main(flavor = "current_thread")]
-pub async fn get() -> Option<BluetoothStats> {
+async fn get() -> Option<BluetoothStats> {
     if let Ok(session) = bluer::Session::new().await
         && let Ok(adapter) = session.default_adapter().await
     {
@@ -36,36 +78,10 @@ async fn get_with_adapter(adapter: &bluer::Adapter) -> BluetoothStats {
 //TODO async? wait for this to finish???
 /// Toggles bluetooth
 #[tokio::main(flavor = "current_thread")]
-pub async fn set_enabled(state: bool) {
+async fn set_enabled(state: bool) {
     if let Ok(session) = bluer::Session::new().await
         && let Ok(adapter) = session.default_adapter().await
     {
         adapter.set_powered(state).await.unwrap();
     }
-}
-
-/// Listens for bluetooth events and reports changes through a sender/receiver
-/// Oh my god I have a newfound hatred for multithreaded Rust/tokio
-pub fn listen() -> Receiver<BluetoothStats> {
-    let (tx, rx) = async_channel::bounded(1);
-    std::thread::spawn(move || {
-        let rt = Runtime::new().unwrap();
-        rt.block_on(async move {
-            if let Ok(session) = bluer::Session::new().await
-                && let Ok(adapter) = session.default_adapter().await
-            {
-                tokio::spawn(async move {
-                    let events = adapter.events().await.unwrap();
-                    futures::pin_mut!(events);
-                    while events.next().await.is_some() {
-                        let stats = get_with_adapter(&adapter).await;
-                        tx.send_blocking(stats).unwrap();
-                    }
-                })
-                .await
-                .unwrap();
-            }
-        });
-    });
-    rx
 }

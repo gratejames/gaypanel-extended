@@ -12,8 +12,12 @@ pub mod sound;
 #[macro_export]
 macro_rules! senders {
     ($self_t: ty) => {
-        static SENDERS: RwLock<Vec<Sender<<$self_t as SystemModule>::ReturnType>>> =
-            RwLock::new(vec![]);
+        fn senders() -> &'static std::sync::RwLock<Vec<async_channel::Sender<Self::ReturnType>>> {
+            static SENDERS: std::sync::RwLock<
+                Vec<async_channel::Sender<<$self_t as SystemModule>::ReturnType>>,
+            > = std::sync::RwLock::new(vec![]);
+            &SENDERS
+        }
     };
 }
 
@@ -21,7 +25,7 @@ pub trait SystemModule {
     type ReturnType;
 
     fn senders() -> &'static RwLock<Vec<Sender<Self::ReturnType>>>;
-    fn get() -> Self::ReturnType;
+    fn get() -> Option<Self::ReturnType>;
     fn set(_: Self::ReturnType);
     fn listen();
     fn rx() -> Receiver<Self::ReturnType>
@@ -32,4 +36,9 @@ pub trait SystemModule {
         Self::senders().write().unwrap().push(tx);
         rx
     }
+    // Async variants of get/set (optional)
+    async fn get_async() -> Option<Self::ReturnType> {
+        Self::get()
+    }
+    async fn set_async(_: Self::ReturnType) {}
 }
