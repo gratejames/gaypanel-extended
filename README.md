@@ -42,7 +42,7 @@ With all of these installed, you can run `cargo run --release` to run it or `car
 ## How do I do $THING
 There's a wiki! Check it out documentation waow https://codeberg.org/pastthepixels/gaypanel/wiki 
 
-If you have any questions feel free to reach out at @pastthepixels@is.potatoe.ca on the Fediverse or spike@potatoe.ca by email.
+If you have any questions feel free to reach out at spike@potatoe.ca by email.
 
 ## I wanna contribute!
 
