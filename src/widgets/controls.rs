@@ -4,22 +4,25 @@ use glib::Properties;
 use gtk::glib;
 use gtk::{CompositeTemplate, TemplateChild, gio};
 use std::cell::RefCell;
+use std::{
+    process::Command,
+    sync::atomic::{AtomicBool, Ordering},
+};
+
+use gtk::glib::clone;
+
+use crate::{
+    f_child, l_child, setup_popover,
+    system::{
+        self, battery::BatteryStats, bluetooth::BluetoothStats, network::NetworkStats,
+        ppd::PowerProfile,
+    },
+};
 
 const VOLUME_SCROLL_STEP: f64 = 0.05;
 
 mod imp {
-
-    use std::process::Command;
-
-    use gtk::glib::clone;
-
-    use crate::{
-        f_child, l_child, setup_popover,
-        system::{
-            self, battery::BatteryStats, bluetooth::BluetoothStats, network::NetworkStats,
-            ppd::PowerProfile,
-        },
-    };
+    use crate::system::SystemModule;
 
     use super::*;
 
@@ -71,7 +74,10 @@ mod imp {
                 let active = button.is_active();
                 f_child!(blue_box, gtk::Image).set_icon_name(Some("content-loading"));
                 gio::spawn_blocking(move || {
-                    system::bluetooth::set_enabled(active);
+                    system::bluetooth::BluetoothModule::set(BluetoothStats {
+                        on: active,
+                        paired_device: None,
+                    });
                 });
             });
         }
@@ -83,7 +89,14 @@ mod imp {
                 let active = button.is_active();
                 f_child!(net_box, gtk::Image).set_icon_name(Some("content-loading"));
                 glib::MainContext::default().spawn_local(async move {
-                    if system::network::set_wifi_enabled(active).await.is_err() {
+                    let stats = system::network::NetworkModule::get_async().await.unwrap();
+                    if stats.has_wireless && !stats.eth_connected {
+                        system::network::NetworkModule::set_async(NetworkStats {
+                            wifi_on: active, // TODO toggle ethernet if not has_wireless/ethernet off
+                            ..Default::default()
+                        })
+                        .await;
+                    } else {
                         button.set_active(!active);
                     }
                 });
@@ -93,13 +106,13 @@ mod imp {
         fn connect_ppd(&self) {
             let ppd_box = f_child!(self.popover_ppd, gtk::Box).clone();
             self.popover_ppd.connect_clicked(move |_| {
-                if let Some(ppd) = system::ppd::get() {
+                if let Some(ppd) = system::ppd::PpdModule::get() {
                     let profile = match ppd {
                         PowerProfile::Battery => PowerProfile::Balanced,
                         PowerProfile::Balanced => PowerProfile::Performance,
                         PowerProfile::Performance => PowerProfile::Battery,
                     };
-                    system::ppd::set_power_profile(profile.clone());
+                    system::ppd::PpdModule::set(profile.clone());
                     f_child!(ppd_box, gtk::Image).set_icon_name(Some("content-loading"));
                 }
             });
@@ -133,7 +146,7 @@ mod imp {
             l_child!(self.popover_brightness, gtk::Scale).connect_change_value(|_, _, value| {
                 let value = (value * 100.).round() / 100.;
                 glib::spawn_future_local(async move {
-                    system::brightness::set_brightness(value).await;
+                    system::brightness::BrightnessModule::set_async(value).await;
                 });
                 glib::Propagation::Proceed
             });
@@ -299,11 +312,11 @@ mod imp {
             f_child!(popover_networks_box, gtk::Image).set_icon_name(Some(icon));
         }
 
-        fn update_brightness(&self, brightness: f32) {
+        fn update_brightness(&self, brightness: f64) {
             self.popover_brightness.set_visible(true);
             // Preventing floating point weirdness by clamping percentages. seriously intel wtf were (are) you smoking
             let rounded = (brightness * 100.).round() / 100.;
-            l_child!(self.popover_brightness, gtk::Scale).set_value(rounded.into());
+            l_child!(self.popover_brightness, gtk::Scale).set_value(rounded);
         }
 
         fn update_ppd(&self, profile: Option<PowerProfile>) {
@@ -357,8 +370,8 @@ mod imp {
 
             // Update battery only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
-            let rx = system::battery::listen();
-            if let Some(battery) = system::battery::get() {
+            let rx = system::battery::BatteryModule::rx();
+            if let Some(battery) = system::battery::BatteryModule::get() {
                 self.update_battery(battery);
             } else {
                 self.indicator_bat.set_visible(false);
@@ -374,10 +387,10 @@ mod imp {
 
             // Update network only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
-            let rx = system::network::listen();
+            let rx = system::network::NetworkModule::rx();
             glib::MainContext::default().spawn_local(async move {
                 if let Some(a) = this.upgrade() {
-                    a.update_network(system::network::get().await);
+                    a.update_network(system::network::NetworkModule::get_async().await.unwrap());
                 }
             });
             let this = glib::clone::Downgrade::downgrade(&self);
@@ -391,8 +404,8 @@ mod imp {
 
             // Update bluetooth only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
-            let rx = system::bluetooth::listen();
-            if let Some(blue) = system::bluetooth::get() {
+            let rx = system::bluetooth::BluetoothModule::rx();
+            if let Some(blue) = system::bluetooth::BluetoothModule::get() {
                 self.update_bluetooth(blue);
             } else {
                 // FIXME deal with adapters you can plug in and unplug. this only works for built in adapters. i need it to automatically hide when pluggable adapters disconnect
@@ -409,23 +422,24 @@ mod imp {
 
             // Update ppd only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
-            let rx = system::ppd::listen();
-            self.update_ppd(system::ppd::get());
+            let rx = system::ppd::PpdModule::rx();
+            self.update_ppd(system::ppd::PpdModule::get());
             glib::spawn_future_local(async move {
                 while let Ok(stats) = rx.recv().await {
                     if let Some(a) = this.upgrade() {
-                        a.update_ppd(stats);
-                    };
+                        a.update_ppd(Some(stats));
+                    }
                 }
             });
 
             // Update brightness only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
-            let rx = system::brightness::listen();
+            let rx = system::brightness::BrightnessModule::rx();
             self.popover_brightness.set_visible(false);
             glib::MainContext::default().spawn_local(async move {
                 if let Some(a) = this.upgrade()
-                    && let Some(brightness) = system::brightness::get().await
+                    && let Some(brightness) =
+                        system::brightness::BrightnessModule::get_async().await
                 {
                     a.update_brightness(brightness);
                 }
@@ -459,11 +473,15 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for SystemControlsWidget {
         fn constructed(&self) {
-            self.connect_all();
-            self.init_update_timer();
-            self.init_sound_scroll();
-            // Set up popover
-            setup_popover!(self);
+            self.parent_constructed();
+            // FIXME (if you have the patience) please please please don't ask why there's somehow TWO widget inits per window. I don't know ok
+            static SETUP: AtomicBool = AtomicBool::new(false);
+            if SETUP.fetch_not(Ordering::Relaxed) {
+                self.connect_all();
+                self.init_update_timer();
+                self.init_sound_scroll();
+                setup_popover!(self);
+            }
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
@@ -482,11 +500,5 @@ mod imp {
 glib::wrapper! {
     pub struct SystemControlsWidget(ObjectSubclass<imp::SystemControlsWidget>)
         @extends gtk::Box, gtk::Widget,
-        @implements gio::ActionMap, gio::ActionGroup, gtk::ConstraintTarget, gtk::Accessible, gtk::Buildable, gtk::Native, gtk::Root, gtk::Actionable;
-}
-
-impl SystemControlsWidget {
-    pub fn new() -> Self {
-        glib::Object::builder::<Self>().build()
-    }
+        @implements  gtk::ConstraintTarget, gtk::Accessible, gtk::Buildable;
 }
