@@ -1,6 +1,6 @@
-use std::sync::RwLock;
+use std::sync::{Arc, Mutex, RwLock};
 
-use async_channel::Receiver;
+use async_channel::{Receiver, Sender};
 use futures::StreamExt;
 use ppd::{PpdProxy, PpdProxyBlocking};
 use tokio::runtime::Runtime;
@@ -8,10 +8,9 @@ use zbus::Connection;
 
 // FIXME A lot of reusable code, maybe make a Trait for this stuff
 
-// TODO isn't option<powerprofile> always Some???
-static RX: RwLock<Option<Receiver<Option<PowerProfile>>>> = RwLock::new(None);
+static SENDERS: RwLock<Vec<Sender<Option<PowerProfile>>>> = RwLock::new(vec![]);
 
-#[derive(Clone, Debug)]
+#[derive(Copy, Clone, Debug)]
 pub enum PowerProfile {
     Battery,
     Balanced,
@@ -37,6 +36,7 @@ pub fn get() -> Option<PowerProfile> {
 }
 
 /// Sets (attempts to set) power profile
+// TODO isn't option<powerprofile> always Some???
 pub fn set_power_profile(profile: PowerProfile) {
     gtk::gio::spawn_blocking(move || {
         if let Ok(connection) = zbus::blocking::Connection::system()
@@ -54,7 +54,6 @@ pub fn set_power_profile(profile: PowerProfile) {
 
 /// Listens for PPD events and reports changes through a sender/receiver
 pub fn listen() {
-    let (tx, rx) = async_channel::bounded(1);
     std::thread::spawn(move || {
         let rt = Runtime::new().unwrap();
         rt.block_on(async move {
@@ -71,18 +70,17 @@ pub fn listen() {
                         "power-saver" => Some(PowerProfile::Battery),
                         _ => None,
                     };
-                    tx.send(profile).await.unwrap();
+                    SENDERS.read().unwrap().iter().for_each(|tx| {
+                        tx.send_blocking(profile).unwrap();
+                    });
                 }
             }
         });
     });
-    *RX.write().unwrap() = Some(rx);
 }
 
 pub fn get_rx() -> Receiver<Option<PowerProfile>> {
-    if let Some(rx) = RX.read().unwrap().clone() {
-        rx
-    } else {
-        panic!("get_rx() was called before listen()");
-    }
+    let (tx, rx) = async_channel::unbounded();
+    SENDERS.write().unwrap().push(tx);
+    rx
 }

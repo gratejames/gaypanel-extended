@@ -4,23 +4,24 @@ use glib::Properties;
 use gtk::glib;
 use gtk::{CompositeTemplate, TemplateChild, gio};
 use std::cell::RefCell;
+use std::{
+    process::Command,
+    sync::atomic::{AtomicBool, Ordering},
+};
+
+use gtk::glib::clone;
+
+use crate::{
+    f_child, l_child, setup_popover,
+    system::{
+        self, battery::BatteryStats, bluetooth::BluetoothStats, network::NetworkStats,
+        ppd::PowerProfile,
+    },
+};
 
 const VOLUME_SCROLL_STEP: f64 = 0.05;
 
 mod imp {
-
-    use std::{process::Command, sync::RwLock};
-
-    use gtk::glib::clone;
-
-    use crate::{
-        f_child, l_child, setup_popover,
-        system::{
-            self, battery::BatteryStats, bluetooth::BluetoothStats, network::NetworkStats,
-            ppd::PowerProfile,
-        },
-    };
-
     use super::*;
 
     #[derive(Debug, Default, Properties, CompositeTemplate)]
@@ -418,7 +419,7 @@ mod imp {
                     println!("|-- received ppd event");
                     if let Some(a) = this.upgrade() {
                         a.update_ppd(stats);
-                    };
+                    }
                 }
             });
 
@@ -464,14 +465,13 @@ mod imp {
         fn constructed(&self) {
             self.parent_constructed();
             // FIXME (if you have the patience) please please please don't ask why there's somehow TWO widget inits per window. I don't know ok
-            static SETUP: RwLock<usize> = RwLock::new(0);
-            if *SETUP.read().unwrap() % 2 == 1 {
+            static SETUP: AtomicBool = AtomicBool::new(false);
+            if SETUP.fetch_not(Ordering::Relaxed) {
                 self.connect_all();
                 self.init_update_timer();
                 self.init_sound_scroll();
                 setup_popover!(self);
             }
-            *SETUP.write().unwrap() += 1;
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
