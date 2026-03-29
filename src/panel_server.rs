@@ -146,7 +146,6 @@ impl PanelServer {
             monitors.iter().for_each(move |m| {
                 panels.iter().for_each(|p| {
                     if p.0 == "all" || p.0 == m.0 {
-                        println!("created");
                         let window = GayPanel::from_builder(application, p.1.clone());
                         window
                             .dynamic_cast_ref::<adw::ApplicationWindow>()
