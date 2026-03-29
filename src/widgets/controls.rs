@@ -22,6 +22,8 @@ use crate::{
 const VOLUME_SCROLL_STEP: f64 = 0.05;
 
 mod imp {
+    use crate::system::SystemModule;
+
     use super::*;
 
     #[derive(Debug, Default, Properties, CompositeTemplate)]
@@ -94,13 +96,13 @@ mod imp {
         fn connect_ppd(&self) {
             let ppd_box = f_child!(self.popover_ppd, gtk::Box).clone();
             self.popover_ppd.connect_clicked(move |_| {
-                if let Some(ppd) = system::ppd::get() {
+                if let Some(ppd) = system::ppd::PpdModule::get() {
                     let profile = match ppd {
                         PowerProfile::Battery => PowerProfile::Balanced,
                         PowerProfile::Balanced => PowerProfile::Performance,
                         PowerProfile::Performance => PowerProfile::Battery,
                     };
-                    system::ppd::set_power_profile(profile.clone());
+                    system::ppd::PpdModule::set(Some(profile.clone()));
                     f_child!(ppd_box, gtk::Image).set_icon_name(Some("content-loading"));
                 }
             });
@@ -412,11 +414,10 @@ mod imp {
 
             // Update ppd only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
-            let rx = system::ppd::get_rx();
-            self.update_ppd(system::ppd::get());
+            let rx = system::ppd::PpdModule::rx();
+            self.update_ppd(system::ppd::PpdModule::get());
             glib::spawn_future_local(async move {
                 while let Ok(stats) = rx.recv().await {
-                    println!("|-- received ppd event");
                     if let Some(a) = this.upgrade() {
                         a.update_ppd(stats);
                     }

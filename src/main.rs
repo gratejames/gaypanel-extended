@@ -1,7 +1,7 @@
 use adw::prelude::*;
 use gtk::{CssProvider, gdk::Display};
 
-use crate::panel_server::PanelServer;
+use crate::{panel_server::PanelServer, system::SystemModule};
 
 mod panel_server;
 mod system;
@@ -12,7 +12,7 @@ fn activate(application: &gtk::Application) {
     s.set_color_scheme(adw::ColorScheme::ForceDark); // TODO make this configurable ig. this makes stuff like icons the right color
 
     // Start listeners
-    system::ppd::listen();
+    system::ppd::PpdModule::listen();
 
     let server = PanelServer::new();
     server.create_init(application);
