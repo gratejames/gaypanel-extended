@@ -169,12 +169,12 @@ mod imp {
                     niri_ipc::socket::Socket::connect().expect("Not connected to a Niri session");
                 if b > 0. {
                     socket
-                        .send(Request::Action(Action::FocusWorkspaceUp {}))
+                        .send(Request::Action(Action::FocusWorkspaceDown {}))
                         .unwrap()
                         .unwrap();
                 } else {
                     socket
-                        .send(Request::Action(Action::FocusWorkspaceDown {}))
+                        .send(Request::Action(Action::FocusWorkspaceUp {}))
                         .unwrap()
                         .unwrap();
                 }
