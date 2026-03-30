@@ -56,6 +56,5 @@ Second, a few things to note:
 ### 0.1
 - document the hell outta this
 ### 0.2
-- System tray widget (look at the niri widget to see how to update only on certain events)
 - Notifications/MPRIS widget
   - also do you all want like there to be a separate mpris widget because i'm thinking of merging these and sticking mpris controls in the notifs dropdown
