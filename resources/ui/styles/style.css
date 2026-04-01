@@ -160,3 +160,24 @@ calendar label.today:not(:focus) {
 window.dialog-container {
     background: rgba(0, 0, 0, 0.7)
 }
+
+/* MPRIS widget theming */
+button.mpris {
+    padding-top: 1px;
+    padding-bottom: 1px;
+    padding-left: 4px;
+    border: 1px solid lighter(var(--accent-bg-color));
+}
+
+button.mpris:not(:hover) {
+    background: var(--accent-bg-color);
+}
+
+button.mpris:hover {
+    background: lighter(var(--accent-bg-color));
+}
+
+image.mpris_cover {
+    border-radius: 100%;
+    border: 1px solid rgba(255, 255, 255, 0.6);
+}

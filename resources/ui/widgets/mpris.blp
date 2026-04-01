@@ -1,0 +1,40 @@
+using Gtk 4.0;
+
+template $MprisWidget: Box {
+    format: "{title} - {artist}";
+    current_player: ""; // Keeps track of the current MPRIS player. Don't change this!
+    popover: Popover {
+        has-arrow: false;
+        css-classes: ["mpris_popup"];
+        width-request: 400;
+        Box {
+            Label {
+                label: "TODO";
+            }
+        }
+    };
+
+    Button button {
+        css-classes: ["widget", "mpris"];
+        Box {
+            spacing: 12;
+
+            Image cover {
+                css-classes: ["mpris_cover"];
+                valign: center;
+                overflow: hidden;
+                pixel-size: 20;
+            }
+
+            Label song_title {
+                max-width-chars: 25;
+                ellipsize: end;
+                label: "Placeholder song title";
+            }
+
+            Image status {
+                icon-name: "media-playback-start-symbolic";
+            }
+        }
+    }
+}

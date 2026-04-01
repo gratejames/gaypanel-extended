@@ -4,6 +4,7 @@ use std::process::Command;
 use crate::widgets::clock::ClockWidget;
 use crate::widgets::controls::SystemControlsWidget;
 use adw::prelude::*;
+use crate::widgets::mpris::MprisWidget;
 use adw::subclass::application_window::AdwApplicationWindowImpl;
 use adw::subclass::prelude::*;
 use glib::Properties;
@@ -39,6 +40,7 @@ mod imp {
             SystemControlsWidget::static_type();
             CommandButton::static_type();
             WorkspacesWidget::static_type();
+            MprisWidget::static_type();
             Self::bind_template(klass);
         }
 
