@@ -34,6 +34,7 @@ Ok! So! You're gonna need the following:
 - blueprint-compiler
 - libadwaita
 - Rust
+- Adwaita icon theme (ex. https://archlinux.org/packages/extra/any/adwaita-icon-theme/), as a fallback for missing icons
 - Optional: power-profiles-daemon or something else that provides power profiles like tuned-ppd or tlp-ppd
 - Optional: Niri (for the Niri workspaces widget)
 
