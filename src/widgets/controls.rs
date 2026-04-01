@@ -72,7 +72,7 @@ mod imp {
             let blue_box = f_child!(self.popover_bluetooth, gtk::Box).clone();
             self.popover_bluetooth.connect_clicked(move |button| {
                 let active = button.is_active();
-                f_child!(blue_box, gtk::Image).set_icon_name(Some("content-loading"));
+                f_child!(blue_box, gtk::Image).set_icon_name(Some("content-loading-symbolic"));
                 gio::spawn_blocking(move || {
                     system::bluetooth::BluetoothModule::set(BluetoothStats {
                         on: active,
@@ -87,7 +87,7 @@ mod imp {
             self.popover_networks.connect_clicked(move |button| {
                 let button = button.clone();
                 let active = button.is_active();
-                f_child!(net_box, gtk::Image).set_icon_name(Some("content-loading"));
+                f_child!(net_box, gtk::Image).set_icon_name(Some("content-loading-symbolic"));
                 glib::MainContext::default().spawn_local(async move {
                     let stats = system::network::NetworkModule::get_async().await.unwrap();
                     if stats.has_wireless && !stats.eth_connected {
@@ -113,7 +113,7 @@ mod imp {
                         PowerProfile::Performance => PowerProfile::Battery,
                     };
                     system::ppd::PpdModule::set(profile.clone());
-                    f_child!(ppd_box, gtk::Image).set_icon_name(Some("content-loading"));
+                    f_child!(ppd_box, gtk::Image).set_icon_name(Some("content-loading-symbolic"));
                 }
             });
         }
@@ -172,6 +172,7 @@ mod imp {
             if battery.is_charging {
                 icon += "-charging";
             }
+            icon += "-symbolic";
             // Icon
             self.indicator_bat
                 .first_child()
@@ -214,28 +215,28 @@ mod imp {
                 async move {
                     let volume = system::sound::get_volume().await;
                     let icon = if volume.0.volume == 0. || volume.0.muted {
-                        "audio-volume-muted"
+                        "audio-volume-muted-symbolic"
                     } else if volume.0.volume <= 0.3 {
-                        "audio-volume-low"
+                        "audio-volume-low-symbolic"
                     } else if volume.0.volume <= 0.6 {
-                        "audio-volume-medium"
+                        "audio-volume-medium-symbolic"
                     } else if volume.0.volume <= 1.0 {
-                        "audio-volume-high"
+                        "audio-volume-high-symbolic"
                     } else {
-                        "audio-volume-overamplified"
+                        "audio-volume-overamplified-symbolic"
                     };
                     i_vol.set_icon_name(Some(icon));
                     // TODO hide if mic is not in use
                     if let Some(mic) = volume.1 {
                         i_mic.set_visible(mic.in_use);
                         i_mic.set_icon_name(Some(if mic.volume == 0. || mic.muted {
-                            "microphone-disabled"
+                            "microphone-disabled-symbolic"
                         } else if mic.volume <= 0.3 {
-                            "microphone-sensitivity-low"
+                            "microphone-sensitivity-low-symbolic"
                         } else if mic.volume <= 0.6 {
-                            "microphone-sensitivity-medium"
+                            "microphone-sensitivity-medium-symbolic"
                         } else {
-                            "microphone-sensitivity-high"
+                            "microphone-sensitivity-high-symbolic"
                         }));
                     } else {
                         i_mic.set_visible(false);
@@ -256,11 +257,11 @@ mod imp {
             let popover_bluetooth = self.popover_bluetooth.clone();
             let indicator_bluetooth = self.indicator_bluetooth.clone();
             let icon = if bluetooth.paired_device.is_some() {
-                "bluetooth"
+                "bluetooth-symbolic"
             } else if bluetooth.on {
-                "bluetooth-disconnected"
+                "bluetooth-disconnected-symbolic"
             } else {
-                "bluetooth-disabled"
+                "bluetooth-disabled-symbolic"
             };
             indicator_bluetooth.set_visible(bluetooth.on);
             indicator_bluetooth.set_icon_name(Some(icon));
@@ -292,21 +293,21 @@ mod imp {
                     l_child!(l_child!(popover_networks_box, gtk::Box), gtk::Label)
                         .set_visible(true);
                     if network.wifi_strength <= 0.25 {
-                        "network-wireless-signal-weak"
+                        "network-wireless-signal-weak-symbolic"
                     } else if network.wifi_strength <= 0.5 {
-                        "network-wireless-signal-ok"
+                        "network-wireless-signal-ok-symbolic"
                     } else if network.wifi_strength <= 0.75 {
-                        "network-wireless-signal-good"
+                        "network-wireless-signal-good-symbolic"
                     } else {
-                        "network-wireless-signal-excellent"
+                        "network-wireless-signal-excellent-symbolic"
                     }
                 } else if network.wifi_on {
-                    "network-wireless-offline"
+                    "network-wireless-offline-symbolic"
                 } else {
-                    "network-wireless-disabled"
+                    "network-wireless-disabled-symbolic"
                 }
             } else {
-                "network-wired-disconnected"
+                "network-wired-disconnected-symbolic"
             };
             indicator.set_icon_name(Some(icon));
             f_child!(popover_networks_box, gtk::Image).set_icon_name(Some(icon));
@@ -323,9 +324,11 @@ mod imp {
             let popover_box = f_child!(self.popover_ppd, gtk::Box).clone();
             if let Some(ppd) = profile {
                 let (icon, name) = match ppd {
-                    PowerProfile::Battery => ("power-profile-power-saver", "Battery"),
-                    PowerProfile::Balanced => ("power-profile-balanced", "Balanced"),
-                    PowerProfile::Performance => ("power-profile-performance", "Performance"),
+                    PowerProfile::Battery => ("power-profile-power-saver-symbolic", "Battery"),
+                    PowerProfile::Balanced => ("power-profile-balanced-symbolic", "Balanced"),
+                    PowerProfile::Performance => {
+                        ("power-profile-performance-symbolic", "Performance")
+                    }
                 };
                 f_child!(popover_box, gtk::Image).set_icon_name(Some(icon));
                 l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_visible(true);
