@@ -109,21 +109,10 @@ mod imp {
                             move || {
                                 let player = PlayerFinder::new().unwrap().find_active().unwrap();
                                 let mut events = player.events().unwrap();
-                                while let Some(event) = events.next()
+                                while let Some(Ok(event)) = events.next()
                                     && running.load(Ordering::Relaxed)
                                 {
-                                    if let Ok(event) = event {
-                                        tx.send_blocking(Some(event)).unwrap();
-                                    }
-                                    if PlayerFinder::new()
-                                        .unwrap()
-                                        .find_active()
-                                        .unwrap()
-                                        .bus_name()
-                                        != player.bus_name()
-                                    {
-                                        println!("uh");
-                                    }
+                                    tx.send_blocking(Some(event)).unwrap();
                                 }
                                 tx.send_blocking(None).unwrap();
                             }
