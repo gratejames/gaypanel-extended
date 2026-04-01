@@ -165,7 +165,6 @@ window.dialog-container {
 button.mpris {
     padding-top: 1px;
     padding-bottom: 1px;
-    padding-left: 4px;
     border: 1px solid lighter(var(--accent-bg-color));
 }
 
