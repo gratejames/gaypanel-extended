@@ -84,8 +84,9 @@ mod imp {
             let (tx_player, rx_player) = async_channel::unbounded();
             // Listener for MPRIS events
             std::thread::spawn(move || {
-                let finder = PlayerFinder::new().expect("MprisWidget: Could not connect to D-Bus");
                 loop {
+                    let finder =
+                        PlayerFinder::new().expect("MprisWidget: Could not connect to D-Bus");
                     if let Ok(player) = finder.find_active() {
                         // FIXME if find_active isn't blocking this loop sure is heavy on performance
                         // Initial update
