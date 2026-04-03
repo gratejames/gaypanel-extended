@@ -28,6 +28,7 @@ impl SystemModule for VolumeModule {
 
     fn get() -> Option<Self::ReturnType> {
         let mixer = Mixer::new("default", false).unwrap();
+        // Sink stats
         let selem = mixer.find_selem(&SelemId::new("Master", 0)).unwrap();
         let vol = {
             let max = selem.get_playback_volume_range().1 as f64;
@@ -39,15 +40,35 @@ impl SystemModule for VolumeModule {
         let mute = selem
             .get_playback_switch(SelemChannelId::mono())
             .expect("Could not get volume")
-            == 1;
-        // FIXME work on mic
+            == 0;
+        // Mic stats
+        let mic_stats = if let Some(selem) = mixer.find_selem(&SelemId::new("Capture", 0)) {
+            let vol = {
+                let max = selem.get_capture_volume_range().1 as f64;
+                let raw_vol = selem
+                    .get_capture_volume(SelemChannelId::mono())
+                    .expect("Could not get volume");
+                raw_vol as f64 / max
+            };
+            let mute = selem
+                .get_capture_switch(SelemChannelId::mono())
+                .expect("Could not get volume")
+                == 0;
+            Some(VolumeStats {
+                volume: vol,
+                muted: mute,
+                in_use: true, // TODO check
+            })
+        } else {
+            None
+        };
         Some((
             VolumeStats {
                 volume: vol,
                 muted: mute,
                 in_use: true,
             },
-            None,
+            mic_stats,
         ))
     }
 
@@ -66,6 +87,7 @@ impl SystemModule for VolumeModule {
         std::thread::spawn(|| {
             let mixer = Mixer::new("default", false).unwrap();
             let selem_sink = mixer.find_selem(&SelemId::new("Master", 0)).unwrap();
+            let selem_source = mixer.find_selem(&SelemId::new("Capture", 0));
             let mut pollfds = mixer.get().unwrap();
 
             // Listen for mixer changes
@@ -80,6 +102,24 @@ impl SystemModule for VolumeModule {
                     let vol = selem_sink
                         .get_playback_volume(SelemChannelId::mono())
                         .unwrap() as f64;
+
+                    let mic_stats = if let Some(selem_source) = &selem_source {
+                        let mic_max = selem_source.get_capture_volume_range().1 as f64;
+                        let mic_vol = selem_source
+                            .get_capture_volume(SelemChannelId::mono())
+                            .unwrap() as f64;
+                        Some(VolumeStats {
+                            volume: mic_vol / mic_max,
+                            muted: selem_source
+                                .get_capture_switch(SelemChannelId::mono())
+                                .unwrap()
+                                == 0,
+                            in_use: true, // TODO check
+                        })
+                    } else {
+                        None
+                    };
+
                     let payload = (
                         VolumeStats {
                             volume: vol / max,
@@ -89,7 +129,7 @@ impl SystemModule for VolumeModule {
                                 == 0,
                             in_use: true,
                         },
-                        None,
+                        mic_stats,
                     );
 
                     Self::senders().read().unwrap().iter().for_each(|tx| {
@@ -98,16 +138,5 @@ impl SystemModule for VolumeModule {
                 }
             }
         });
-    }
-}
-
-fn is_mic_in_use() -> bool {
-    let result = Command::new("wpctl").args(["status"]).output();
-    if let Ok(output) = result {
-        let stdout = String::from_utf8(output.stdout).expect("wpctl failed unexpectedly");
-        let regex = regex::Regex::new(r"(?ms).*Audio.*input_.*\n.*Video.*").unwrap();
-        regex.is_match(&stdout)
-    } else {
-        false
     }
 }
