@@ -216,8 +216,10 @@ mod imp {
         /// Updates sound indicators
         fn update_sound(&self, stats: (VolumeStats, Option<VolumeStats>)) {
             let volume = stats;
-            let icon = if volume.0.volume == 0. || volume.0.muted {
+            let icon = if volume.0.muted {
                 "audio-volume-muted-symbolic"
+            } else if volume.0.volume == 0. {
+                "audio-volume-low-symbolic"
             } else if volume.0.volume <= 0.3 {
                 "audio-volume-low-symbolic"
             } else if volume.0.volume <= 0.6 {
@@ -231,16 +233,17 @@ mod imp {
             // TODO hide if mic is not in use
             if let Some(mic) = volume.1 {
                 self.indicator_mic.set_visible(mic.in_use);
-                self.indicator_mic
-                    .set_icon_name(Some(if mic.volume == 0. || mic.muted {
-                        "microphone-disabled-symbolic"
-                    } else if mic.volume <= 0.3 {
-                        "microphone-sensitivity-low-symbolic"
-                    } else if mic.volume <= 0.6 {
-                        "microphone-sensitivity-medium-symbolic"
-                    } else {
-                        "microphone-sensitivity-high-symbolic"
-                    }));
+                self.indicator_mic.set_icon_name(Some(if mic.muted {
+                    "microphone-disabled-symbolic"
+                } else if mic.volume == 0. {
+                    "microphone-sensitivity-low-symbolic"
+                } else if mic.volume <= 0.3 {
+                    "microphone-sensitivity-low-symbolic"
+                } else if mic.volume <= 0.6 {
+                    "microphone-sensitivity-medium-symbolic"
+                } else {
+                    "microphone-sensitivity-high-symbolic"
+                }));
             } else {
                 self.indicator_mic.set_visible(false);
             }
