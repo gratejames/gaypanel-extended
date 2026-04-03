@@ -66,8 +66,9 @@ impl SystemModule for VolumeModule {
         std::thread::spawn(|| {
             let mixer = Mixer::new("default", false).unwrap();
             let selem_sink = mixer.find_selem(&SelemId::new("Master", 0)).unwrap();
-            let mut pollfds = [mixer.get().unwrap()[0]];
+            let mut pollfds = mixer.get().unwrap();
 
+            // Listen for mixer changes
             while let Ok(p) = poll::poll(&mut pollfds, 100) {
                 if let Ok(events) = mixer.revents(&pollfds)
                     && events == Flags::IN
@@ -79,14 +80,13 @@ impl SystemModule for VolumeModule {
                     let vol = selem_sink
                         .get_playback_volume(SelemChannelId::mono())
                         .unwrap() as f64;
-                    let muted = selem_sink
-                        .get_playback_switch(SelemChannelId::mono())
-                        .unwrap()
-                        == 0;
                     let payload = (
                         VolumeStats {
                             volume: vol / max,
-                            muted: muted,
+                            muted: selem_sink
+                                .get_playback_switch(SelemChannelId::mono())
+                                .unwrap()
+                                == 0,
                             in_use: true,
                         },
                         None,
