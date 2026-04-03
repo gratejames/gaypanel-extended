@@ -27,7 +27,7 @@ This is something I did just to differentiate this from projects like Waybar whi
 
 Ok! So! You're gonna need the following:
 - NetworkManager
-- Pipewire and WirePlumber (make sure you got wp-ctl)
+- ALSA -- alsa-sys for building, if you have pipewire install pw-alsa
 - bluez
 - gtk4-layer-shell
 - gtk4

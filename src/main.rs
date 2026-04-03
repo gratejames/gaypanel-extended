@@ -17,6 +17,7 @@ fn activate(application: &gtk::Application) {
     system::bluetooth::BluetoothModule::listen();
     system::network::NetworkModule::listen();
     system::brightness::BrightnessModule::listen();
+    system::sound::VolumeModule::listen();
 
     let server = PanelServer::new();
     server.create_init(application);

@@ -22,7 +22,9 @@ use crate::{
 const VOLUME_SCROLL_STEP: f64 = 0.05;
 
 mod imp {
-    use crate::system::SystemModule;
+    use futures::StreamExt;
+
+    use crate::system::{SystemModule, sound::VolumeStats};
 
     use super::*;
 
@@ -132,11 +134,19 @@ mod imp {
         }
 
         fn connect_sound(&self) {
-            l_child!(self.popover_sound, gtk::Scale).connect_value_changed(move |sound| {
-                let value = sound.value();
-                gio::spawn_blocking(move || {
-                    system::sound::set_volume_sink(value);
-                });
+            let slider = l_child!(self.popover_sound, gtk::Scale).clone();
+            // Preventing floating point weirdness by clamping percentages. seriously intel wtf were (are) you smoking
+            l_child!(self.popover_sound, gtk::Scale).set_round_digits(2);
+            l_child!(self.popover_sound, gtk::Scale).connect_change_value(move |_, _, value| {
+                let value = (value * 100.).round() / 100.;
+                system::sound::VolumeModule::set((
+                    VolumeStats {
+                        volume: value,
+                        ..VolumeStats::default()
+                    },
+                    None,
+                ));
+                glib::Propagation::Proceed
             });
         }
 
@@ -204,51 +214,41 @@ mod imp {
         }
 
         /// Updates sound indicators
-        fn update_sound(&self) {
-            glib::MainContext::default().spawn_local(clone!(
-                #[strong(rename_to=i_mic)]
-                self.indicator_mic,
-                #[strong(rename_to=i_vol)]
-                self.indicator_volume,
-                #[strong(rename_to=p_sound)]
-                self.popover_sound,
-                async move {
-                    let volume = system::sound::get_volume().await;
-                    let icon = if volume.0.volume == 0. || volume.0.muted {
-                        "audio-volume-muted-symbolic"
-                    } else if volume.0.volume <= 0.3 {
-                        "audio-volume-low-symbolic"
-                    } else if volume.0.volume <= 0.6 {
-                        "audio-volume-medium-symbolic"
-                    } else if volume.0.volume <= 1.0 {
-                        "audio-volume-high-symbolic"
+        fn update_sound(&self, stats: (VolumeStats, Option<VolumeStats>)) {
+            let volume = stats;
+            let icon = if volume.0.volume == 0. || volume.0.muted {
+                "audio-volume-muted-symbolic"
+            } else if volume.0.volume <= 0.3 {
+                "audio-volume-low-symbolic"
+            } else if volume.0.volume <= 0.6 {
+                "audio-volume-medium-symbolic"
+            } else if volume.0.volume <= 1.0 {
+                "audio-volume-high-symbolic"
+            } else {
+                "audio-volume-overamplified-symbolic"
+            };
+            self.indicator_volume.set_icon_name(Some(icon));
+            // TODO hide if mic is not in use
+            if let Some(mic) = volume.1 {
+                self.indicator_mic.set_visible(mic.in_use);
+                self.indicator_mic
+                    .set_icon_name(Some(if mic.volume == 0. || mic.muted {
+                        "microphone-disabled-symbolic"
+                    } else if mic.volume <= 0.3 {
+                        "microphone-sensitivity-low-symbolic"
+                    } else if mic.volume <= 0.6 {
+                        "microphone-sensitivity-medium-symbolic"
                     } else {
-                        "audio-volume-overamplified-symbolic"
-                    };
-                    i_vol.set_icon_name(Some(icon));
-                    // TODO hide if mic is not in use
-                    if let Some(mic) = volume.1 {
-                        i_mic.set_visible(mic.in_use);
-                        i_mic.set_icon_name(Some(if mic.volume == 0. || mic.muted {
-                            "microphone-disabled-symbolic"
-                        } else if mic.volume <= 0.3 {
-                            "microphone-sensitivity-low-symbolic"
-                        } else if mic.volume <= 0.6 {
-                            "microphone-sensitivity-medium-symbolic"
-                        } else {
-                            "microphone-sensitivity-high-symbolic"
-                        }));
-                    } else {
-                        i_mic.set_visible(false);
-                    }
-                    // Popover indicators
-                    f_child!(p_sound, gtk::Image).set_icon_name(Some(icon));
-                    let slider = l_child!(p_sound, gtk::Scale).clone();
-                    if slider.value() as f32 != volume.0.volume {
-                        slider.set_value(volume.0.volume as f64);
-                    }
-                }
-            ));
+                        "microphone-sensitivity-high-symbolic"
+                    }));
+            } else {
+                self.indicator_mic.set_visible(false);
+            }
+            // Popover indicators
+            f_child!(self.popover_sound, gtk::Image).set_icon_name(Some(icon));
+            let slider = l_child!(self.popover_sound, gtk::Scale).clone();
+            let rounded = (volume.0.volume * 100.).round() / 100.;
+            slider.set_value(rounded as f64);
         }
 
         /// Update bluetooth indicator
@@ -344,10 +344,16 @@ mod imp {
                 gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
             controller.connect_scroll(|_, _, b| {
                 glib::spawn_future_local(async move {
-                    let sound = (system::sound::get_volume().await.0.volume as f64
+                    let sound = (system::sound::VolumeModule::get().unwrap().0.volume
                         - b.signum() * VOLUME_SCROLL_STEP)
                         .clamp(0., 1.);
-                    system::sound::set_volume_sink(sound);
+                    system::sound::VolumeModule::set((
+                        VolumeStats {
+                            volume: sound,
+                            ..VolumeStats::default()
+                        },
+                        None,
+                    ));
                 });
                 glib::Propagation::Proceed
             });
@@ -355,21 +361,17 @@ mod imp {
         }
 
         fn init_update_timer(&self) {
-            // TODO update sound automatically (hell hell hell hell (since they're commands))
-            let closure = {
-                // yeah this is an inline clone!() :neofox_googly_woozy:
-                let this = glib::clone::Downgrade::downgrade(&self);
-                move || -> glib::ControlFlow {
-                    let Some(this) = glib::clone::Upgrade::upgrade(&this) else {
-                        glib::g_debug!(glib::CLONE_MACRO_LOG_DOMAIN, "Failed to upgrade `this`",);
-                        return glib::ControlFlow::Continue;
+            // Setup volume
+            let this = glib::clone::Downgrade::downgrade(&self);
+            let rx = system::sound::VolumeModule::rx();
+            self.update_sound(system::sound::VolumeModule::get().unwrap());
+            glib::spawn_future_local(async move {
+                while let Ok(stats) = rx.recv().await {
+                    if let Some(this) = this.upgrade() {
+                        this.update_sound(stats);
                     };
-                    this.update_sound();
-                    glib::ControlFlow::Continue
                 }
-            };
-            self.update_sound();
-            glib::timeout_add_seconds_local(1, closure);
+            });
 
             // Update battery only on changes
             let this = glib::clone::Downgrade::downgrade(&self);
