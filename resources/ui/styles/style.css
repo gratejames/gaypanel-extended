@@ -74,12 +74,8 @@ popover.open > contents {
 popover > contents {
     border: 1px solid #424247;
     background: #36363a;
-    padding: 16px;
+    padding: 18px;
     border-radius: 24px;
-}
-
-popover.controls > contents {
-    padding: 24px;
 }
 
 /* Calendar styling */
