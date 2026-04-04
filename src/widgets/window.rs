@@ -15,6 +15,8 @@ use gtk4_layer_shell::{Edge, Layer, LayerShell};
 mod imp {
     use std::cell::RefCell;
 
+    use crate::widgets::command_button::CommandButton;
+
     use super::*;
 
     #[derive(Debug, Default, Properties, CompositeTemplate)]
@@ -37,6 +39,7 @@ mod imp {
             ClockWidget::static_type();
             SystemControlsWidget::static_type();
             NiriWorkspacesWidget::static_type();
+            CommandButton::static_type();
             Self::bind_template(klass);
         }
 

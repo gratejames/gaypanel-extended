@@ -1,4 +1,5 @@
 pub mod clock;
+pub mod command_button;
 pub mod controls;
 pub mod niri_workspaces;
 pub mod window;
