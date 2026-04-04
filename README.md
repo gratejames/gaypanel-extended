@@ -55,7 +55,10 @@ Second, a few things to note:
 
 ## TODO:
 ### 0.1
-- document the hell outta this
+- fix bugs!!
+
 ### 0.2
-- Notifications/MPRIS widget
-  - also do you all want like there to be a separate mpris widget because i'm thinking of merging these and sticking mpris controls in the notifs dropdown
+- MPRIS widget
+- Window name widget (use wlroots spec)
+- wlroots workspaces widget
+- get the mic indicator to only show when it's being used (bwaa i guess i need pipewire for that... or polling wpctl)
