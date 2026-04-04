@@ -1,43 +1,61 @@
 @keyframes popover_open {
-  from { opacity: 0; transform: translateY(-10px) scale(0.95); }
-  to { opacity: 1; transform: translateY(0px) scale(1.0); }
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0px) scale(1);
+    }
 }
-
 
 /* Make the panel black, with a bold font */
 .panel {
-  background: black;
-  font-weight: bold;
-  font-size: 14px;
+    background: black;
+    font-weight: bold;
+    font-size: 14px;
 }
 
 /* Make buttons pills */
 button.widget {
-  border-radius: 24px;
-  padding: 2px 12px;
+    border-radius: 24px;
+    padding: 2px 12px;
 }
 
 button.widget:not(:hover) {
-  background:transparent;
+    background: transparent;
 }
 
 button.round {
-  border-radius: 24px;
+    border-radius: 24px;
 }
 
+/* Quick settings*/
+
 .quick-settings button {
-  border-radius: 32px;
-  font-size: 14px;
-  min-height: 42px;
-  padding: 2px 16px;
+    border-radius: 32px;
+    font-size: 14px;
+    min-height: 42px;
+    padding: 2px 16px;
 }
 
 .quick-settings button .subtitle {
-  font-size: 10px;
+    font-size: 10px;
 }
 
 .quick-settings button:checked {
-  background: var(--accent-bg-color);
+    background: var(--accent-bg-color);
+}
+
+button.system-controls > box > .important {
+    background: var(--warning-bg-color);
+    border: 1px solid lighter(var(--warning-bg-color));
+    padding: 0 12px;
+    border-radius: 12px;
+}
+
+button.system-controls > box > * {
+    transition: all 0.1s ease;
 }
 
 /*
@@ -45,71 +63,72 @@ button.round {
   The main side effect of this is that the popover constantly moves to adjust to the button's width which is... yeah...
 */
 .clock-button {
-  min-width: 100px;
+    min-width: 100px;
 }
-
 
 /* Popover styling */
 popover.open > contents {
-  animation: popover_open 0.2s ease;
+    animation: popover_open 0.2s ease;
 }
 
 popover > contents {
-  border: 1px solid #424247;
-  background: #36363a;
-  padding: 16px;
-  border-radius: 24px;
+    border: 1px solid #424247;
+    background: #36363a;
+    padding: 16px;
+    border-radius: 24px;
 }
 
 popover.controls > contents {
-  padding: 24px;
+    padding: 24px;
 }
 
 /* Calendar styling */
 calendar label {
-   padding: 10px 10px;
-   margin: 4px;
-   border-radius: 24px;
-   font-weight: bold;
+    padding: 10px 10px;
+    margin: 4px;
+    border-radius: 24px;
+    font-weight: bold;
 }
 
 calendar .horizontal {
-   border-bottom: unset;
+    border-bottom: unset;
 }
 
 calendar label.day-name {
-   color: #929293;
-   margin: 0;
-   padding: 0 4px;
+    color: #929293;
+    margin: 0;
+    padding: 0 4px;
 }
 
 calendar label.week-number {
-   background: #4a4a4d;
-   border-radius: 8px;
-   color: #929293;
+    background: #4a4a4d;
+    border-radius: 8px;
+    color: #929293;
 }
 
 calendar label.today:not(:focus) {
-   background: #4a4a4d;
-   box-shadow: unset;
+    background: #4a4a4d;
+    box-shadow: unset;
 }
 
 /* Workspaces theming */
 .workspaces {
-  padding: 2px 4px;
+    padding: 2px 4px;
 }
 
 .workspaces button {
-  color: black;
-  background: rgba(255, 255, 255, 0.3);
-  border-radius: 24px;
-  padding: 2px 8px;
-  font-size: 11px;
-  transition: 0.1s ease padding,margin;
-  min-height: 0;
+    color: black;
+    background: rgba(255, 255, 255, 0.3);
+    border-radius: 24px;
+    padding: 2px 8px;
+    font-size: 11px;
+    transition:
+        0.1s ease padding,
+        margin;
+    min-height: 0;
 }
 
 .workspaces .selected {
-  background: white;
-  padding: 2px 20px;
+    background: white;
+    padding: 2px 20px;
 }

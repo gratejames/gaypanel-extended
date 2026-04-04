@@ -3,6 +3,7 @@ using Gtk 4.0;
 template $SystemControlsWidget : Box {
     power_command: "wleave";
     show_battery_percentage: false;
+    highlight_updates: true;
     popover: Popover {
         has-arrow: false;
         css-classes: ["controls"];
@@ -167,7 +168,7 @@ template $SystemControlsWidget : Box {
     };
 
     Button button {
-        css-classes: ["widget"];
+        css-classes: ["widget", "system-controls"];
         Box {
             spacing: 12;
             // WiFi
@@ -179,8 +180,14 @@ template $SystemControlsWidget : Box {
                 icon-name: "bluetooth";
             }
             // Volume
-            Image indicator_volume {
-                icon-name: "audio-volume-high";
+            Box indicator_volume {
+                spacing: 4;
+                Image {
+                    icon-name: "audio-volume-high";
+                }
+                Label {
+                    label: "100%";
+                }
             }
             // Volume
             Image indicator_mic {
@@ -193,7 +200,7 @@ template $SystemControlsWidget : Box {
                     icon-name: "battery-full-symbolic";
                 }
                 Label {
-                    label: "67%";
+                    label: "100%";
                 }
             }
         }

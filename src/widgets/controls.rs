@@ -22,11 +22,40 @@ use crate::{
 const VOLUME_SCROLL_STEP: f64 = 0.05;
 
 mod imp {
-    use futures::StreamExt;
-
     use crate::system::{SystemModule, sound::VolumeStats};
+    use glib::SourceId;
+    use std::sync::RwLock;
 
     use super::*;
+
+    /// Adds an `important` class to a widget for 500 milliseconds, before hiding it. This is to indicate that it's been updated.
+    /// Label l is an Option that can optionally include a label, that will only show/hide with the `important` CSS class.
+    macro_rules! raise_indicator {
+        ($i:expr, $l:expr) => {
+            // TODO i cannot think of a way to do this without statics :(
+            static ID: RwLock<Option<SourceId>> = RwLock::new(None);
+            let indicator = $i;
+            let label = $l;
+            let id = glib::timeout_add_seconds_local_once(1, move || {
+                indicator.remove_css_class("important");
+                if let Some(label) = label {
+                    label.set_visible(false);
+                }
+                ID.write().unwrap().take();
+            });
+            // remove previous timers
+            let opt = ID.write().unwrap().replace(id);
+            if let Some(opt) = opt {
+                opt.remove();
+            }
+            // set "important" class
+            let label = $l;
+            $i.add_css_class("important");
+            if let Some(label) = label {
+                label.set_visible(true);
+            }
+        };
+    }
 
     #[derive(Debug, Default, Properties, CompositeTemplate)]
     #[template(file = "resources/ui/widgets/controls.blp")]
@@ -39,13 +68,15 @@ mod imp {
         pub power_command: RefCell<String>,
         #[property(get, set)]
         pub show_battery_percentage: RefCell<bool>,
+        #[property(get, set)]
+        pub highlight_updates: RefCell<bool>,
         // Children
         #[template_child]
         pub button: TemplateChild<gtk::Button>,
         #[template_child]
         pub indicator_bat: TemplateChild<gtk::Box>,
         #[template_child]
-        pub indicator_volume: TemplateChild<gtk::Image>,
+        pub indicator_volume: TemplateChild<gtk::Box>,
         #[template_child]
         pub indicator_mic: TemplateChild<gtk::Image>,
         #[template_child]
@@ -134,7 +165,6 @@ mod imp {
         }
 
         fn connect_sound(&self) {
-            let slider = l_child!(self.popover_sound, gtk::Scale).clone();
             // Preventing floating point weirdness by clamping percentages. seriously intel wtf were (are) you smoking
             l_child!(self.popover_sound, gtk::Scale).set_round_digits(2);
             l_child!(self.popover_sound, gtk::Scale).connect_change_value(move |_, _, value| {
@@ -229,7 +259,16 @@ mod imp {
             } else {
                 "audio-volume-overamplified-symbolic"
             };
-            self.indicator_volume.set_icon_name(Some(icon));
+            f_child!(self.indicator_volume, gtk::Image).set_icon_name(Some(icon));
+            l_child!(self.indicator_volume, gtk::Label)
+                .set_label(&format!("{}%", (stats.0.volume * 100.).round()));
+            // Show changes
+            if *self.highlight_updates.borrow() {
+                raise_indicator!(
+                    self.indicator_volume.clone(),
+                    Some(l_child!(self.indicator_volume, gtk::Label).clone())
+                );
+            }
             // TODO hide if mic is not in use
             if let Some(mic) = volume.1 {
                 self.indicator_mic.set_visible(mic.in_use);
