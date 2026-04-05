@@ -3,7 +3,6 @@ use std::{fs, path::PathBuf};
 use futures::StreamExt;
 use inotify::{Inotify, WatchMask};
 
-use async_channel::Receiver;
 use tokio::runtime::Runtime;
 use zbus::Connection;
 
@@ -109,10 +108,8 @@ impl SystemModule for BrightnessModule {
 /// ~~you can tell i don't know how to use Result lmaoo~~
 fn get_device() -> Option<PathBuf> {
     if let Ok(dir) = fs::read_dir("/sys/class/backlight") {
-        for entry in dir {
-            if let Ok(entry) = entry {
-                return Some(entry.path());
-            }
+        for entry in dir.flatten() {
+            return Some(entry.path());
         }
     }
     None

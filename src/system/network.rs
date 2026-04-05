@@ -1,4 +1,3 @@
-use async_channel::Receiver;
 use gtk::glib;
 use nmrs::NetworkManager;
 

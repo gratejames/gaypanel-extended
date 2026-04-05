@@ -91,7 +91,7 @@ impl PanelServer {
                     PanelServer::destroy_all(&application);
                     PanelServer::create_necessary(
                         &application,
-                        PanelServer::assemble_monitor_list(&mons, &monitor_names),
+                        PanelServer::assemble_monitor_list(mons, &monitor_names),
                         &panels,
                     );
                 }
@@ -139,7 +139,7 @@ impl PanelServer {
         panels: &Vec<(String, PathBuf)>,
     ) {
         // Only on empty `panels`
-        if panels.len() == 0 {
+        if panels.is_empty() {
             let window = GayPanel::new(application);
             window.present();
         } else {
@@ -174,9 +174,9 @@ impl PanelServer {
     ) -> Vec<(String, Monitor)> {
         let monitor_list = monitors
             .iter::<Monitor>()
-            .filter_map(|x| if let Ok(x) = x { Some(x) } else { None });
+            .filter_map(|x| x.ok());
         let monitor_names = monitor_names.read().unwrap().clone();
-        let name_list = monitor_names.iter().map(|x| x.clone());
+        let name_list = monitor_names.iter().cloned();
         name_list
             .zip(monitor_list)
             .collect::<Vec<(String, Monitor)>>()

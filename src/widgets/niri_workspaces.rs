@@ -63,7 +63,7 @@ mod imp {
                                 .unwrap();
                         }
                     });
-                    if self.show_labels.borrow().clone() {
+                    if *self.show_labels.borrow() {
                         label.set_label(&w.name.unwrap_or(format!("{}", w.idx)));
                     } else {
                         label.set_label("");
@@ -71,7 +71,7 @@ mod imp {
                     label.set_visible(
                         w.output.is_none()
                             || w.output.is_some_and(|o| o == monitor)
-                            || self.show_all_outputs.borrow().clone(),
+                            || *self.show_all_outputs.borrow(),
                     );
                     self.obj().append(&label);
                 }
@@ -86,7 +86,7 @@ mod imp {
                     child.set_visible(
                         w.output.is_none()
                             || w.output.is_some_and(|o| o == monitor)
-                            || self.show_all_outputs.borrow().clone(),
+                            || *self.show_all_outputs.borrow(),
                     );
                     if let Some(sibling) = child.next_sibling() {
                         child = sibling;

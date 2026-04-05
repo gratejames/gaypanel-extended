@@ -4,10 +4,7 @@ use glib::Properties;
 use gtk::glib;
 use gtk::{CompositeTemplate, TemplateChild, gio};
 use std::cell::RefCell;
-use std::{
-    process::Command,
-    sync::atomic::{AtomicBool, Ordering},
-};
+use std::process::Command;
 
 use gtk::glib::clone;
 
@@ -145,7 +142,7 @@ mod imp {
                         PowerProfile::Balanced => PowerProfile::Performance,
                         PowerProfile::Performance => PowerProfile::Battery,
                     };
-                    system::ppd::PpdModule::set(profile.clone());
+                    system::ppd::PpdModule::set(profile);
                     f_child!(ppd_box, gtk::Image).set_icon_name(Some("content-loading-symbolic"));
                 }
             });
@@ -290,7 +287,7 @@ mod imp {
             f_child!(self.popover_sound, gtk::Image).set_icon_name(Some(icon));
             let slider = l_child!(self.popover_sound, gtk::Scale).clone();
             let rounded = (volume.0.volume * 100.).round() / 100.;
-            slider.set_value(rounded as f64);
+            slider.set_value(rounded);
         }
 
         /// Update bluetooth indicator
@@ -531,7 +528,7 @@ mod imp {
             for s in p {
                 if s.name() == "show-battery-percentage" {
                     l_child!(self.indicator_bat, gtk::Label)
-                        .set_visible(self.show_battery_percentage.borrow().clone());
+                        .set_visible(*self.show_battery_percentage.borrow());
                 }
             }
         }

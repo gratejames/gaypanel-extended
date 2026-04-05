@@ -1,7 +1,3 @@
-use std::{
-    io::{BufRead, BufReader},
-    process::{Command, Stdio},
-};
 
 use alsa::{
     Mixer, PollDescriptors,
