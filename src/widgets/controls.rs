@@ -521,14 +521,10 @@ mod imp {
     impl ObjectImpl for SystemControlsWidget {
         fn constructed(&self) {
             self.parent_constructed();
-            // FIXME (if you have the patience) please please please don't ask why there's somehow TWO widget inits per window. I don't know ok
-            static SETUP: AtomicBool = AtomicBool::new(false);
-            if SETUP.fetch_not(Ordering::Relaxed) {
-                self.connect_all();
-                self.init_update_timer();
-                self.init_sound_scroll();
-                setup_popover!(self);
-            }
+            self.connect_all();
+            self.init_update_timer();
+            self.init_sound_scroll();
+            setup_popover!(self);
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
