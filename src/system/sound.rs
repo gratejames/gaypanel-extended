@@ -1,10 +1,8 @@
-
 use alsa::{
     Mixer, PollDescriptors,
     mixer::{SelemChannelId, SelemId},
     poll::{self, Flags},
 };
-use futures::StreamExt;
 
 use crate::{senders, system::SystemModule};
 
