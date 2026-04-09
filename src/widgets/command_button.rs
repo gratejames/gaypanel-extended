@@ -5,7 +5,10 @@ use gtk::CompositeTemplate;
 use gtk::glib;
 
 mod imp {
-    use std::{cell::RefCell, process::Command};
+    use std::{
+        cell::RefCell,
+        process::{Command, Stdio},
+    };
 
     use super::*;
 
@@ -37,10 +40,11 @@ mod imp {
         fn constructed(&self) {
             self.obj().connect_clicked(|this| {
                 let command = this.property::<String>("command");
-                println!("{}", command);
                 Command::new("bash")
                     .arg("-c")
                     .arg(&command)
+                    .stdin(Stdio::null())
+                    .stdout(Stdio::null())
                     .spawn()
                     .unwrap();
             });
