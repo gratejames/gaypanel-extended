@@ -38,7 +38,11 @@ Ok! So! You're gonna need the following:
 - Optional: power-profiles-daemon or something else that provides power profiles like tuned-ppd or tlp-ppd
 - Optional: Niri (for the Niri workspaces widget)
 
-With all of these installed, you can run `cargo run --release` to run it or `cargo build --release` to build it.
+### Installing!
+You can install gaypanel from the AUR - the package name is `gaypanel-git` - or from crates.io with `cargo install gaypanel`.
+
+### Building
+With all of these installed and the repository cloned, you can run `cargo run --release` to run it or `cargo build --release` to build it.
 
 ## How do I do $THING
 There's a wiki! Check it out documentation waow https://codeberg.org/pastthepixels/gaypanel/wiki 
