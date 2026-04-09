@@ -4,6 +4,7 @@ description = "A panel for Wayland compositors."
 version = "0.1.0"
 keywords = ["wayland", "layer-shell", "panel"]
 readme = "README.md"
+license = "GPL-3.0-only"
 edition = "2024"
 
 [features]
