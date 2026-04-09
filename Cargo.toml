@@ -1,6 +1,9 @@
 [package]
 name = "gaypanel"
+description = "A panel for Wayland compositors."
 version = "0.1.0"
+keywords = ["wayland", "layer-shell", "panel"]
+readme = "README.md"
 edition = "2024"
 
 [features]
