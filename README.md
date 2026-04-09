@@ -60,8 +60,6 @@ Second, a few things to note:
 - I use this myself so I might not like a design decision proposed in your PR because uh, I use it. I don't know what this looks like, so I can't give an example, but I wanted to leave it as a disclaimer
 
 ## TODO:
-### 0.1
-- fix bugs!!
 
 ### 0.2
 - MPRIS widget
