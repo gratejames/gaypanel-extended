@@ -3,7 +3,6 @@ use std::process::Command;
 
 use crate::widgets::clock::ClockWidget;
 use crate::widgets::controls::SystemControlsWidget;
-use crate::widgets::niri_workspaces::NiriWorkspacesWidget;
 use adw::prelude::*;
 use adw::subclass::application_window::AdwApplicationWindowImpl;
 use adw::subclass::prelude::*;
@@ -38,8 +37,12 @@ mod imp {
         fn class_init(klass: &mut Self::Class) {
             ClockWidget::static_type();
             SystemControlsWidget::static_type();
-            NiriWorkspacesWidget::static_type();
             CommandButton::static_type();
+            #[cfg(feature = "niri")]
+            {
+                use crate::widgets::niri_workspaces::NiriWorkspacesWidget;
+                NiriWorkspacesWidget::static_type();
+            }
             Self::bind_template(klass);
         }
 
