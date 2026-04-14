@@ -66,3 +66,7 @@ Second, a few things to note:
 - Window name widget (use wlroots spec)
 - wlroots workspaces widget
 - get the mic indicator to only show when it's being used (bwaa i guess i need pipewire for that... or polling wpctl)
+
+# Disclaimer
+
+By using or contributing to this software, you agree that *trans rights are human rights*, *ACAB*, and that *hate has no place here*.
