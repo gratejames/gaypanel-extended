@@ -3,25 +3,19 @@ gaypanel
 
 ![](resources/images/preview.png)
 
-> gtk + wayland + panel. gaypanel.
+> **g**tk + w**ay**land + **panel**. **gaypanel**.
 
-An opinionated panel for Wayland.
+A panel for Wayland compositors.
+
+## What is this?
+
+This is a opinionated panel for Wayland compositors using layer-shell, made up of widgets inspired from GNOME Shell, ashell, Quickshell configs, and everything I've been using up to this point. It's lightweight, and you can configure pretty much everything with CSS and GTK's Blueprint format (see the wiki for more). gaypanel contains a few opinionated widgets with dropdowns, which in other words, is like a bar plus like half of a kitchen sink for a full shell.
 
 ## Why?
 
 I saw that Quickshell was taking up too much RAM for my liking (and developing something with it was just as hard as developing this), and that Waybar was filled with AI slop. And also pretty much every other panel was filled with it too. Terrible! I forked Waybar out of spite and called it Gaybar, heh. But the source code *sucked*. I didn't wanna maintain *that*. Plus Waybar crashed all the time, yikes.
 
 So I said "Fine, I'll drop my other projects to work on this". It didn't take too long!!
-
-## What is this?
-
-This is a opinionated panel for Wayland compositors using layer-shell. The widgets are... yeah, opinionated. Inspired by GNOME shell, but also by Quickshell configs I've been using (before I switched away because those got sloppified™). GOOD NEWS! Unlike GNOME shell you can customize pretty much everything else. Have a look at resources/style.css and resources/ui/panel.blp and configure it to your liking (as long as you know GTK's Blueprint and styles).
-
-In the future I want to be able to make customizing this panel easier by maybe looking for a ~/.config/gaypanel folder and if there's a panel.blp and styles.css in there, it'll overwrite the panel/styles config. For now we'll have to roll with this since I have a lot of open ended projects and not enough time!!
-
-### Why the word "panel" instead of a bar?
-
-This is something I did just to differentiate this from projects like Waybar which just provide the top bar (and a few minimal widgets to display text). gaypanel contains a few opinionated widgets with dropdowns, which in other words, is like a bar plus like half of a kitchen sink for a full shell
 
 ## This looks cool, I want it
 
@@ -40,6 +34,8 @@ Ok! So! You're gonna need the following:
 
 ### Installing!
 You can install gaypanel from the AUR - the package name is `gaypanel-git` - or from crates.io with `cargo install gaypanel`.
+
+To have a complete shell, you'll need to install an application launcher like [fuzzel](https://codeberg.org/dnkl/fuzzel), screen locker like [gtklock](https://github.com/jovanlanik/gtklock) or [swaylock](https://github.com/swaywm/swaylock), and notification daemon, like [swaync](https://github.com/ErikReider/SwayNotificationCenter) or [mako](https://github.com/emersion/mako). For the power button to work, you'll want to install a program like [wleave](https://github.com/AMNatty/wleave) for it to call. You can change the command it runs when you click on it, but that's what I recommend.
 
 ### Building
 With all of these installed and the repository cloned, you can run `cargo run --release` to run it or `cargo build --release` to build it.
