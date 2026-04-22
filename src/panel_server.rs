@@ -128,7 +128,7 @@ impl PanelServer {
     /// Closes all windows.
     pub fn destroy_all(application: &Application) {
         application.windows().iter().for_each(|w| {
-            if w.title().unwrap_or_default() != "dummy" {
+            if w.title().is_none() || w.title().unwrap() != "dummy" {
                 w.close();
             }
         });
