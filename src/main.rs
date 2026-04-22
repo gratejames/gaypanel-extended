@@ -22,6 +22,10 @@ fn activate(application: &gtk::Application) {
     let server = PanelServer::new();
     server.create_init(application);
     server.listen(application);
+
+    // PLEASE don't ask me why we need this now (see issues/12)
+    let dummy = gtk::ApplicationWindow::new(application);
+    dummy.set_title(Some("dummy"));
 }
 
 fn load_css(css: &str) {

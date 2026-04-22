@@ -128,7 +128,9 @@ impl PanelServer {
     /// Closes all windows.
     pub fn destroy_all(application: &Application) {
         application.windows().iter().for_each(|w| {
-            w.close();
+            if w.title().unwrap_or_default() != "dummy" {
+                w.close();
+            }
         });
     }
 
@@ -172,9 +174,7 @@ impl PanelServer {
         monitors: &ListModel,
         monitor_names: &CursedVec,
     ) -> Vec<(String, Monitor)> {
-        let monitor_list = monitors
-            .iter::<Monitor>()
-            .filter_map(|x| x.ok());
+        let monitor_list = monitors.iter::<Monitor>().filter_map(|x| x.ok());
         let monitor_names = monitor_names.read().unwrap().clone();
         let name_list = monitor_names.iter().cloned();
         name_list
