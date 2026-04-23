@@ -43,6 +43,7 @@ mod imp {
                 }
                 for w in workspaces {
                     let label = gtk::Button::new();
+                    label.set_valign(gtk::Align::Center);
                     if w.is_active {
                         label.set_css_classes(&["selected"]);
                     }
