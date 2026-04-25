@@ -24,11 +24,6 @@ macro_rules! setup_popover {
             #[strong(rename_to=popover)]
             $self.popover,
             move |_| {
-                let size = popover
-                    .borrow()
-                    .first_child()
-                    .unwrap()
-                    .size(gtk::Orientation::Horizontal);
                 popover
                     .borrow()
                     .set_pointing_to(Some(&gtk::gdk::Rectangle::new(
