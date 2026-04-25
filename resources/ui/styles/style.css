@@ -78,6 +78,10 @@ popover > contents {
     border-radius: 24px;
 }
 
+popover {
+    margin: 16px;
+}
+
 /* Calendar styling */
 calendar label {
     padding: 10px 10px;

@@ -10,7 +10,6 @@ macro_rules! setup_popover {
     ($self: expr) => {
         let popover = $self.popover.borrow();
         popover.set_parent(&$self.obj().clone());
-        popover.set_offset(16, 16);
         // Connect popover close
         popover.connect_hide(|popover| {
             popover.remove_css_class("open");
@@ -25,15 +24,21 @@ macro_rules! setup_popover {
             #[strong(rename_to=popover)]
             $self.popover,
             move |_| {
+                let size = popover
+                    .borrow()
+                    .first_child()
+                    .unwrap()
+                    .size(gtk::Orientation::Horizontal);
                 popover
                     .borrow()
                     .set_pointing_to(Some(&gtk::gdk::Rectangle::new(
-                        -15, // FIXME Hacky...
+                        0,
                         0,
                         obj.width(),
                         obj.height(),
                     )));
                 popover.borrow().popup();
+                println!("{}", size);
             }
         ));
     };
