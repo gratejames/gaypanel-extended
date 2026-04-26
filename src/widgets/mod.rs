@@ -38,7 +38,6 @@ macro_rules! setup_popover {
                         obj.height(),
                     )));
                 popover.borrow().popup();
-                println!("{}", size);
             }
         ));
     };
