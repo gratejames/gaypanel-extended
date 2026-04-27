@@ -5,6 +5,8 @@ gaypanel
 
 ![](resources/images/preview_2.png)
 
+<small>Share your configs! I'd be happy to put up screenshots of them here.</small>
+
 > **g**tk + w**ay**land + **panel**. **gaypanel**.
 
 A panel for Wayland compositors.
