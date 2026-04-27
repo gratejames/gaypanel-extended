@@ -3,6 +3,8 @@ gaypanel
 
 ![](resources/images/preview.png)
 
+![](resources/images/preview_2.png)
+
 > **g**tk + w**ay**land + **panel**. **gaypanel**.
 
 A panel for Wayland compositors.
