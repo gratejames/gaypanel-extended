@@ -12,15 +12,15 @@ default = ["niri"]
 niri = ["dep:niri-ipc"]
 
 [dependencies]
-adw = { version = "^0.8", package = "libadwaita", features = ["v1_6", "v1_8"] }
+adw = { version = "^0.9", package = "libadwaita", features = ["v1_6", "v1_8"] }
 alsa = "0.11.0"
 async-channel = "2.5.0"
 battery = "0.7.8"
 bluer = { version = "0.17.4", features = ["bluetoothd"] }
 chrono = "0.4.44"
 futures = "0.3.32"
-gtk = { version = "^0.10", package = "gtk4", features = ["v4_18", "blueprint"] }
-gtk4-layer-shell = "0.7.1"
+gtk = { version = "^0.11", package = "gtk4", features = ["v4_18", "blueprint"] }
+gtk4-layer-shell = "^0.8"
 inotify = "0.11.1"
 niri-ipc = { version = "26.4.0", optional = true }
 nmrs = "2.0.1"
