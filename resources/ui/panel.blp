@@ -3,51 +3,46 @@ using Adw 1;
 
 /* The panel itself. Assumed to always be horizontal because I don't have the time to design vertical variants of every widget :( */
 template $GayPanel: Adw.ApplicationWindow {
-  height-request: 0;
-  anchor-direction: top;
-  monitor: "primary"; // primary: always show on the default monitor (aka do nothing lmao), all: displays a copy on all monitors
-  title: _("Gaypanel");
-  css-classes: ["panel"];
+    height-request: 0;
+    anchor-direction: top;
+    monitor: "primary"; // primary: always show on the default monitor (aka do nothing lmao), all: displays a copy on all monitors
+    title: _("Gaypanel");
 
+    css-classes: [
+        "panel",
+    ];
 
-  CenterBox {
-    margin-start: 4;
-    margin-end: 4;
-    margin-top: 4;
-    margin-bottom: 4;
+    CenterBox {
+        margin-start: 4;
+        margin-end: 4;
+        margin-top: 4;
+        margin-bottom: 4;
 
-    [start]
-    $NiriWorkspacesWidget {
+        [start]
+        $NiriWorkspacesWidget {}
 
+        [center]
+        Box {
+            spacing: 8;
+            // Label {
+            //   label: "[notifs]";
+            // }
+            $ClockWidget {
+                format: "%b %d   %H:%M";
+            }
+        }
+
+        [end]
+        Box {
+            spacing: 8;
+            // Label {
+            //   label: "[tray]";
+            // }
+            $SystemControlsWidget {
+                power_command: "wleave";
+                // Uncomment to show battery percentage in the indicator (not popover window)
+                // show_battery_percentage: true;
+            }
+        }
     }
-
-    [center]
-    Box {
-      spacing: 8;
-
-      // Label {
-      //   label: "[notifs]";
-      // }
-
-      $ClockWidget {
-        format: "%b %d   %H:%M";
-      }
-    }
-
-    [end]
-    Box {
-      spacing: 8;
-
-      // Label {
-      //   label: "[tray]";
-      // }
-
-      $SystemControlsWidget {
-        power_command: "wleave";
-        // Uncomment to show battery percentage in the indicator (not popover window)
-        //show_battery_percentage: true;
-      }
-    }
-
-  }
 }

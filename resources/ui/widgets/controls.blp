@@ -1,27 +1,37 @@
 using Gtk 4.0;
 
-template $SystemControlsWidget : Box {
+template $SystemControlsWidget: Box {
     power_command: "wleave";
     show_battery_percentage: false;
     highlight_updates: true;
+
     popover: Popover {
         has-arrow: false;
-        css-classes: ["controls"];
+
+        css-classes: [
+            "controls",
+        ];
+
         width-request: 400;
+
         Box {
             spacing: 10;
             orientation: vertical;
-
             // First row: Battery/power
             CenterBox {
                 [start]
                 Button {
-                    css-classes: ["round"];
+                    css-classes: [
+                        "round",
+                    ];
+
                     Box popover_battery {
                         spacing: 4;
+
                         Image {
                             icon-name: "battery-full";
                         }
+
                         Label {
                             label: "67%";
                         }
@@ -30,7 +40,10 @@ template $SystemControlsWidget : Box {
 
                 [end]
                 Button popover_power {
-                    css-classes: ["round"];
+                    css-classes: [
+                        "round",
+                    ];
+
                     icon-name: "system-shutdown-symbolic";
                 }
             }
@@ -47,6 +60,7 @@ template $SystemControlsWidget : Box {
 
                 Scale {
                     hexpand: true;
+
                     adjustment: Adjustment {
                         lower: 0.0;
                         upper: 1.0;
@@ -66,6 +80,7 @@ template $SystemControlsWidget : Box {
 
                 Scale {
                     hexpand: true;
+
                     adjustment: Adjustment {
                         lower: 0;
                         upper: 1;
@@ -75,92 +90,113 @@ template $SystemControlsWidget : Box {
             }
 
             // Buttons
-            Grid {
-                css-classes: ["quick-settings"];
-                column-homogeneous: true;
-                row-homogeneous: true;
-                column-spacing: 12;
-                row-spacing: 12;
+            FlowBox {
+                css-classes: [
+                    "quick-settings",
+                ];
+
+                column-spacing: 8;
+                row-spacing: 8;
+                max-children-per-line: 2;
+                min-children-per-line: 2;
 
                 // TODO mayyybe make this a template lol there's a few things i have to copy over for the rest of the buttons
-                ToggleButton popover_networks {
-                    Box {
-                        spacing: 12;
-                        Image {
-                            icon-name: "network-wireless";
-                            icon-size: normal;
-                        }
+                FlowBoxChild {
+                    ToggleButton popover_networks {
                         Box {
-                            orientation: vertical;
-                            valign: center;
-                            Label {
-                                halign: start;
-                                label: "Networks";
+                            spacing: 12;
+
+                            Image {
+                                icon-name: "network-wireless";
+                                icon-size: normal;
                             }
-                            Label {
-                                halign: start;
-                                css-classes: ["subtitle"];
-                                label: "Network name";
+
+                            Box {
+                                orientation: vertical;
+                                valign: center;
+
+                                Label {
+                                    halign: start;
+                                    label: "Networks";
+                                }
+
+                                Label {
+                                    halign: start;
+
+                                    css-classes: [
+                                        "subtitle",
+                                    ];
+
+                                    label: "Network name";
+                                }
                             }
                         }
-                    }
-                    layout {
-                        column: 0;
-                        row: 0;
                     }
                 }
 
-                ToggleButton popover_bluetooth {
-                    Box {
-                        spacing: 12;
-                        Image {
-                            icon-name: "bluetooth-disabled";
-                            icon-size: normal;
-                        }
+                FlowBoxChild {
+                    ToggleButton popover_bluetooth {
                         Box {
-                            orientation: vertical;
-                            valign: center;
-                            Label {
-                                halign: start;
-                                label: "Bluetooth";
+                            spacing: 12;
+
+                            Image {
+                                icon-name: "bluetooth-disabled";
+                                icon-size: normal;
                             }
-                            Label {
-                                halign: start;
-                                css-classes: ["subtitle"];
-                                label: "Device Name";
+
+                            Box {
+                                orientation: vertical;
+                                valign: center;
+
+                                Label {
+                                    halign: start;
+                                    label: "Bluetooth";
+                                }
+
+                                Label {
+                                    halign: start;
+
+                                    css-classes: [
+                                        "subtitle",
+                                    ];
+
+                                    label: "Device Name";
+                                }
                             }
                         }
-                    }
-                    layout {
-                        column: 1;
-                        row: 0;
                     }
                 }
 
-                Button popover_ppd {
-                    Box {
-                        spacing: 12;
-                        Image {
-                            icon-name: "power-profile-balanced";
-                            icon-size: normal;
-                        }
+                FlowBoxChild {
+                    Button popover_ppd {
                         Box {
-                            orientation: vertical;
-                            valign: center;
-                            Label {
-                                halign: start;
-                                label: "Power Mode";
+                            spacing: 12;
+
+                            Image {
+                                icon-name: "power-profile-balanced";
+                                icon-size: normal;
                             }
-                            Label {
-                                halign: start;
-                                css-classes: ["subtitle"];
-                                label: "Balanced";
+
+                            Box {
+                                orientation: vertical;
+                                valign: center;
+
+                                Label {
+                                    halign: start;
+                                    label: "Power Mode";
+                                }
+
+                                Label {
+                                    halign: start;
+
+                                    css-classes: [
+                                        "subtitle",
+                                    ];
+
+                                    label: "Balanced";
+                                }
                             }
                         }
-                    }
-                    layout {
-                        column: 0;
-                        row: 1;
                     }
                 }
             }
@@ -168,37 +204,49 @@ template $SystemControlsWidget : Box {
     };
 
     Button button {
-        css-classes: ["widget", "system-controls"];
+        css-classes: [
+            "widget",
+            "system-controls",
+        ];
+
         Box {
             spacing: 12;
             // WiFi
             Image indicator_wifi {
                 icon-name: "network-wireless-signal-excellent";
             }
+
             // Bluetooth
             Image indicator_bluetooth {
                 icon-name: "bluetooth";
             }
+
             // Volume
             Box indicator_volume {
                 spacing: 4;
+
                 Image {
                     icon-name: "audio-volume-high";
                 }
+
                 Label {
                     label: "100%";
                 }
             }
+
             // Volume
             Image indicator_mic {
                 icon-name: "microphone-sensitivity-low";
             }
+
             // Battery
             Box indicator_bat {
                 spacing: 4;
+
                 Image {
                     icon-name: "battery-full-symbolic";
                 }
+
                 Label {
                     label: "100%";
                 }

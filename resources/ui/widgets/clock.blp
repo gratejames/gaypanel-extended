@@ -1,18 +1,27 @@
 using Gtk 4.0;
 
-template $ClockWidget : Box {
+template $ClockWidget: Box {
     format: "%b %d %H:%M";
     width-request: 100;
-    css-classes: ["clock-widget"];
+
+    css-classes: [
+        "clock-widget",
+    ];
+
     popover: Popover {
         has-arrow: false;
+
         Calendar {
             show-week-numbers: true;
         }
     };
 
     Button button {
-        css-classes: ["clock-button", "widget"];
+        css-classes: [
+            "clock-button",
+            "widget",
+        ];
+
         halign: center;
     }
 }
