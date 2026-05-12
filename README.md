@@ -21,6 +21,9 @@ I saw that Quickshell was taking up too much RAM for my liking (and developing s
 
 So I said "Fine, I'll drop my other projects to work on this". It didn't take too long!!
 
+> ![NOTE]
+> I think enough people have seen this and said "ew, it looks like GNOME" that I should probably say that it just uses GTK and its default configruation looks similar! It's intended to be highly configurable and themable by letting people mess with each bar's template file and stylesheet. If you do manage to make your config look different from the examples above, feel free to send a screenshot! I'd love to feature it!!
+
 ## This looks cool, I want it
 
 Ok! So! You're gonna need the following:
