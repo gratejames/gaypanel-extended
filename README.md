@@ -56,11 +56,8 @@ If you have any questions feel free to reach out at spike@potatoe.ca by email.[^
 
 ## I wanna contribute!
 
-First of, OH MY GOD A CONTRIBUTOR I NEVER HAD ONE OF THOSE
-Second, a few things to note:
-- I said this a million times before but NO AI. thanks
-- I am stupid. Please be patient!
-- I use this myself so I might not like a design decision proposed in your PR because uh, I use it. I don't know what this looks like, so I can't give an example, but I wanted to leave it as a disclaimer
+Thanks for contributing!! The two main ways you can help out are by creating issues (feature requests/bug reports...) and PRs. Take a look at CONTRIBUTING.md for more...
+
 
 ## TODO:
 
