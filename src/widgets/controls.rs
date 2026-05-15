@@ -20,37 +20,51 @@ const VOLUME_SCROLL_STEP: f64 = 0.05;
 
 mod imp {
     use crate::system::{SystemModule, sound::VolumeStats};
-    use glib::SourceId;
-    use std::sync::RwLock;
+    use glib::{SourceId, ControlFlow, result_from_gboolean};
 
     use super::*;
 
     /// Adds an `important` class to a widget for 500 milliseconds, before hiding it. This is to indicate that it's been updated.
     /// Label l is an Option that can optionally include a label, that will only show/hide with the `important` CSS class.
     macro_rules! raise_indicator {
-        ($i:expr, $l:expr) => {
-            // TODO i cannot think of a way to do this without statics :(
-            static ID: RwLock<Option<SourceId>> = RwLock::new(None);
+        ($i:expr, $l:expr, $t:expr) => {
             let indicator = $i;
             let label = $l;
-            let id = glib::timeout_add_seconds_local_once(1, move || {
-                indicator.remove_css_class("important");
+            // Remove old timers/set new timer
+            if let Some(old) =
+                    $t.borrow_mut()
+                    .replace(glib::timeout_add_seconds_local(
+                        1,
+                         move || {
+                            indicator.remove_css_class("important");
+                            if let Some(ref label) = label {
+                                label.set_visible(false);
+                            }
+                            ControlFlow::Break
+                        }
+                    ))
+            {
+                // set "important" class
+                let label = $l;
+                $i.add_css_class("important");
                 if let Some(label) = label {
-                    label.set_visible(false);
+                    label.set_visible(true);
                 }
-                ID.write().unwrap().take();
-            });
-            // remove previous timers
-            let opt = ID.write().unwrap().replace(id);
-            if let Some(opt) = opt {
-                opt.remove();
+                // (un)safe remove old timer -- reimplementation of SourceId.remove() but if it was actually safe
+                // I have choice words for the GTK rust devs. I should be able to handle the error or panic myself.
+                // -- also I can't see if a source id exists before removing it so I have choice words for GTK4 devs
+                //    (namely, STOP USING C YOU TWATS)
+                unsafe {
+                    match result_from_gboolean!(
+                        glib::ffi::g_source_remove(old.as_raw()),
+                        "Failed to remove source"
+                    ) {
+                        Ok(_) => (),
+                        Err(_) => eprintln!("Warning: Failed to remove source - timer nonexistent. The above error isn't actually critical, don't worry about it(???)")
+                    }
+                }
             }
-            // set "important" class
-            let label = $l;
-            $i.add_css_class("important");
-            if let Some(label) = label {
-                label.set_visible(true);
-            }
+            
         };
     }
 
@@ -95,6 +109,9 @@ mod imp {
         pub popover_ppd: TemplateChild<gtk::Button>,
         #[template_child]
         pub popover_power: TemplateChild<gtk::Button>,
+        
+        // Variables
+        pub osd_timer_sound: RefCell<Option<SourceId>>,
     }
 
     impl SystemControlsWidget {
@@ -263,7 +280,8 @@ mod imp {
             if *self.highlight_updates.borrow() {
                 raise_indicator!(
                     self.indicator_volume.clone(),
-                    Some(l_child!(self.indicator_volume, gtk::Label).clone())
+                    Some(l_child!(self.indicator_volume, gtk::Label).clone()),
+                    &self.osd_timer_sound
                 );
             }
             // TODO hide if mic is not in use
