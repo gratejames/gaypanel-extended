@@ -39,6 +39,12 @@ Ok! So! You're gonna need the following:
 - Optional: power-profiles-daemon or something else that provides power profiles like tuned-ppd or tlp-ppd
 - Optional: Niri (for the Niri workspaces widget)
 
+Or, on Alpine Linux:
+
+```
+doas apk add gtk4-layer-shell-dev gtk4.0-dev blueprint-compiler libadwaita-dev alsa-lib-dev
+```
+
 ### Installing!
 You can install gaypanel from the AUR - the package name is `gaypanel-git` - or from crates.io with `cargo install gaypanel`.
 
