@@ -4,7 +4,6 @@ use glib::Properties;
 use gtk::glib;
 use gtk::{CompositeTemplate, TemplateChild, gio};
 use std::cell::RefCell;
-use std::process::Command;
 
 use gtk::glib::clone;
 
@@ -78,8 +77,6 @@ mod imp {
         // Properties
         #[property(get, set)]
         pub popover: RefCell<gtk::Popover>,
-        #[property(get, set)]
-        pub power_command: RefCell<String>,
         #[property(get, set)]
         pub show_battery_percentage: RefCell<bool>,
         #[property(get, set)]
