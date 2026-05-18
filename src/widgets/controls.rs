@@ -544,6 +544,17 @@ mod imp {
             self.init_update_timer();
             self.init_sound_scroll();
             setup_popover!(self);
+            // Connect popover hide
+            self.popover.borrow().connect_hide(clone!(
+                #[strong(rename_to=power_button)]
+                self.popover_power,
+                #[strong(rename_to=power_revealer)]
+                self.power_menu_revealer,
+                move |popover| {
+                    power_button.set_active(false);
+                    power_revealer.set_reveal_child(false);
+                }
+            ));
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
