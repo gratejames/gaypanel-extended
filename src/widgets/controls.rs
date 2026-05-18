@@ -20,7 +20,7 @@ const VOLUME_SCROLL_STEP: f64 = 0.05;
 
 mod imp {
     use crate::system::{SystemModule, sound::VolumeStats};
-    use glib::{SourceId, ControlFlow, result_from_gboolean};
+    use glib::{ControlFlow, SourceId, result_from_gboolean};
 
     use super::*;
 
@@ -30,6 +30,11 @@ mod imp {
         ($i:expr, $l:expr, $t:expr) => {
             let indicator = $i;
             let label = $l;
+            // Set "important" class
+            $i.add_css_class("important");
+            if let Some(ref label) = label {
+                label.set_visible(true);
+            }
             // Remove old timers/set new timer
             if let Some(old) =
                     $t.borrow_mut()
@@ -44,12 +49,6 @@ mod imp {
                         }
                     ))
             {
-                // set "important" class
-                let label = $l;
-                $i.add_css_class("important");
-                if let Some(label) = label {
-                    label.set_visible(true);
-                }
                 // (un)safe remove old timer -- reimplementation of SourceId.remove() but if it was actually safe
                 // I have choice words for the GTK rust devs. I should be able to handle the error or panic myself.
                 // -- also I can't see if a source id exists before removing it so I have choice words for GTK4 devs
@@ -64,7 +63,7 @@ mod imp {
                     }
                 }
             }
-            
+
         };
     }
 
@@ -109,7 +108,7 @@ mod imp {
         pub popover_ppd: TemplateChild<gtk::Button>,
         #[template_child]
         pub popover_power: TemplateChild<gtk::Button>,
-        
+
         // Variables
         pub osd_timer_sound: RefCell<Option<SourceId>>,
     }
