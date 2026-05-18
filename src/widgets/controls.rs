@@ -19,8 +19,12 @@ use crate::{
 const VOLUME_SCROLL_STEP: f64 = 0.05;
 
 mod imp {
-    use crate::system::{SystemModule, sound::VolumeStats};
+    use crate::{
+        system::{SystemModule, sound::VolumeStats},
+        widgets::command_button::CommandButton,
+    };
     use glib::{ControlFlow, SourceId, result_from_gboolean};
+    use gtk::{Label, gio::MenuModel};
 
     use super::*;
 
@@ -80,6 +84,9 @@ mod imp {
         pub show_battery_percentage: RefCell<bool>,
         #[property(get, set)]
         pub highlight_updates: RefCell<bool>,
+        #[property(get, set)]
+        pub power_menu: RefCell<Option<MenuModel>>,
+
         // Children
         #[template_child]
         pub button: TemplateChild<gtk::Button>,
@@ -107,7 +114,11 @@ mod imp {
         #[template_child]
         pub popover_ppd: TemplateChild<gtk::Button>,
         #[template_child]
-        pub popover_power: TemplateChild<gtk::Button>,
+        pub popover_power: TemplateChild<gtk::ToggleButton>,
+        #[template_child]
+        pub power_menu_revealer: TemplateChild<gtk::Revealer>,
+        #[template_child]
+        pub power_menu_buttons: TemplateChild<gtk::Box>,
 
         // Variables
         pub osd_timer_sound: RefCell<Option<SourceId>>,
@@ -166,13 +177,10 @@ mod imp {
 
         fn connect_power(&self) {
             self.popover_power.connect_clicked(clone!(
-                #[weak(rename_to=this)]
-                self,
+                #[strong(rename_to=power_menu_revealer)]
+                self.power_menu_revealer,
                 move |_| {
-                    let power_command = this.power_command.borrow();
-                    if !power_command.is_empty() {
-                        let _ = Command::new(power_command.clone()).spawn();
-                    }
+                    power_menu_revealer.set_reveal_child(!power_menu_revealer.reveals_child());
                 }
             ));
         }
@@ -546,6 +554,44 @@ mod imp {
                 if s.name() == "show-battery-percentage" {
                     l_child!(self.indicator_bat, gtk::Label)
                         .set_visible(*self.show_battery_percentage.borrow());
+                }
+                if s.name() == "power-menu" {
+                    // Remove children in power_menu_buttons
+                    while let Some(child) = self.power_menu_buttons.last_child() {
+                        self.power_menu_buttons.remove(&child)
+                    }
+
+                    // Populate power menu buttons
+                    if let Some(ref power_menu) = *self.power_menu.borrow() {
+                        for i in 0..power_menu.n_items() {
+                            let iter = power_menu.iterate_item_attributes(i);
+                            let mut action = String::new();
+                            let mut label = String::new();
+                            // Read attributes
+                            while let Some((string, variant)) = iter.next() {
+                                let variant = variant.get::<String>().unwrap();
+                                match string.to_string().as_str() {
+                                    "action" => {
+                                        action = variant;
+                                    }
+                                    "label" => {
+                                        label = variant;
+                                    }
+                                    _ => (),
+                                }
+                            }
+                            // Create a CommandButton
+                            let button = CommandButton::new();
+                            button.set_child(Some(
+                                &Label::builder()
+                                    .label(&label)
+                                    .halign(gtk::Align::Start)
+                                    .build(),
+                            ));
+                            button.set_command(action);
+                            self.power_menu_buttons.append(&button);
+                        }
+                    }
                 }
             }
         }
