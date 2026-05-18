@@ -59,3 +59,9 @@ glib::wrapper! {
         @extends gtk::Button, gtk::Widget,
         @implements gtk::Actionable, gtk::ConstraintTarget, gtk::Accessible, gtk::Buildable;
 }
+
+impl CommandButton {
+    pub fn new() -> Self {
+        glib::Object::builder::<Self>().build()
+    }
+}

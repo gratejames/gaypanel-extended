@@ -63,6 +63,24 @@ flowboxchild {
     background: transparent;
 }
 
+/* Power menu */
+.power-menu {
+	background: #48484b;
+	border-radius: 18px;
+	padding: 16px;
+}
+
+.power-menu button {
+	border-radius: 14px;
+	padding: 8px 14px;
+}
+
+.power-menu > box > image {
+	padding: 10px;
+	background: #6d6d6f;
+	border-radius: 32px;
+}
+
 /*
   Hack to make the clock widget a fixed size since it doesn't have a monospace font and changes its size all the time (wah)
   The main side effect of this is that the popover constantly moves to adjust to the button's width which is... yeah...

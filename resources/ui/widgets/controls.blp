@@ -4,13 +4,18 @@ template $SystemControlsWidget: Box {
     power_command: "wleave";
     show_battery_percentage: false;
     highlight_updates: true;
+    power_menu: menu {
+        item ("Shutdown", "systemctl poweroff") // On systems with elogind, replace systemctl with loginctl.
+        item ("Restart", "systemctl restart")
+        item ("Suspend", "systemctl suspend")
+        item ("Lock", "loginctl lock-session")
+    };
 
     popover: Popover {
-        has-arrow: false;
-
-        css-classes: [
+        styles[
             "controls",
-        ];
+        ]
+        has-arrow: false;
 
         width-request: 400;
 
@@ -21,9 +26,9 @@ template $SystemControlsWidget: Box {
             CenterBox {
                 [start]
                 Button {
-                    css-classes: [
+                    styles[
                         "round",
-                    ];
+                    ]
 
                     Box popover_battery {
                         spacing: 4;
@@ -33,18 +38,55 @@ template $SystemControlsWidget: Box {
                         }
 
                         Label {
-                            label: "67%";
+                            label: "XX%";
                         }
                     }
                 }
 
                 [end]
-                Button popover_power {
-                    css-classes: [
+                ToggleButton popover_power {
+                    styles[
                         "round",
-                    ];
+                    ]
 
                     icon-name: "system-shutdown-symbolic";
+                }
+            }
+
+            // Power menu
+            Revealer power_menu_revealer {
+                transition-type: slide_down;
+
+                Box {
+                    styles[
+                        "power-menu"
+                    ]
+                    orientation: vertical;
+                    spacing: 12;
+                
+                    // Hard coded icon/title...
+                    Box {
+                        spacing: 16;
+
+                        Image {
+                            icon-name: "system-shutdown-symbolic";
+                            pixel-size: 24;
+                        }
+                    
+                        Label {
+                            styles[
+                                "title-2"
+                            ]
+                            label: _("Power menu");
+                            halign: start;
+                        }
+                    }
+
+                    // Generated (soon™)
+                    Box power_menu_buttons {
+                        orientation: vertical;
+                        spacing: 8;
+                    }
                 }
             }
 
@@ -64,6 +106,7 @@ template $SystemControlsWidget: Box {
                     adjustment: Adjustment {
                         lower: 0.0;
                         upper: 1.0;
+                        value: 1.0;
                     };
                 }
             }
@@ -91,9 +134,9 @@ template $SystemControlsWidget: Box {
 
             // Buttons
             FlowBox {
-                css-classes: [
+                styles[
                     "quick-settings",
-                ];
+                ]
 
                 column-spacing: 8;
                 row-spacing: 8;
@@ -121,12 +164,10 @@ template $SystemControlsWidget: Box {
                                 }
 
                                 Label {
-                                    halign: start;
-
-                                    css-classes: [
+                                    styles[
                                         "subtitle",
-                                    ];
-
+                                    ]
+                                    halign: start;
                                     label: "Network name";
                                 }
                             }
@@ -154,12 +195,10 @@ template $SystemControlsWidget: Box {
                                 }
 
                                 Label {
-                                    halign: start;
-
-                                    css-classes: [
+                                    styles[
                                         "subtitle",
-                                    ];
-
+                                    ]
+                                    halign: start;
                                     label: "Device Name";
                                 }
                             }
@@ -187,12 +226,10 @@ template $SystemControlsWidget: Box {
                                 }
 
                                 Label {
-                                    halign: start;
-
-                                    css-classes: [
+                                    styles[
                                         "subtitle",
-                                    ];
-
+                                    ]
+                                    halign: start;
                                     label: "Balanced";
                                 }
                             }
@@ -204,10 +241,10 @@ template $SystemControlsWidget: Box {
     };
 
     Button button {
-        css-classes: [
+        styles[
             "widget",
             "system-controls",
-        ];
+        ]
 
         Box {
             spacing: 12;
