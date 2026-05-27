@@ -26,5 +26,5 @@ niri-ipc = { version = "26.4.0", optional = true }
 nmrs = "2.0.1"
 ppd = "0.1.7"
 regex = "1.12.3"
-tokio = "1.50.0"
+tokio = { version = "1.50.0", features = ["rt-multi-thread"] }
 zbus = "5.14.0"
