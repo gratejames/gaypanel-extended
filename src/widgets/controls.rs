@@ -40,33 +40,19 @@ mod imp {
             }
             // Remove old timers/set new timer
             if let Some(old) =
-                    $t.borrow_mut()
-                    .replace(glib::timeout_add_seconds_local(
-                        1,
-                         move || {
-                            indicator.remove_css_class("important");
-                            if let Some(ref label) = label {
-                                label.set_visible(false);
-                            }
-                            ControlFlow::Break
+                $t.borrow_mut()
+                    .replace(glib::timeout_add_seconds_local(1, move || {
+                        indicator.remove_css_class("important");
+                        if let Some(ref label) = label {
+                            label.set_visible(false);
                         }
-                    ))
+                        ControlFlow::Break
+                    }))
             {
-                // (un)safe remove old timer -- reimplementation of SourceId.remove() but if it was actually safe
-                // I have choice words for the GTK rust devs. I should be able to handle the error or panic myself.
-                // -- also I can't see if a source id exists before removing it so I have choice words for GTK4 devs
-                //    (namely, STOP USING C YOU TWATS)
-                unsafe {
-                    match result_from_gboolean!(
-                        glib::ffi::g_source_remove(old.as_raw()),
-                        "Failed to remove source"
-                    ) {
-                        Ok(_) => (),
-                        Err(_) => eprintln!("Warning: Failed to remove source - timer nonexistent. The above error isn't actually critical, don't worry about it(???)")
-                    }
+                if let Some(source) = glib::MainContext::default().find_source_by_id(&old) {
+                    source.destroy()
                 }
             }
-
         };
     }
 
