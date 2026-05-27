@@ -1,7 +1,9 @@
 use futures::StreamExt;
-use tokio::runtime::Runtime;
 
-use crate::{senders, system::SystemModule};
+use crate::{
+    senders,
+    system::{SystemModule, runtime},
+};
 
 #[derive(Clone)]
 pub struct BluetoothStats {
@@ -25,26 +27,23 @@ impl SystemModule for BluetoothModule {
     }
 
     fn listen() {
-        std::thread::spawn(move || {
-            let rt = Runtime::new().unwrap();
-            rt.block_on(async move {
-                if let Ok(session) = bluer::Session::new().await
-                    && let Ok(adapter) = session.default_adapter().await
-                {
-                    tokio::spawn(async move {
-                        let events = adapter.events().await.unwrap();
-                        futures::pin_mut!(events);
-                        while events.next().await.is_some() {
-                            let stats = get_with_adapter(&adapter).await;
-                            Self::senders().read().unwrap().iter().for_each(|tx| {
-                                tx.send_blocking(stats.clone()).unwrap();
-                            });
-                        }
-                    })
-                    .await
-                    .unwrap();
-                }
-            });
+        runtime().spawn(async move {
+            if let Ok(session) = bluer::Session::new().await
+                && let Ok(adapter) = session.default_adapter().await
+            {
+                tokio::spawn(async move {
+                    let events = adapter.events().await.unwrap();
+                    futures::pin_mut!(events);
+                    while events.next().await.is_some() {
+                        let stats = get_with_adapter(&adapter).await;
+                        Self::senders().read().unwrap().iter().for_each(|tx| {
+                            tx.send_blocking(stats.clone()).unwrap();
+                        });
+                    }
+                })
+                .await
+                .unwrap();
+            }
         });
     }
 }
