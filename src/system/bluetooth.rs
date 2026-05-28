@@ -35,20 +35,14 @@ impl SystemModule for BluetoothModule {
             loop {
                 // Get default adapter
                 if let Ok(adapter) = session.default_adapter().await {
-                    let result = tokio::spawn(async move {
-                        let events = adapter.events().await.unwrap();
-                        futures::pin_mut!(events);
-                        while events.next().await.is_some() {
-                            let stats = get_with_adapter(&adapter).await;
-                            Self::senders().read().unwrap().iter().for_each(|tx| {
-                                tx.send_blocking(stats.clone()).unwrap();
-                            });
+                    let events = adapter.events().await.unwrap();
+                    futures::pin_mut!(events);
+                    while events.next().await.is_some() {
+                        let stats = get_with_adapter(&adapter).await;
+                        let senders = Self::senders().read().unwrap().clone();
+                        for ref tx in senders.iter() {
+                            tx.send(stats.clone()).await.unwrap();
                         }
-                    })
-                    .await;
-                    match result {
-                        Ok(_) => (),
-                        Err(_) => eprintln!("Bluetooth event adapter event stream interrupted. Did you unplug your Bluetooth adapter?")
                     }
                 }
                 // If there is none or it is destroyed, wait until there is an adapter
