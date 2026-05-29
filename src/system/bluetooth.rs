@@ -46,6 +46,15 @@ impl SystemModule for BluetoothModule {
                     }
                 }
                 // If there is none or it is destroyed, wait until there is an adapter
+                let senders = Self::senders().read().unwrap().clone();
+                for ref tx in senders.iter() {
+                    tx.send(BluetoothStats {
+                        on: false,
+                        paired_device: None,
+                    })
+                    .await
+                    .unwrap();
+                }
                 {
                     let events = session.events().await.unwrap();
                     futures::pin_mut!(events);
