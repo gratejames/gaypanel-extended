@@ -35,6 +35,7 @@ impl PanelServer {
                 if let Ok(entry) = entry
                     && let Ok(file_type) = entry.file_type()
                     && file_type.is_file()
+                    && entry.file_name().ends_with(".blp")
                 {
                     let regex = Regex::new(" *monitor: \"(.*)\";.*").unwrap();
                     let monitor = if let Some(r_match) =
