@@ -5,7 +5,7 @@ template $SystemControlsWidget: Box {
     highlight_updates: true;
     power_menu: menu {
         item ("Shutdown", "systemctl poweroff") // On systems with elogind, replace systemctl with loginctl.
-        item ("Restart", "systemctl restart")
+        item ("Restart", "systemctl reboot")
         item ("Suspend", "systemctl suspend")
         item ("Lock", "loginctl lock-session")
     };
