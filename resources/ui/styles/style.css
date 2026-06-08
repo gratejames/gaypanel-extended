@@ -155,3 +155,8 @@ calendar label.today:not(:focus) {
     background: white;
     padding: 2px 20px;
 }
+
+/* Make dialog containers have a slight transparency */
+window.dialog-container {
+    background: rgba(0, 0, 0, 0.7)
+}

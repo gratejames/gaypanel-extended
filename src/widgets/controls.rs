@@ -576,6 +576,7 @@ mod imp {
                             }
                             // Create a CommandButton
                             let button = CommandButton::new();
+                            button.set_confirm(true);
                             button.set_child(Some(
                                 &Label::builder()
                                     .label(&label)
