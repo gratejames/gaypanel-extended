@@ -17,6 +17,17 @@ macro_rules! setup_popover {
         popover.connect_show(|popover| {
             popover.add_css_class("open");
         });
+        // Setup close action
+        let action_group = gtk::gio::SimpleActionGroup::new();
+        action_group.add_action_entries([gtk::gio::ActionEntry::builder("close")
+            .parameter_type(None)
+            .activate(clone!(
+                #[strong]
+                popover,
+                move |_, _, _| { popover.popdown() }
+            ))
+            .build()]);
+        popover.insert_action_group("popover", Some(&action_group));
         // Connect clicked -> popup
         $self.button.connect_clicked(gtk::glib::clone!(
             #[strong(rename_to = obj)]

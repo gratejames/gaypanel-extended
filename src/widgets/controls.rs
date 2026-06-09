@@ -23,7 +23,10 @@ mod imp {
         widgets::command_button::CommandButton,
     };
     use glib::{ControlFlow, SourceId, result_from_gboolean};
-    use gtk::{Label, gio::MenuModel};
+    use gtk::{
+        Label,
+        gio::{ActionEntry, ActionGroup, MenuModel, SimpleActionGroup},
+    };
 
     use super::*;
 
@@ -536,7 +539,7 @@ mod imp {
                 self.popover_power,
                 #[strong(rename_to=power_revealer)]
                 self.power_menu_revealer,
-                move |popover| {
+                move |_popover| {
                     power_button.set_active(false);
                     power_revealer.set_reveal_child(false);
                 }
@@ -576,6 +579,7 @@ mod imp {
                             }
                             // Create a CommandButton
                             let button = CommandButton::new();
+                            button.set_confirm(true);
                             button.set_child(Some(
                                 &Label::builder()
                                     .label(&label)
