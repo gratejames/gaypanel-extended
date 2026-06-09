@@ -4,9 +4,9 @@ template $SystemControlsWidget: Box {
     show_battery_percentage: false;
     highlight_updates: true;
     power_menu: menu {
-        item ("Shutdown", "systemctl poweroff") // On systems with elogind, replace systemctl with loginctl.
-        item ("Restart", "systemctl restart")
-        item ("Suspend", "systemctl suspend")
+        item ("Shutdown", "loginctl poweroff | systemctl poweroff") // Tries to run elogind command and falls back to systemd
+        item ("Restart", "loginctl restart | systemctl restart")
+        item ("Suspend", "loginctl suspend | systemctl suspend")
         item ("Lock", "loginctl lock-session")
     };
 
