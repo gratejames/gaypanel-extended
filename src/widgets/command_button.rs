@@ -50,11 +50,18 @@ mod imp {
                     let window = adw::Window::new();
                     let dialog = adw::AlertDialog::new(
                         Some("Run command..."),
-                        Some(&format!("Really run the command \"{command}\"?")),
+                        Some(&format!("Really run the command <tt>{command}</tt>?")),
                     );
+                    // Close parent popover if it exists
+                    match this.activate_action("popover.close", None) {
+                        Ok(_) => (),
+                        Err(_) => (),
+                    }
                     // init dialog
                     dialog.add_responses(&[("cancel", "_Cancel"), ("run", "_Run")]);
                     dialog.set_default_response(Some("cancel"));
+                    dialog.set_response_appearance("run", adw::ResponseAppearance::Destructive);
+                    dialog.set_body_use_markup(true);
                     dialog.set_close_response("cancel");
                     dialog.connect_response(
                         Some("cancel"),
@@ -80,11 +87,10 @@ mod imp {
                     // init ocntainer window
                     window.add_css_class("dialog-container");
                     window.init_layer_shell();
-                    window.set_layer(Layer::Top);
-                    window.set_anchor(Edge::Left, true);
-                    window.set_anchor(Edge::Right, true);
-                    window.set_anchor(Edge::Top, true);
-                    window.set_anchor(Edge::Bottom, true);
+                    window.set_layer(Layer::Overlay);
+                    for edge in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
+                        window.set_anchor(edge, true);
+                    }
                     // present
                     window.present();
                     adw::prelude::AdwDialogExt::present(&dialog, Some(&window));
