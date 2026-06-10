@@ -28,7 +28,7 @@ So I said "Fine, I'll drop my other projects to work on this". It didn't take to
 
 Ok! So! You're gonna need the following:
 - NetworkManager
-- ALSA -- alsa-sys for building, if you have pipewire install pw-alsa
+- ALSA -- alsa-sys for building, pipewire-alsa as a runtime dependency
 - bluez
 - gtk4-layer-shell
 - gtk4
