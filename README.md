@@ -77,10 +77,16 @@ Thanks for contributing!! The two main ways you can help out are by creating iss
 ## TODO:
 
 ### 0.2
+- Replace Niri workspaces widget with ext-workspace-v1 workspaces widget
+- Fix Bluetooth bugs (#16)
+
+### Future versions
 - MPRIS widget
 - Window name widget (use wlroots spec)
-- wlroots workspaces widget
-- get the mic indicator to only show when it's being used (bwaa i guess i need pipewire for that... or polling wpctl)
+- Taskbar? (depends if there's a wayland spec for that lol)
+- Pipewire support without ALSA
+  - Get the mic indicator to only show when it's being used
+- Eliminate all unwrap() calls; handle errors; use eprintln!
 
 ---
 
