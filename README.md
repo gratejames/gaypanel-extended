@@ -66,9 +66,9 @@ With all of these installed and the repository cloned, you can run `cargo run --
 ## How do I do $THING
 There's a wiki! Check it out documentation waow https://codeberg.org/pastthepixels/gaypanel/wiki 
 
-If you have any questions feel free to reach out at spike@potatoe.ca by email.[^1]
+If you still, don't know how to do something feel free to reach out at spike@potatoe.ca.
 
-[^1]: I used to have a Fediverse handle on here, but due to the Horrors of the internet I have decided to shut down my fediverse instance for a while. I actually respond to my emails! You can also go look [here](https://potatoe.ca/me.json) under the Contact section for more ways to contact me
+If you found a bug (something doesn't work as documented, or the panel crashes) you can open a bug report, or a feature request if the bar doesn't work like how you want it to.
 
 ## I wanna contribute!
 
