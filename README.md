@@ -56,9 +56,9 @@ Ok! So! You're gonna need the following:
 </details>
 
 ### Installing!
-You can install gaypanel from the AUR - the package name is `gaypanel-git` - or from crates.io with `cargo install gaypanel`.
+You can install gaypanel from the [AUR](https://aur.archlinux.org/packages/gaypanel-git) or from [crates.io](https://crates.io/crates/gaypanel).
 
-To have a complete shell, you'll need to install an application launcher like [fuzzel](https://codeberg.org/dnkl/fuzzel), screen locker like [gtklock](https://github.com/jovanlanik/gtklock) or [swaylock](https://github.com/swaywm/swaylock), and notification daemon, like [swaync](https://github.com/ErikReider/SwayNotificationCenter) or [mako](https://github.com/emersion/mako). For the power button to work, you'll want to install a program like [wleave](https://github.com/AMNatty/wleave) for it to call. You can change the command it runs when you click on it, but that's what I recommend.
+To have a complete shell, you'll need to install an application launcher like [fuzzel](https://codeberg.org/dnkl/fuzzel), screen locker like [gtklock](https://github.com/jovanlanik/gtklock) or [swaylock](https://github.com/swaywm/swaylock), and notification daemon, like [swaync](https://github.com/ErikReider/SwayNotificationCenter) or [mako](https://github.com/emersion/mako).
 
 ### Building
 With all of these installed and the repository cloned, you can run `cargo run --release` to run it or `cargo build --release` to build it.
