@@ -21,7 +21,11 @@ fn activate(application: &gtk::Application) {
     system::sound::VolumeModule::listen();
 
     // Initialize wayland backend
-    wayland::init().unwrap();
+    if let Err(err) = wayland::init() {
+        eprintln!(
+            "Wayland backend failed! Does your compositor support the right protocols? Error: {err}"
+        );
+    }
 
     let server = PanelServer::new();
     server.create_init(application);

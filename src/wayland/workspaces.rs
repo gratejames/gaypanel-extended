@@ -1,14 +1,19 @@
+use std::sync::RwLock;
+
 use smithay_client_toolkit::workspace_manager::*;
 use wayland_client::{Connection, QueueHandle};
 use wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1;
 
 use crate::wayland_senders;
 
+// Cache workspace lists. Solves race condition of widgets/listeners being created after workspace events, albeit cursed.
+pub static INFOS_CACHE: RwLock<Vec<WorkspaceInfo>> = RwLock::new(Vec::new());
+
 pub enum Event {
     /// A workspace was created.
-    Create(WorkspaceInfo),
+    Create,
     /// A workspace was destroyed.
-    Remove(WorkspaceInfo),
+    Remove,
     /// Workspace metadata was updated.
     Update(Vec<WorkspaceInfo>),
 }
@@ -55,13 +60,11 @@ impl WorkspaceHandler for super::State {
         &mut self,
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
-        workspace_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1::ExtWorkspaceHandleV1,
+        _workspace_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1::ExtWorkspaceHandleV1,
     ) {
-        if let Some(info) = self.workspace_manager.info(&workspace_handle) {
-            let senders = senders().read().unwrap().clone();
-            for ref tx in senders.iter() {
-                tx.send_blocking(Event::Create(info.clone())).unwrap();
-            }
+        let senders = senders().read().unwrap().clone();
+        for ref tx in senders.iter() {
+            tx.send_blocking(Event::Create).unwrap();
         }
     }
 
@@ -77,13 +80,11 @@ impl WorkspaceHandler for super::State {
         &mut self,
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
-        workspace_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1::ExtWorkspaceHandleV1,
+        _workspace_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1::ExtWorkspaceHandleV1,
     ) {
-        if let Some(info) = self.workspace_manager.info(&workspace_handle) {
-            let senders = senders().read().unwrap().clone();
-            for ref tx in senders.iter() {
-                tx.send_blocking(Event::Remove(info.clone())).unwrap();
-            }
+        let senders = senders().read().unwrap().clone();
+        for ref tx in senders.iter() {
+            tx.send_blocking(Event::Remove).unwrap();
         }
     }
 
@@ -93,5 +94,7 @@ impl WorkspaceHandler for super::State {
         for ref tx in senders.iter() {
             tx.send_blocking(Event::Update(infos.clone())).unwrap();
         }
+        // Cache workspaces list
+        *INFOS_CACHE.write().unwrap() = infos;
     }
 }
