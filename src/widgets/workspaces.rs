@@ -33,15 +33,15 @@ mod imp {
                 self.obj(),
                 async move {
                     // Get monitor with GTK. FIXME unused for now, since I can't tell/haven't implemented how you get what monitor a workspace is associated with.
-                    let monitor = {
-                        let display = adw::prelude::WidgetExt::display(&obj.clone());
-                        display
-                            .monitor_at_surface(&obj.native().unwrap().surface().unwrap())
-                            .unwrap()
-                            .connector()
-                            .unwrap()
-                            .to_string()
-                    };
+                    // let monitor = {
+                    //     let display = adw::prelude::WidgetExt::display(&obj.clone());
+                    //     display
+                    //         .monitor_at_surface(&obj.native().unwrap().surface().unwrap())
+                    //         .unwrap()
+                    //         .connector()
+                    //         .unwrap()
+                    //         .to_string()
+                    // };
                     // Recv loop
                     while let Ok(event) = rx.recv().await {
                         match event {

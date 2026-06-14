@@ -39,11 +39,6 @@ mod imp {
             SystemControlsWidget::static_type();
             CommandButton::static_type();
             WorkspacesWidget::static_type();
-            #[cfg(feature = "niri")]
-            {
-                use crate::widgets::niri_workspaces::NiriWorkspacesWidget;
-                NiriWorkspacesWidget::static_type();
-            }
             Self::bind_template(klass);
         }
 
