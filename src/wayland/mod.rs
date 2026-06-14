@@ -9,6 +9,22 @@ use smithay_client_toolkit::{
 };
 use wayland_client::{Connection, globals::registry_queue_init};
 
+#[macro_export]
+macro_rules! wayland_senders {
+    ($ty: ty) => {
+        pub fn senders() -> &'static std::sync::RwLock<Vec<async_channel::Sender<$ty>>> {
+            static SENDERS: std::sync::RwLock<Vec<async_channel::Sender<$ty>>> =
+                std::sync::RwLock::new(vec![]);
+            &SENDERS
+        }
+        pub fn rx() -> async_channel::Receiver<$ty> {
+            let (tx, rx) = async_channel::unbounded();
+            senders().write().unwrap().push(tx);
+            rx
+        }
+    };
+}
+
 struct State {
     registry_state: RegistryState,
     workspace_manager: WorkspaceManager,

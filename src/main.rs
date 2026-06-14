@@ -23,6 +23,29 @@ fn activate(application: &gtk::Application) {
     // Initialize wayland backend
     wayland::init().unwrap();
 
+    std::thread::spawn(|| {
+        let rx = wayland::workspaces::rx();
+        while let Ok(event) = rx.recv_blocking() {
+            match event {
+                wayland::workspaces::Event::Modify(_) => {
+                    println!("Workspace was created or destroyed")
+                }
+                wayland::workspaces::Event::Update(infos) => {
+                    infos.iter().for_each(|info| {
+                        if let Some(wayland_client::WEnum::Value(state)) = info.state
+                            && !state.is_empty()
+                        {
+                            print!("[{}] ", info.name);
+                        } else {
+                            print!("{} ", info.name);
+                        }
+                    });
+                    println!();
+                }
+            }
+        }
+    });
+
     let server = PanelServer::new();
     server.create_init(application);
     server.listen(application);
