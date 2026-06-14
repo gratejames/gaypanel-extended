@@ -1,4 +1,4 @@
-use std::sync::RwLock;
+use std::{cmp::Ordering, sync::RwLock};
 
 use smithay_client_toolkit::workspace_manager::*;
 use wayland_client::{Connection, QueueHandle};
@@ -25,7 +25,13 @@ fn infos(state: &super::State) -> Vec<WorkspaceInfo> {
         .iter()
         .flat_map(|w| state.workspace_manager.info(&w))
         .collect::<Vec<WorkspaceInfo>>();
-    infos.sort_by(|a, b| a.coordinates[4].cmp(&b.coordinates[4]));
+    infos.sort_by(|a, b| {
+        if a.coordinates.len() >= 5 && b.coordinates.len() >= 5 {
+            a.coordinates[4].cmp(&b.coordinates[4])
+        } else {
+            Ordering::Equal
+        }
+    });
     infos
 }
 
