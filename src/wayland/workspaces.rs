@@ -26,11 +26,14 @@ fn infos(state: &super::State) -> Vec<WorkspaceInfo> {
         .flat_map(|w| state.workspace_manager.info(&w))
         .collect::<Vec<WorkspaceInfo>>();
     infos.sort_by(|a, b| {
-        if a.coordinates.len() >= 5 && b.coordinates.len() >= 5 {
-            a.coordinates[4].cmp(&b.coordinates[4])
-        } else {
-            Ordering::Equal
+        let mut idx = 0;
+        while a.coordinates.len() > idx && b.coordinates.len() > idx {
+            match a.coordinates[idx].cmp(&b.coordinates[idx]) {
+                Ordering::Equal => idx += 1,
+                ordering => return ordering,
+            }
         }
+        Ordering::Equal
     });
     infos
 }
