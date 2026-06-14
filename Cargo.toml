@@ -12,6 +12,9 @@ default = ["niri"]
 niri = ["dep:niri-ipc"]
 
 [dependencies]
+smithay_client_toolkit = { git = "https://github.com/pastthepixels/client-toolkit", package = "smithay-client-toolkit" }
+wayland-client = "0.31.14"
+wayland-protocols = "0.32.12"
 adw = { version = "^0.9", package = "libadwaita", features = ["v1_6", "v1_8"] }
 alsa = "0.11.0"
 async-channel = "2.5.0"

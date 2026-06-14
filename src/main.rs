@@ -5,6 +5,7 @@ use crate::{panel_server::PanelServer, system::SystemModule};
 
 mod panel_server;
 mod system;
+mod wayland;
 mod widgets;
 
 fn activate(application: &gtk::Application) {
@@ -18,6 +19,9 @@ fn activate(application: &gtk::Application) {
     system::network::NetworkModule::listen();
     system::brightness::BrightnessModule::listen();
     system::sound::VolumeModule::listen();
+
+    // Initialize wayland backend
+    wayland::init().unwrap();
 
     let server = PanelServer::new();
     server.create_init(application);
