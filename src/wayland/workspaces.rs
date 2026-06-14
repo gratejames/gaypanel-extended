@@ -5,8 +5,10 @@ use wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1;
 use crate::wayland_senders;
 
 pub enum Event {
-    /// A workspace was created or destroyed.
-    Modify(Vec<WorkspaceInfo>),
+    /// A workspace was created.
+    Create(WorkspaceInfo),
+    /// A workspace was destroyed.
+    Remove(WorkspaceInfo),
     /// Workspace metadata was updated.
     Update(Vec<WorkspaceInfo>),
 }
@@ -22,6 +24,26 @@ fn infos(state: &super::State) -> Vec<WorkspaceInfo> {
     infos
 }
 
+pub fn is_active(info: &WorkspaceInfo) -> bool {
+    if let Some(wayland_client::WEnum::Value(state)) = info.state
+        && state.bits() & 1 != 0
+    {
+        true
+    } else {
+        false
+    }
+}
+
+pub fn is_hidden(info: &WorkspaceInfo) -> bool {
+    if let Some(wayland_client::WEnum::Value(state)) = info.state
+        && state.bits() & 0b100 != 0
+    {
+        true
+    } else {
+        false
+    }
+}
+
 wayland_senders!(Event);
 
 impl WorkspaceHandler for super::State {
@@ -33,12 +55,13 @@ impl WorkspaceHandler for super::State {
         &mut self,
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
-        _workspace_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1::ExtWorkspaceHandleV1,
+        workspace_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1::ExtWorkspaceHandleV1,
     ) {
-        let senders = senders().read().unwrap().clone();
-        let infos = infos(&self);
-        for ref tx in senders.iter() {
-            tx.send_blocking(Event::Modify(infos.clone())).unwrap();
+        if let Some(info) = self.workspace_manager.info(&workspace_handle) {
+            let senders = senders().read().unwrap().clone();
+            for ref tx in senders.iter() {
+                tx.send_blocking(Event::Create(info.clone())).unwrap();
+            }
         }
     }
 
@@ -54,12 +77,13 @@ impl WorkspaceHandler for super::State {
         &mut self,
         _conn: &Connection,
         _qh: &QueueHandle<Self>,
-        _workspace_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1::ExtWorkspaceHandleV1,
+        workspace_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1::ExtWorkspaceHandleV1,
     ) {
-        let senders = senders().read().unwrap().clone();
-        let infos = infos(&self);
-        for ref tx in senders.iter() {
-            tx.send_blocking(Event::Modify(infos.clone())).unwrap();
+        if let Some(info) = self.workspace_manager.info(&workspace_handle) {
+            let senders = senders().read().unwrap().clone();
+            for ref tx in senders.iter() {
+                tx.send_blocking(Event::Remove(info.clone())).unwrap();
+            }
         }
     }
 
