@@ -7,7 +7,7 @@ use wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1;
 use crate::wayland_senders;
 
 // Cache workspace lists. Solves race condition of widgets/listeners being created after workspace events, albeit cursed.
-pub static INFOS_CACHE: RwLock<Vec<WorkspaceInfo>> = RwLock::new(Vec::new());
+pub static INFOS_CACHE: RwLock<Vec<(WorkspaceInfo, Option<String>)>> = RwLock::new(Vec::new());
 
 pub enum Event {
     /// A workspace was created.
@@ -15,18 +15,26 @@ pub enum Event {
     /// A workspace was destroyed.
     Remove,
     /// Workspace metadata was updated.
-    Update(Vec<WorkspaceInfo>),
+    Update(Vec<(WorkspaceInfo, Option<String>)>),
 }
 
-fn infos(state: &super::State) -> Vec<WorkspaceInfo> {
+fn infos(state: &super::State) -> Vec<(WorkspaceInfo, Option<String>)> {
     let mut infos = state
         .workspace_manager
         .workspaces()
         .iter()
-        .flat_map(|w| state.workspace_manager.info(&w))
-        .collect::<Vec<WorkspaceInfo>>();
+        .flat_map(|w| {
+            if let Some(info) = state.workspace_manager.info(&w) {
+                Some((info, monitor_for_workspace(w, state)))
+            } else {
+                None
+            }
+        })
+        .collect::<Vec<(WorkspaceInfo, Option<String>)>>();
     infos.sort_by(|a, b| {
         let mut idx = 0;
+        let ref a = a.0;
+        let ref b = b.0;
         while a.coordinates.len() > idx && b.coordinates.len() > idx {
             match a.coordinates[idx].cmp(&b.coordinates[idx]) {
                 Ordering::Equal => idx += 1,
@@ -36,6 +44,24 @@ fn infos(state: &super::State) -> Vec<WorkspaceInfo> {
         Ordering::Equal
     });
     infos
+}
+
+pub fn monitor_for_workspace(
+    workspace: &ext_workspace_handle_v1::ExtWorkspaceHandleV1,
+    state: &super::State,
+) -> Option<String> {
+    for group in state.workspace_manager.groups() {
+        if let Some(info) = state.workspace_manager.info_group(group) {
+            let exists = info.workspaces.iter().find(|w| w == &workspace);
+            if let Some(out) = info.output
+                && let Some(out_info) = state.output_state.info(&out)
+                && exists.is_some()
+            {
+                return out_info.name;
+            }
+        }
+    }
+    None
 }
 
 pub fn is_active(info: &WorkspaceInfo) -> bool {

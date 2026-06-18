@@ -32,16 +32,6 @@ mod imp {
                 #[strong(rename_to=obj)]
                 self.obj(),
                 async move {
-                    // Get monitor with GTK. FIXME unused for now, since I can't tell/haven't implemented how you get what monitor a workspace is associated with.
-                    // let monitor = {
-                    //     let display = adw::prelude::WidgetExt::display(&obj.clone());
-                    //     display
-                    //         .monitor_at_surface(&obj.native().unwrap().surface().unwrap())
-                    //         .unwrap()
-                    //         .connector()
-                    //         .unwrap()
-                    //         .to_string()
-                    // };
                     // Recv loop
                     while let Ok(event) = rx.recv().await {
                         match event {
@@ -62,7 +52,13 @@ mod imp {
                                 {
                                     let show_labels = obj.show_labels();
                                     for w in workspaces {
-                                        WorkspacesWidget::update_label(&child, &w, show_labels);
+                                        WorkspacesWidget::update_label(
+                                            &child,
+                                            &w.0,
+                                            w.1,
+                                            show_labels,
+                                            &obj,
+                                        );
                                         if let Some(sibling) =
                                             child.next_sibling().and_downcast::<gtk::Button>()
                                         {
@@ -78,7 +74,13 @@ mod imp {
         }
 
         // Updates a label's information given workspace info.
-        pub fn update_label(label: &gtk::Button, info: &WorkspaceInfo, show_label: bool) {
+        pub fn update_label(
+            label: &gtk::Button,
+            info: &WorkspaceInfo,
+            monitor_name: Option<String>,
+            show_label: bool,
+            obj: &super::WorkspacesWidget,
+        ) {
             if wayland::workspaces::is_active(&info) {
                 label.set_css_classes(&["selected"]);
             } else {
@@ -92,12 +94,27 @@ mod imp {
             }
             // Set visible
             label.set_visible(!wayland::workspaces::is_hidden(&info));
-            // FIXME Multi monitor stuff, legacy Niri-only code, commented
-            // child.set_visible(
-            //     w.output.is_none()
-            //         || w.output.is_some_and(|o| o == monitor)
-            //         || *self.show_all_outputs.borrow(),
-            // );
+            // Get monitor with GTK.
+            // Set visibility to false if the monitor names don't match.
+            if let Some(workspace_monitor_name) = monitor_name
+                && let Some(native) = obj.native()
+                && let Some(surface) = native.surface()
+                && !*obj.imp().show_all_outputs.borrow()
+            {
+                let bar_monitor_name = {
+                    let display = adw::prelude::WidgetExt::display(&obj.clone());
+                    display
+                        .monitor_at_surface(&surface)
+                        .unwrap()
+                        .connector()
+                        .unwrap()
+                        .to_string()
+                };
+
+                if workspace_monitor_name != bar_monitor_name {
+                    label.set_visible(false)
+                }
+            }
         }
     }
     #[glib::object_subclass]
@@ -124,7 +141,7 @@ mod imp {
             for w in wayland::workspaces::INFOS_CACHE.read().unwrap().iter() {
                 let label = gtk::Button::new();
                 label.set_valign(gtk::Align::Center);
-                WorkspacesWidget::update_label(&label, w, show_labels);
+                WorkspacesWidget::update_label(&label, &w.0, w.1.clone(), show_labels, &self.obj());
                 self.obj().append(&label);
             }
         }

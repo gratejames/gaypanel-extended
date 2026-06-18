@@ -1,8 +1,10 @@
 pub mod error;
+pub mod outputs;
 pub mod workspaces;
 
 use smithay_client_toolkit::{
     delegate_registry,
+    output::OutputState,
     registry::{ProvidesRegistryState, RegistryState},
     registry_handlers,
     workspace_manager::*,
@@ -28,6 +30,7 @@ macro_rules! wayland_senders {
 struct State {
     registry_state: RegistryState,
     workspace_manager: WorkspaceManager,
+    output_state: OutputState,
 }
 
 pub fn init() -> Result<(), error::WaylandError> {
@@ -42,6 +45,7 @@ pub fn init() -> Result<(), error::WaylandError> {
     let mut state = State {
         registry_state: RegistryState::new(&globals),
         workspace_manager: WorkspaceManager::new(&globals, &qh),
+        output_state: OutputState::new(&globals, &qh),
     };
 
     std::thread::spawn(move || {
