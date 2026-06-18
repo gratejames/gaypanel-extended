@@ -46,7 +46,7 @@ fn infos(state: &super::State) -> Vec<(WorkspaceInfo, Option<String>)> {
     infos
 }
 
-pub fn monitor_for_workspace(
+fn monitor_for_workspace(
     workspace: &ext_workspace_handle_v1::ExtWorkspaceHandleV1,
     state: &super::State,
 ) -> Option<String> {
