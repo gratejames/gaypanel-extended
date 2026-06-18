@@ -6,7 +6,7 @@ use gtk::{CompositeTemplate, gio};
 
 mod imp {
 
-    use std::cell::RefCell;
+    use std::{cell::RefCell, time::Duration};
 
     use gtk::glib::clone;
     use smithay_client_toolkit::workspace_manager::WorkspaceInfo;
@@ -135,18 +135,29 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for WorkspacesWidget {
         fn constructed(&self) {
+            self.parent_constructed();
             self.init_listener();
-            // Populate self
-            let show_labels = self.obj().show_labels();
-            for w in wayland::workspaces::INFOS_CACHE.read().unwrap().iter() {
-                let label = gtk::Button::new();
-                label.set_valign(gtk::Align::Center);
-                WorkspacesWidget::update_label(&label, &w.0, w.1.clone(), show_labels, &self.obj());
-                self.obj().append(&label);
-            }
         }
     }
-    impl WidgetImpl for WorkspacesWidget {}
+    impl WidgetImpl for WorkspacesWidget {
+        fn realize(&self) {
+            self.parent_realize();
+            // Populate self
+            let obj = self.obj().clone();
+            glib::timeout_add_local(Duration::from_millis(100), move || {
+                // Cursed! There's no event to listen for when a widget has been realised *in the monitor it's been intended for*, so I have to do this.
+                // Worst comes to worst, this will always update after an event has been sent...
+                let show_labels = obj.show_labels();
+                for w in wayland::workspaces::INFOS_CACHE.read().unwrap().iter() {
+                    let label = gtk::Button::new();
+                    label.set_valign(gtk::Align::Center);
+                    WorkspacesWidget::update_label(&label, &w.0, w.1.clone(), show_labels, &obj);
+                    obj.append(&label);
+                }
+                glib::ControlFlow::Break
+            });
+        }
+    }
     impl BoxImpl for WorkspacesWidget {}
 }
 
