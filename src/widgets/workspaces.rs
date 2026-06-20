@@ -96,7 +96,7 @@ mod imp {
             label.set_visible(!wayland::workspaces::is_hidden(&info));
             // Get monitor with GTK.
             // Set visibility to false if the monitor names don't match.
-            if let Some(workspace_monitor_name) = monitor_name
+            if let Some(workspace_monitor_name) = monitor_name.clone()
                 && let Some(native) = obj.native()
                 && let Some(surface) = native.surface()
                 && !*obj.imp().show_all_outputs.borrow()

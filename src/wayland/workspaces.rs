@@ -21,14 +21,27 @@ pub enum Event {
 fn infos(state: &super::State) -> Vec<(WorkspaceInfo, Option<String>)> {
     let mut infos = state
         .workspace_manager
-        .workspaces()
+        .groups()
         .iter()
-        .flat_map(|w| {
-            if let Some(info) = state.workspace_manager.info(&w) {
-                Some((info, monitor_for_workspace(w, state)))
-            } else {
-                None
-            }
+        .flat_map(|group| {
+            let info = state.workspace_manager.info_group(group).unwrap();
+            info.workspaces
+                .iter()
+                .flat_map(|w| {
+                    if let Some(w_info) = state.workspace_manager.info(&w) {
+                        Some((
+                            w_info,
+                            if info.outputs.len() > 0 {
+                                state.output_state.info(&info.outputs[0]).unwrap().name
+                            } else {
+                                Some("wa".to_string())
+                            },
+                        ))
+                    } else {
+                        None
+                    }
+                })
+                .collect::<Vec<(WorkspaceInfo, Option<String>)>>()
         })
         .collect::<Vec<(WorkspaceInfo, Option<String>)>>();
     // TODO configure sort order e.g. https://github.com/Alexays/Waybar/wiki/Module:-Workspaces
@@ -45,24 +58,6 @@ fn infos(state: &super::State) -> Vec<(WorkspaceInfo, Option<String>)> {
         a.name.cmp(&b.name)
     });
     infos
-}
-
-fn monitor_for_workspace(
-    workspace: &ext_workspace_handle_v1::ExtWorkspaceHandleV1,
-    state: &super::State,
-) -> Option<String> {
-    for group in state.workspace_manager.groups() {
-        if let Some(info) = state.workspace_manager.info_group(group) {
-            let exists = info.workspaces.iter().find(|w| w == &workspace);
-            if let Some(out) = info.output
-                && let Some(out_info) = state.output_state.info(&out)
-                && exists.is_some()
-            {
-                return out_info.name;
-            }
-        }
-    }
-    None
 }
 
 pub fn is_active(info: &WorkspaceInfo) -> bool {
@@ -122,6 +117,30 @@ impl WorkspaceHandler for super::State {
         for ref tx in senders.iter() {
             tx.send_blocking(Event::Remove).unwrap();
         }
+    }
+
+    fn new_group(
+        &mut self,
+        _conn: &Connection,
+        _qh: &QueueHandle<Self>,
+        _group_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_group_handle_v1::ExtWorkspaceGroupHandleV1,
+    ) {
+    }
+
+    fn update_group(
+        &mut self,
+        _conn: &Connection,
+        _qh: &QueueHandle<Self>,
+        _group_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_group_handle_v1::ExtWorkspaceGroupHandleV1,
+    ) {
+    }
+
+    fn group_removed(
+        &mut self,
+        _conn: &Connection,
+        _qh: &QueueHandle<Self>,
+        _group_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_group_handle_v1::ExtWorkspaceGroupHandleV1,
+    ) {
     }
 
     fn done(&mut self, _conn: &Connection, _qh: &QueueHandle<Self>) {
