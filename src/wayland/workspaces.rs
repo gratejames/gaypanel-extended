@@ -31,6 +31,7 @@ fn infos(state: &super::State) -> Vec<(WorkspaceInfo, Option<String>)> {
             }
         })
         .collect::<Vec<(WorkspaceInfo, Option<String>)>>();
+    // TODO configure sort order e.g. https://github.com/Alexays/Waybar/wiki/Module:-Workspaces
     infos.sort_by(|a, b| {
         let mut idx = 0;
         let ref a = a.0;
@@ -41,7 +42,7 @@ fn infos(state: &super::State) -> Vec<(WorkspaceInfo, Option<String>)> {
                 ordering => return ordering,
             }
         }
-        a.id.cmp(&b.id)
+        a.name.cmp(&b.name)
     });
     infos
 }
