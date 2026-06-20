@@ -41,7 +41,7 @@ fn infos(state: &super::State) -> Vec<(WorkspaceInfo, Option<String>)> {
                 ordering => return ordering,
             }
         }
-        Ordering::Equal
+        a.id.cmp(&b.id)
     });
     infos
 }
