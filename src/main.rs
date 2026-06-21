@@ -1,5 +1,8 @@
+use std::path::Path;
+
 use adw::prelude::*;
 use gtk::{CssProvider, gdk::Display};
+use inotify::WatchMask;
 
 use crate::{panel_server::PanelServer, system::SystemModule};
 
@@ -36,27 +39,59 @@ fn activate(application: &gtk::Application) {
     dummy.set_title(Some("dummy"));
 }
 
-fn load_css(css: &str) {
+fn css_provider() -> CssProvider {
     let provider = CssProvider::new();
-    provider.load_from_string(css);
     gtk::style_context_add_provider_for_display(
         &Display::default().expect("Could not connect to a display."),
         &provider,
         gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
     );
+    provider
 }
 
 fn main() {
     let application = gtk::Application::new(Some("ca.potatoe.Gaypanel"), Default::default());
-    application.connect_startup(|_| {
+    application.connect_startup(move |_| {
         // Load default css
-        load_css(include_str!("../resources/ui/styles/style.css"));
-        // Load custom css if it exists
-        if let Ok(style) =
-            std::fs::read_to_string(std::env::var("HOME").unwrap() + "/.config/gaypanel/style.css")
-        {
-            load_css(&style);
+        css_provider().load_from_string(include_str!("../resources/ui/styles/style.css"));
+
+        // Load/hot reload custom css if it exists
+        let custom_provider = css_provider();
+        let config_dir = std::env::var("HOME").unwrap() + "/.config/gaypanel/";
+        let style_dir = config_dir.clone() + "style.css";
+
+        // Initial load
+        if let Ok(style) = std::fs::read_to_string(&style_dir) {
+            custom_provider.load_from_string(&style);
         }
+
+        // Set up inotify for hot reload
+        let (tx, rx) = async_channel::unbounded::<()>();
+        let mut inotify = inotify::Inotify::init().expect("cannot set up inotify");
+        if let Ok(_watch) = inotify
+            .watches()
+            .add(config_dir, WatchMask::MODIFY | WatchMask::CREATE)
+        {
+            std::thread::spawn(move || {
+                loop {
+                    let mut buffer = [0; 4096];
+                    let events = inotify
+                        .read_events_blocking(&mut buffer)
+                        .expect("Error while reading events");
+                    for _ in events {
+                        tx.send_blocking(()).unwrap()
+                    }
+                }
+            });
+        }
+        // Set up main thread listener
+        gtk::glib::spawn_future_local(async move {
+            while let Ok(_) = rx.recv().await {
+                if let Ok(style) = std::fs::read_to_string(&style_dir) {
+                    custom_provider.load_from_string(&style);
+                }
+            }
+        });
     });
     application.connect_activate(|app| {
         activate(app);
