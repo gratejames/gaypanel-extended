@@ -35,6 +35,7 @@ This is a opinionated panel for Wayland compositors using layer-shell, made up o
 - gtk4-layer-shell
 - gtk4
 - libadwaita
+- xkbcommon
 - Rust
 - Runtime: bluez (SystemControlsWidget)
 - Runtime: blueprint-compiler (reads configs)
@@ -42,19 +43,18 @@ This is a opinionated panel for Wayland compositors using layer-shell, made up o
 - Runtime: Adwaita icon theme (ex. https://archlinux.org/packages/extra/any/adwaita-icon-theme/), as a fallback for missing icons
 - Runtime: pipewire-alsa (SystemControlsWidget)
 - Optional: power-profiles-daemon/tuned-ppd/tlp-ppd (SystemControlsWidget)
-- Optional: Niri (for the Niri workspaces widget)
 
 <details>
   <summary>Or, on your distro...</summary>
   
   on Alpine Linux:
   ```
-  doas apk add gtk4-layer-shell-dev gtk4.0-dev blueprint-compiler libadwaita-dev alsa-lib-dev
+  doas apk add gtk4-layer-shell-dev gtk4.0-dev blueprint-compiler libadwaita-dev alsa-lib-dev libxkbcommon-dev
   ```
 
   on Arch Linux:
   ```
-  sudo pacman -Syy gtk4-layer-shell gtk4 blueprint-compiler libadwaita alsa-lib
+  sudo pacman -Syy gtk4-layer-shell gtk4 blueprint-compiler libadwaita alsa-lib libxkbcommon
   ```
 
   to install Rust, use [Rustup](https://rustup.rs)
