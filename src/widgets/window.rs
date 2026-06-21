@@ -14,7 +14,7 @@ use gtk4_layer_shell::{Edge, Layer, LayerShell};
 mod imp {
     use std::cell::RefCell;
 
-    use crate::widgets::command_button::CommandButton;
+    use crate::widgets::{command_button::CommandButton, workspaces::WorkspacesWidget};
 
     use super::*;
 
@@ -38,11 +38,7 @@ mod imp {
             ClockWidget::static_type();
             SystemControlsWidget::static_type();
             CommandButton::static_type();
-            #[cfg(feature = "niri")]
-            {
-                use crate::widgets::niri_workspaces::NiriWorkspacesWidget;
-                NiriWorkspacesWidget::static_type();
-            }
+            WorkspacesWidget::static_type();
             Self::bind_template(klass);
         }
 

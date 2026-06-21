@@ -7,11 +7,10 @@ readme = "README.md"
 license = "GPL-3.0-only"
 edition = "2024"
 
-[features]
-default = ["niri"]
-niri = ["dep:niri-ipc"]
-
 [dependencies]
+smithay_client_toolkit = { git = "https://github.com/pastthepixels/client-toolkit", package = "smithay-client-toolkit" }
+wayland-client = "0.31.14"
+wayland-protocols = "0.32.12"
 adw = { version = "^0.9", package = "libadwaita", features = ["v1_6", "v1_8"] }
 alsa = "0.11.0"
 async-channel = "2.5.0"
@@ -22,7 +21,6 @@ futures = "0.3.32"
 gtk = { version = "^0.11", package = "gtk4", features = ["v4_18", "blueprint"] }
 gtk4-layer-shell = "^0.8"
 inotify = "0.11.1"
-niri-ipc = { version = "26.4.0", optional = true }
 nmrs = "2.0.1"
 ppd = "0.1.7"
 regex = "1.12.3"

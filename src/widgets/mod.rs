@@ -1,9 +1,8 @@
 pub mod clock;
 pub mod command_button;
 pub mod controls;
-#[cfg(feature = "niri")]
-pub mod niri_workspaces;
 pub mod window;
+pub mod workspaces;
 
 #[macro_export]
 macro_rules! setup_popover {
