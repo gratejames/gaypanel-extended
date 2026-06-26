@@ -94,6 +94,7 @@ impl GayPanel {
         // Attach it to a given direction (TODO: maybe add left and right but idk how the hell i'm gonna make that work lmao)
         window.set_anchor(Edge::Left, true);
         window.set_anchor(Edge::Right, true);
+        window.set_namespace(Some("panel"));
         match window.anchor_direction().as_str() {
             "top" => window.set_anchor(Edge::Top, true),
             "bottom" => window.set_anchor(Edge::Bottom, true),
