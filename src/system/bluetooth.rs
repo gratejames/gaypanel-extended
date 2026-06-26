@@ -85,8 +85,9 @@ async fn get_with_adapter(adapter: &bluer::Adapter) -> BluetoothStats {
     let addresses = adapter.device_addresses().await.unwrap(); // List of known devices
     let mut paired_with = vec![];
     for a in addresses {
-        let dev = adapter.device(a).unwrap();
-        if dev.is_connected().await.unwrap() {
+        if let Ok(dev) = adapter.device(a)
+            && dev.is_connected().await.unwrap()
+        {
             paired_with.push(dev.name().await.unwrap().unwrap_or_default());
         }
     }
