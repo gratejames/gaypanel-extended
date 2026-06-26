@@ -8,7 +8,7 @@ use crate::{
 #[derive(Clone)]
 pub struct BluetoothStats {
     pub on: bool,
-    pub paired_device: Option<String>,
+    pub paired_with: Vec<String>,
 }
 
 pub struct BluetoothModule;
@@ -50,7 +50,7 @@ impl SystemModule for BluetoothModule {
                 for ref tx in senders.iter() {
                     tx.send(BluetoothStats {
                         on: false,
-                        paired_device: None,
+                        paired_with: vec![],
                     })
                     .await
                     .unwrap();
@@ -82,17 +82,18 @@ async fn get() -> Option<BluetoothStats> {
 }
 
 async fn get_with_adapter(adapter: &bluer::Adapter) -> BluetoothStats {
-    let addresses = adapter.device_addresses().await.unwrap();
-    let mut name = None;
+    let addresses = adapter.device_addresses().await.unwrap(); // List of known devices
+    let mut paired_with = vec![];
     for a in addresses {
-        let dev = adapter.device(a).unwrap();
-        if dev.is_connected().await.unwrap() {
-            name = Some(dev.name().await.unwrap().unwrap_or_default());
+        if let Ok(dev) = adapter.device(a)
+            && dev.is_connected().await.unwrap()
+        {
+            paired_with.push(dev.name().await.unwrap().unwrap_or_default());
         }
     }
     BluetoothStats {
         on: adapter.is_powered().await.unwrap(),
-        paired_device: name,
+        paired_with,
     }
 }
 

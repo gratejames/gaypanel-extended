@@ -119,7 +119,7 @@ mod imp {
                 gio::spawn_blocking(move || {
                     system::bluetooth::BluetoothModule::set(BluetoothStats {
                         on: active,
-                        paired_device: None,
+                        paired_with: vec![],
                     });
                 });
             });
@@ -306,7 +306,8 @@ mod imp {
             let popover_box = f_child!(self.popover_bluetooth, gtk::Box).clone();
             let popover_bluetooth = self.popover_bluetooth.clone();
             let indicator_bluetooth = self.indicator_bluetooth.clone();
-            let icon = if bluetooth.paired_device.is_some() {
+            let is_paired = !bluetooth.paired_with.is_empty();
+            let icon = if is_paired {
                 "bluetooth-symbolic"
             } else if bluetooth.on {
                 "bluetooth-disconnected-symbolic"
@@ -317,10 +318,18 @@ mod imp {
             indicator_bluetooth.set_icon_name(Some(icon));
             popover_bluetooth.set_active(bluetooth.on);
             f_child!(popover_box, gtk::Image).set_icon_name(Some(icon));
-            l_child!(l_child!(popover_box, gtk::Box), gtk::Label)
-                .set_visible(bluetooth.paired_device.is_some());
-            l_child!(l_child!(popover_box, gtk::Box), gtk::Label)
-                .set_label(&bluetooth.paired_device.unwrap_or_default());
+            l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_visible(is_paired);
+            if is_paired {
+                l_child!(l_child!(popover_box, gtk::Box), gtk::Label).set_label(&if bluetooth
+                    .paired_with
+                    .len()
+                    > 1
+                {
+                    format!("{} devices", bluetooth.paired_with.len())
+                } else {
+                    bluetooth.paired_with[0].clone()
+                });
+            }
         }
 
         /// Update network indicator
