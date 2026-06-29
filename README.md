@@ -76,10 +76,6 @@ Thanks for contributing!! The two main ways you can help out are by creating iss
 
 ## TODO:
 
-### 0.2
-- Replace Niri workspaces widget with ext-workspace-v1 workspaces widget
-- Fix Bluetooth bugs (#16)
-
 ### Future versions
 - MPRIS widget
 - Window name widget (use wlroots spec)
