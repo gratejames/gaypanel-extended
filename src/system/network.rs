@@ -1,5 +1,6 @@
+use futures::StreamExt;
 use gtk::glib;
-use nmrs::NetworkManager;
+use nmrs::{ActiveConnection, ActiveConnectionState, NetworkManager, NetworkSnapshot};
 
 use crate::{senders, system::SystemModule};
 
@@ -15,6 +16,57 @@ pub struct NetworkStats {
 
 pub struct NetworkModule;
 
+impl NetworkModule {
+    fn stats_from_snapshot(snapshot: NetworkSnapshot) -> NetworkStats {
+        let mut stats = NetworkStats {
+            wifi_strength: 0.,
+            wifi_ssid: "N/A".to_string(),
+            wifi_connected: false,
+            wifi_on: snapshot.wifi.enabled && snapshot.wifi.hardware_enabled,
+            has_wireless: snapshot.wifi.present,
+            eth_connected: false,
+        };
+
+        for connection in snapshot.active_connections {
+            match connection {
+                ActiveConnection::Wired(wired)
+                    if wired.state == ActiveConnectionState::Activated =>
+                {
+                    stats.eth_connected = true;
+                }
+                ActiveConnection::Wifi(wifi) if wifi.state == ActiveConnectionState::Activated => {
+                    stats.wifi_ssid = wifi.ssid;
+                    stats.wifi_strength = f32::from(wifi.strength.unwrap_or(0)) / 100.;
+                    stats.wifi_connected = true;
+                }
+                _ => {}
+            }
+        }
+
+        stats
+    }
+
+    async fn send_current_stats(network: &NetworkManager) {
+        let Some(stats) = network
+            .snapshot()
+            .await
+            .map(Self::stats_from_snapshot)
+            .inspect_err(|err| eprintln!("Failed to read network state: {err}"))
+            .ok()
+        else {
+            return;
+        };
+
+        gtk::gio::spawn_blocking(move || {
+            Self::senders().read().unwrap().iter().for_each(|tx| {
+                if let Err(err) = tx.send_blocking(stats.clone()) {
+                    eprintln!("Failed to send network state: {err}");
+                }
+            });
+        });
+    }
+}
+
 impl SystemModule for NetworkModule {
     type ReturnType = NetworkStats;
 
@@ -29,58 +81,56 @@ impl SystemModule for NetworkModule {
     }
 
     async fn get_async() -> Option<Self::ReturnType> {
-        let network = NetworkManager::new().await.unwrap();
-        let mut stats = NetworkStats {
-            wifi_strength: 0.,
-            wifi_ssid: "N/A".to_string(),
-            wifi_connected: false,
-            wifi_on: false,
-            has_wireless: false,
-            eth_connected: false,
-        };
-        if let Ok(wifi_on) = network.wifi_enabled().await {
-            stats.wifi_on = wifi_on;
-        }
-        if let Ok(Some(network)) = network.current_network().await {
-            stats.wifi_ssid = network.ssid;
-            stats.wifi_strength = f32::from(network.strength.unwrap()) / 100.;
-            stats.wifi_connected = true;
-        }
-        if let Ok(devices) = network.list_devices().await {
-            for dev in devices {
-                if dev.is_wireless() {
-                    stats.has_wireless = true;
-                }
-                if dev.is_wired() && dev.state == nmrs::DeviceState::Activated {
-                    stats.eth_connected = true;
-                }
-            }
-        }
-        Some(stats)
+        let network = NetworkManager::new()
+            .await
+            .inspect_err(|err| eprintln!("Failed to connect to NetworkManager: {err}"))
+            .ok()?;
+        network
+            .snapshot()
+            .await
+            .map(Self::stats_from_snapshot)
+            .inspect_err(|err| eprintln!("Failed to read network state: {err}"))
+            .ok()
     }
 
     async fn set_async(t: Self::ReturnType) {
-        let state = t.wifi_on;
-        let nm = NetworkManager::new().await.unwrap();
-        nm.set_wifi_enabled(state).await.unwrap();
+        let Some(nm) = NetworkManager::new()
+            .await
+            .inspect_err(|err| eprintln!("Failed to connect to NetworkManager: {err}"))
+            .ok()
+        else {
+            return;
+        };
+
+        if let Err(err) = nm.set_wireless_enabled(t.wifi_on).await {
+            eprintln!("Failed to set Wi-Fi state: {err}");
+        }
     }
 
     fn listen() {
         glib::MainContext::default().spawn_local(async move {
-            let network = NetworkManager::new().await.unwrap();
-            network
-                .monitor_device_changes(move || {
-                    glib::MainContext::default().spawn_local(async move {
-                        let stats = Self::get_async().await.unwrap();
-                        gtk::gio::spawn_blocking(move || {
-                            Self::senders().read().unwrap().iter().for_each(|tx| {
-                                tx.send_blocking(stats.clone()).unwrap();
-                            });
-                        });
-                    });
-                })
-                .await
-                .unwrap();
+            let Ok(network) = NetworkManager::new().await.inspect_err(|err| {
+                eprintln!("Failed to connect to NetworkManager: {err}");
+            }) else {
+                return;
+            };
+
+            Self::send_current_stats(&network).await;
+
+            let Ok(mut events) = network.network_events().await.inspect_err(|err| {
+                eprintln!("Failed to monitor network state: {err}");
+            }) else {
+                return;
+            };
+
+            while let Some(event) = events.next().await {
+                if let Err(err) = event {
+                    eprintln!("Network monitor event failed: {err}");
+                    continue;
+                }
+
+                Self::send_current_stats(&network).await;
+            }
         });
     }
 }
