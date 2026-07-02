@@ -108,7 +108,7 @@ impl SystemModule for NetworkModule {
     }
 
     fn listen() {
-        glib::MainContext::default().spawn_local(async move {
+        super::runtime().spawn(async move {
             let Ok(network) = NetworkManager::new().await.inspect_err(|err| {
                 eprintln!("Failed to connect to NetworkManager: {err}");
             }) else {

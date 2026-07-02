@@ -68,39 +68,36 @@ impl SystemModule for BrightnessModule {
     }
 
     fn listen() {
-        std::thread::spawn(move || {
-            if let Some(entry) = get_device() {
-                let rt = Runtime::new().unwrap();
-                let inotify = Inotify::init().expect("Error while initializing inotify instance");
-                let bright_path = entry.join("brightness");
-                let max = fs::read_to_string(entry.join("max_brightness"))
-                    .unwrap()
-                    .trim_end()
-                    .parse::<f64>()
-                    .unwrap();
-                inotify
-                    .watches()
-                    .add(&bright_path, WatchMask::MODIFY)
-                    .expect("Failed to add file watch");
-                rt.block_on(async move {
-                    let mut buffer = [0; 128];
-                    let stream = inotify
-                        .into_event_stream(&mut buffer)
-                        .expect("Error converting to stream");
-                    futures::pin_mut!(stream);
-                    while let Some(Ok(_)) = stream.next().await {
-                        let val = fs::read_to_string(&bright_path)
-                            .unwrap()
-                            .trim_end()
-                            .parse::<f64>()
-                            .unwrap();
-                        Self::senders().read().unwrap().iter().for_each(|tx| {
-                            tx.send_blocking(val / max).unwrap();
-                        });
-                    }
-                });
-            }
-        });
+        if let Some(entry) = get_device() {
+            let inotify = Inotify::init().expect("Error while initializing inotify instance");
+            let bright_path = entry.join("brightness");
+            let max = fs::read_to_string(entry.join("max_brightness"))
+                .unwrap()
+                .trim_end()
+                .parse::<f64>()
+                .unwrap();
+            inotify
+                .watches()
+                .add(&bright_path, WatchMask::MODIFY)
+                .expect("Failed to add file watch");
+            super::runtime().spawn(async move {
+                let mut buffer = [0; 128];
+                let stream = inotify
+                    .into_event_stream(&mut buffer)
+                    .expect("Error converting to stream");
+                futures::pin_mut!(stream);
+                while let Some(Ok(_)) = stream.next().await {
+                    let val = fs::read_to_string(&bright_path)
+                        .unwrap()
+                        .trim_end()
+                        .parse::<f64>()
+                        .unwrap();
+                    Self::senders().read().unwrap().iter().for_each(|tx| {
+                        tx.send_blocking(val / max).unwrap();
+                    });
+                }
+            });
+        }
     }
 }
 

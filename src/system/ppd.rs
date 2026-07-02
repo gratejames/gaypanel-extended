@@ -53,28 +53,25 @@ impl SystemModule for PpdModule {
     }
 
     fn listen() {
-        std::thread::spawn(move || {
-            let rt = Runtime::new().unwrap();
-            rt.block_on(async move {
-                if let Ok(connection) = Connection::system().await
-                    && let Ok(proxy) = PpdProxy::new(&connection).await
-                {
-                    let stream = proxy.receive_active_profile_changed().await;
-                    futures::pin_mut!(stream);
-                    while let Some(profile) = stream.next().await {
-                        // Get current profile
-                        let profile = match profile.get().await.unwrap().as_str() {
-                            "performance" => PowerProfile::Performance,
-                            "balanced" => PowerProfile::Balanced,
-                            "power-saver" => PowerProfile::Battery,
-                            _ => panic!("Could not determine PPD state"),
-                        };
-                        Self::senders().read().unwrap().iter().for_each(|tx| {
-                            tx.send_blocking(profile).unwrap();
-                        });
-                    }
+        super::runtime().spawn(async move {
+            if let Ok(connection) = Connection::system().await
+                && let Ok(proxy) = PpdProxy::new(&connection).await
+            {
+                let stream = proxy.receive_active_profile_changed().await;
+                futures::pin_mut!(stream);
+                while let Some(profile) = stream.next().await {
+                    // Get current profile
+                    let profile = match profile.get().await.unwrap().as_str() {
+                        "performance" => PowerProfile::Performance,
+                        "balanced" => PowerProfile::Balanced,
+                        "power-saver" => PowerProfile::Battery,
+                        _ => panic!("Could not determine PPD state"),
+                    };
+                    Self::senders().read().unwrap().iter().for_each(|tx| {
+                        tx.send_blocking(profile).unwrap();
+                    });
                 }
-            });
+            }
         });
     }
 }
