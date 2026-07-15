@@ -15,21 +15,23 @@ template $MprisWidget: Box {
     };
 
     Button button {
-        css-classes: ["widget", "mpris"];
+        styles["widget", "mpris"]
         Box {
             spacing: 12;
 
             Image cover {
-                css-classes: ["mpris_cover"];
+                styles[
+                    "mpris_cover",
+                    "lowres-icon",
+                ]
                 valign: center;
                 overflow: hidden;
-                pixel-size: 20;
+                pixel-size: 18;
             }
 
             Label song_title {
                 max-width-chars: 25;
                 ellipsize: end;
-                label: "Placeholder song title";
             }
 
             Image status {

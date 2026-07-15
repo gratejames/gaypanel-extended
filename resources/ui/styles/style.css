@@ -165,18 +165,35 @@ window.dialog-container {
 button.mpris {
     padding-top: 1px;
     padding-bottom: 1px;
-    border: 1px solid lighter(var(--accent-bg-color));
+    padding-left: 4px;
+    font-size: 9pt;
+    border: 1px solid var(--accent-bg-color);
 }
 
 button.mpris:not(:hover) {
-    background: var(--accent-bg-color);
+    background: darker(var(--accent-bg-color));
 }
 
 button.mpris:hover {
-    background: lighter(var(--accent-bg-color));
+    background: var(--accent-bg-color);
+}
+
+button.mpris.paused {
+    border: 1px solid var(--dialog-bg-color);
+}
+
+button.mpris.paused:not(:hover) {
+    background: darker(var(--dialog-bg-color));
+}
+
+button.mpris.paused:hover {
+    background: var(--dialog-bg-color);
 }
 
 image.mpris_cover {
     border-radius: 100%;
-    border: 1px solid rgba(255, 255, 255, 0.6);
+    box-shadow: 0 -1px RGB(0 0 6 / 5%),
+      1px 0 RGB(0 0 6 / 10%),
+      0 1px RGB(0 0 6 / 30%),
+      -1px 0 RGB(0 0 6 / 10%);
 }

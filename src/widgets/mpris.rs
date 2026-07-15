@@ -63,6 +63,14 @@ mod imp {
                 PlaybackStatus::Playing => "media-playback-start-symbolic",
                 PlaybackStatus::Stopped => "media-playback-stop-symbolic",
             }));
+            self.button.remove_css_class("paused");
+            self.button.remove_css_class("playing");
+            self.button.remove_css_class("stopped");
+            self.button.add_css_class(match status {
+                PlaybackStatus::Paused => "paused",
+                PlaybackStatus::Playing => "playing",
+                PlaybackStatus::Stopped => "stopped",
+            });
         }
 
         fn update_init(&self) {
