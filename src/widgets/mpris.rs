@@ -1,4 +1,3 @@
-use crate::setup_popover;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use glib::Properties;
@@ -14,7 +13,6 @@ mod imp {
 
     use gtk::{gdk_pixbuf, glib::clone};
     use mpris::{Event, Metadata, PlaybackStatus, Player, PlayerFinder};
-    use tokio::runtime::Runtime;
 
     use crate::{system, widgets::runtime};
 
@@ -26,10 +24,6 @@ mod imp {
     pub struct MprisWidget {
         #[property(get, set)]
         pub format: RefCell<String>,
-        #[property(get, set)]
-        pub current_player: RefCell<String>,
-        #[property(get, set)]
-        pub popover: RefCell<gtk::Popover>,
         #[template_child]
         pub button: TemplateChild<gtk::Button>,
         #[template_child]
@@ -38,6 +32,8 @@ mod imp {
         pub status: TemplateChild<gtk::Image>,
         #[template_child]
         pub cover: TemplateChild<gtk::Image>,
+
+        pub current_player: RwLock<String>,
     }
 
     impl MprisWidget {
@@ -121,8 +117,8 @@ mod imp {
 
         fn init_listener(&self) {
             let this = self.downgrade();
-            let (tx, rx) = async_channel::unbounded();
-            let (tx_player, rx_player) = async_channel::unbounded();
+            let (tx, rx) = async_channel::bounded(4);
+            let (tx_player, rx_player) = async_channel::bounded(4);
             // Listener for MPRIS events
             std::thread::spawn(move || {
                 loop {
@@ -189,7 +185,7 @@ mod imp {
             glib::spawn_future_local(async move {
                 while let Ok(event) = rx_player.recv().await {
                     if let Some(this) = this.upgrade() {
-                        this.obj().set_property("current_player", event);
+                        *this.current_player.write().unwrap() = event;
                     }
                 }
             });
@@ -214,19 +210,20 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for MprisWidget {
         fn constructed(&self) {
-            let this = self.downgrade();
             self.init_listener();
-            self.button.connect_clicked(move |_| {
-                let current_player = this.upgrade().unwrap().current_player.borrow().clone();
-                let finder = PlayerFinder::new().unwrap();
-                if let Ok(player) = finder.find_by_name(&current_player) {
-                    player.play_pause().unwrap();
-                } else if let Ok(player) = finder.find_active() {
-                    player.play_pause().unwrap();
+            self.button.connect_clicked(clone!(
+                #[strong(rename_to=this)]
+                self.obj(),
+                move |_| {
+                    let current_player = this.imp().current_player.read().unwrap().clone();
+                    let finder = PlayerFinder::new().unwrap();
+                    if let Ok(player) = finder.find_by_name(&current_player) {
+                        player.play_pause().unwrap();
+                    } else if let Ok(player) = finder.find_active() {
+                        player.play_pause().unwrap();
+                    }
                 }
-            });
-            // TODO maybe make a popover on right click?
-            //setup_popover!(self);
+            ));
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {

@@ -9,6 +9,15 @@
     }
 }
 
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 /* Make the panel black, with a bold font */
 .panel {
     background: black;
@@ -170,6 +179,10 @@ button.mpris {
     border: 1px solid var(--accent-bg-color);
 }
 
+button.mpris.playing image.mpris-cover {
+    animation: spin 4s linear infinite;
+}
+
 button.mpris:not(:hover) {
     background: darker(var(--accent-bg-color));
 }
@@ -190,7 +203,7 @@ button.mpris.paused:hover {
     background: var(--dialog-bg-color);
 }
 
-image.mpris_cover {
+image.mpris-cover {
     border-radius: 100%;
     box-shadow: 0 -1px RGB(0 0 6 / 5%),
       1px 0 RGB(0 0 6 / 10%),
