@@ -12,9 +12,11 @@ mod imp {
         atomic::{AtomicBool, Ordering},
     };
 
-    use gtk::glib::clone;
+    use gtk::{gdk_pixbuf, glib::clone};
     use mpris::{Event, Metadata, PlaybackStatus, Player, PlayerFinder};
     use tokio::runtime::Runtime;
+
+    use crate::{system, widgets::runtime};
 
     use super::*;
 
@@ -46,9 +48,40 @@ mod imp {
                 .replace("{title}", metadata.title().unwrap_or_default())
                 .replace("{artist}", &metadata.artists().unwrap_or_default().join(""));
             self.song_title.set_label(&format);
-            if let Some(url) = metadata.art_url() {
-                self.cover.set_visible(true);
-                self.cover.set_from_file(Some(url.replace("file://", "")));
+            // URI might be a file or external uri. Use reqwest to pull it
+            // TODO this must be async
+            if let Some(uri) = metadata.art_url() {
+                let uri = uri.to_string();
+                let (tx, rx) = async_channel::bounded(1);
+                runtime().spawn(async move {
+                    if let Ok(rq) = reqwest::get(uri).await
+                        && let Ok(image_bytes) = rq.bytes().await
+                    {
+                        tx.send(Some(image_bytes)).await.unwrap();
+                    } else {
+                        tx.send(None).await.unwrap();
+                    }
+                });
+                glib::spawn_future_local(clone!(
+                    #[strong(rename_to=cover)]
+                    self.cover,
+                    async move {
+                        if let Ok(Some(image_bytes)) = rx.recv().await {
+                            let image_stream = gio::MemoryInputStream::from_bytes(
+                                &glib::Bytes::from(&image_bytes),
+                            );
+                            let image_pixbuf = gdk_pixbuf::Pixbuf::from_stream(
+                                &image_stream,
+                                Some(&gio::Cancellable::new()),
+                            )
+                            .unwrap();
+                            cover.set_visible(true);
+                            cover.set_from_pixbuf(Some(&image_pixbuf));
+                        } else {
+                            cover.set_visible(false);
+                        }
+                    }
+                ));
             } else {
                 self.cover.set_visible(false);
             }
