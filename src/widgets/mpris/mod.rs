@@ -97,8 +97,8 @@ mod imp {
             });
         }
 
-        fn init_listener(&self) {
-            let listen_rx = backend::run();
+        fn init_backend(&self) {
+            let (listen_rx, action_tx) = backend::run();
             // Updates the widget
             glib::spawn_future_local(clone!(
                 #[strong(rename_to=this)]
@@ -128,6 +128,10 @@ mod imp {
                     }
                 }
             ));
+            // Connect button
+            self.button.connect_clicked(move |_| {
+                action_tx.send_blocking(backend::Action::PlayPause).unwrap();
+            });
         }
     }
 
@@ -149,20 +153,7 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for MprisWidget {
         fn constructed(&self) {
-            self.init_listener();
-            self.button.connect_clicked(clone!(
-                #[strong(rename_to=this)]
-                self.obj(),
-                move |_| {
-                    let current_player = this.imp().current_player.read().unwrap().clone();
-                    let finder = PlayerFinder::new().unwrap();
-                    if let Ok(player) = finder.find_by_name(&current_player) {
-                        player.play_pause().unwrap();
-                    } else if let Ok(player) = finder.find_active() {
-                        player.play_pause().unwrap();
-                    }
-                }
-            ));
+            self.init_backend();
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
