@@ -167,7 +167,7 @@ calendar label.today:not(:focus) {
 
 /* Make dialog containers have a slight transparency */
 window.dialog-container {
-    background: rgba(0, 0, 0, 0.7)
+    background: rgba(0, 0, 0, 0.7);
 }
 
 /* MPRIS widget theming */
@@ -204,6 +204,7 @@ button.mpris.paused:hover {
 }
 
 image.mpris-cover {
+    background: var(--warning-bg-color);
     border-radius: 100%;
     box-shadow: 0 -1px RGB(0 0 6 / 5%),
       1px 0 RGB(0 0 6 / 10%),

@@ -4,6 +4,7 @@ use glib::Properties;
 use gtk::glib;
 use gtk::{CompositeTemplate, gio};
 use std::cell::RefCell;
+pub mod backend;
 
 mod imp {
     use std::sync::{
@@ -62,24 +63,18 @@ mod imp {
                     #[strong(rename_to=cover)]
                     self.cover,
                     async move {
-                        if let Ok(Some(image_bytes)) = rx.recv().await {
-                            let image_stream = gio::MemoryInputStream::from_bytes(
-                                &glib::Bytes::from(&image_bytes),
-                            );
-                            let image_pixbuf = gdk_pixbuf::Pixbuf::from_stream(
-                                &image_stream,
-                                Some(&gio::Cancellable::new()),
-                            )
-                            .unwrap();
-                            cover.set_visible(true);
-                            cover.set_from_pixbuf(Some(&image_pixbuf));
+                        if let Ok(Some(image_bytes)) = rx.recv().await
+                            && let Ok(texture) =
+                                gtk::gdk::Texture::from_bytes(&glib::Bytes::from(&image_bytes))
+                        {
+                            cover.set_paintable(Some(&texture));
                         } else {
-                            cover.set_visible(false);
+                            cover.set_icon_name(Some("audio-x-generic-symbolic"));
                         }
                     }
                 ));
             } else {
-                self.cover.set_visible(false);
+                self.cover.set_icon_name(Some("audio-x-generic-symbolic"));
             }
         }
 
@@ -102,93 +97,37 @@ mod imp {
             });
         }
 
-        fn update_init(&self) {
-            if let Ok(player) = PlayerFinder::new()
-                .expect("Could not connect to D-Bus")
-                .find_active()
-            {
-                self.obj().set_visible(true);
-                self.update_metadata(&player.get_metadata().unwrap());
-                self.update_status(player.get_playback_status().unwrap());
-            } else {
-                self.obj().set_visible(false);
-            }
-        }
-
         fn init_listener(&self) {
-            let this = self.downgrade();
-            let (tx, rx) = async_channel::bounded(4);
-            let (tx_player, rx_player) = async_channel::bounded(4);
-            // Listener for MPRIS events
-            std::thread::spawn(move || {
-                loop {
-                    let finder =
-                        PlayerFinder::new().expect("MprisWidget: Could not connect to D-Bus");
-                    if let Ok(player) = finder.find_active() {
-                        // FIXME if find_active isn't blocking this loop sure is heavy on performance
-                        // Initial update
-                        if let Ok(metadata) = player.get_metadata()
-                            && player.get_playback_status().unwrap() != PlaybackStatus::Stopped
-                        {
-                            tx.send_blocking(Some(Event::TrackChanged(metadata)))
-                                .unwrap();
-                            tx.send_blocking(Some(Event::Playing)).unwrap();
-                        }
-                        tx_player
-                            .send_blocking(player.identity().to_string())
-                            .unwrap();
-                        // Listen for events
-                        let running = Arc::new(AtomicBool::new(true));
-                        let listen_thread = std::thread::spawn(clone!(
-                            #[strong]
-                            tx,
-                            #[strong]
-                            running,
-                            move || {
-                                let player = PlayerFinder::new().unwrap().find_active().unwrap();
-                                let mut events = player.events().unwrap();
-                                while let Some(Ok(event)) = events.next()
-                                    && running.load(Ordering::Relaxed)
-                                {
-                                    tx.send_blocking(Some(event)).unwrap();
-                                }
-                                tx.send_blocking(None).unwrap();
-                            }
-                        ));
-                        while let Ok(active) = finder.find_active()
-                            && (active.bus_name() == player.bus_name()
-                                || active.get_playback_status().unwrap() != PlaybackStatus::Playing)
-                            && !listen_thread.is_finished()
-                        {}
-                        running.store(false, Ordering::Relaxed); // Kill thread
-                    }
-                }
-            });
+            let listen_rx = backend::run();
             // Updates the widget
-            glib::spawn_future_local(async move {
-                while let Ok(event) = rx.recv().await {
-                    if let Some(this) = this.upgrade() {
-                        this.obj().set_visible(event.is_some());
+            glib::spawn_future_local(clone!(
+                #[strong(rename_to=this)]
+                self.obj(),
+                async move {
+                    while let Ok(event) = listen_rx.recv().await {
                         match event {
-                            Some(Event::TrackChanged(metadata)) => this.update_metadata(&metadata),
-                            Some(Event::Paused) => this.update_status(PlaybackStatus::Paused),
-                            Some(Event::Playing) => this.update_status(PlaybackStatus::Playing),
-                            Some(Event::Stopped) => this.obj().set_visible(false),
-                            Some(Event::PlayerShutDown) => this.obj().set_visible(false),
-                            _ => (),
+                            backend::Event::Destroyed => this.set_visible(false),
+                            backend::Event::Created(status, metadata) => {
+                                this.set_visible(true);
+                                this.imp().update_status(status);
+                                if let Some(metadata) = metadata {
+                                    this.imp().update_metadata(&metadata);
+                                }
+                            }
+                            backend::Event::MprisEvent(event) => match event {
+                                Event::TrackChanged(metadata) => {
+                                    this.imp().update_metadata(&metadata)
+                                }
+                                Event::Paused => this.imp().update_status(PlaybackStatus::Paused),
+                                Event::Playing => this.imp().update_status(PlaybackStatus::Playing),
+                                Event::Stopped => this.set_visible(false),
+                                Event::PlayerShutDown => this.set_visible(false),
+                                _ => (),
+                            },
                         }
                     }
                 }
-            });
-            // Updates the current player
-            let this = self.downgrade();
-            glib::spawn_future_local(async move {
-                while let Ok(event) = rx_player.recv().await {
-                    if let Some(this) = this.upgrade() {
-                        *this.current_player.write().unwrap() = event;
-                    }
-                }
-            });
+            ));
         }
     }
 
@@ -229,7 +168,7 @@ mod imp {
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
             for s in p {
                 if s.name() == "format" {
-                    self.update_init();
+                    //self.update_init();
                 }
             }
         }
