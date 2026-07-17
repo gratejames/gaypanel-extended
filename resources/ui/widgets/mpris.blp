@@ -1,0 +1,41 @@
+using Gtk 4.0;
+
+template $MprisWidget: Box {
+    format: "{title} - {artist}";
+
+    Button button {
+        styles["widget", "mpris"]
+        accessibility {
+            label: _("MPRIS widget; player toggle");
+        }
+
+        Box {
+            spacing: 12;
+
+            Image cover {
+                styles[
+                    "mpris-cover",
+                    "lowres-icon",
+                ]
+                accessibility {
+                  label: _("MPRIS Album cover");
+                }
+                valign: center;
+                overflow: hidden;
+                pixel-size: 18;
+            }
+
+            Label song_title {
+                max-width-chars: 25;
+                ellipsize: end;
+            }
+
+            Image status {
+                accessibility {
+                  label: _("MPRIS Player status");
+                }
+                icon-name: "media-playback-start-symbolic";
+            }
+        }
+    }
+}

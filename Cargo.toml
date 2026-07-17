@@ -20,9 +20,11 @@ chrono = "0.4.44"
 futures = "0.3.32"
 gtk = { version = "^0.11", package = "gtk4", features = ["v4_18", "blueprint"] }
 gtk4-layer-shell = "^0.8"
+mpris = "2.1.0" # TODO put in feature
 inotify = "0.11.1"
 nmrs = "3.3.0"
 ppd = "0.1.7"
 regex = "1.12.3"
 tokio = { version = "1.50.0", features = ["rt-multi-thread"] }
 zbus = "5.14.0"
+reqwest = "0.13.4"

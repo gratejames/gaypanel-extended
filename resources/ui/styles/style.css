@@ -9,6 +9,15 @@
     }
 }
 
+@keyframes spin {
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
+}
+
 /* Make the panel black, with a bold font */
 .panel {
     background: black;
@@ -158,5 +167,47 @@ calendar label.today:not(:focus) {
 
 /* Make dialog containers have a slight transparency */
 window.dialog-container {
-    background: rgba(0, 0, 0, 0.7)
+    background: rgba(0, 0, 0, 0.7);
+}
+
+/* MPRIS widget theming */
+button.mpris {
+    padding-top: 1px;
+    padding-bottom: 1px;
+    padding-left: 4px;
+    font-size: 9pt;
+    border: 1px solid var(--accent-bg-color);
+}
+
+button.mpris.playing image.mpris-cover {
+    animation: spin 4s linear infinite;
+}
+
+button.mpris:not(:hover) {
+    background: darker(var(--accent-bg-color));
+}
+
+button.mpris:hover {
+    background: var(--accent-bg-color);
+}
+
+button.mpris.paused {
+    border: 1px solid var(--dialog-bg-color);
+}
+
+button.mpris.paused:not(:hover) {
+    background: darker(var(--dialog-bg-color));
+}
+
+button.mpris.paused:hover {
+    background: var(--dialog-bg-color);
+}
+
+image.mpris-cover {
+    background: var(--warning-bg-color);
+    border-radius: 100%;
+    box-shadow: 0 -1px RGB(0 0 6 / 5%),
+      1px 0 RGB(0 0 6 / 10%),
+      0 1px RGB(0 0 6 / 30%),
+      -1px 0 RGB(0 0 6 / 10%);
 }
