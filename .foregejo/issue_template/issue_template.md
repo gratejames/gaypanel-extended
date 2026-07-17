@@ -1,3 +1,8 @@
+---
+name: 'Issue Template'
+ref: 'main'
+---
+
 - [ ] I have read the README and Wiki.
 - [ ] I am super duper 100% sure I actually read the README and Wiki.
 
