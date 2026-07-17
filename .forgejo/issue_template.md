@@ -1,6 +1,7 @@
 ---
 name: 'Issue Template'
 ref: 'main'
+about: 'This template is for creating new issues; for bug reports or feature requests.'
 ---
 
 - [ ] I have read the README and Wiki.
