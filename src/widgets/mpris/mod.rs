@@ -79,9 +79,6 @@ mod imp {
         }
 
         fn update_status(&self, status: PlaybackStatus) {
-            if status == PlaybackStatus::Stopped {
-                self.obj().set_visible(false);
-            }
             self.status.set_icon_name(Some(match status {
                 PlaybackStatus::Paused => "media-playback-pause-symbolic",
                 PlaybackStatus::Playing => "media-playback-start-symbolic",
@@ -153,6 +150,7 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for MprisWidget {
         fn constructed(&self) {
+            self.obj().set_visible(false);
             self.init_backend();
         }
 
