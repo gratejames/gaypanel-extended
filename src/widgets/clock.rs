@@ -12,7 +12,7 @@ mod imp {
 
     use gtk::glib::clone;
 
-    use crate::setup_popover;
+    use crate::{setup_css, setup_popover};
 
     use super::*;
 
@@ -73,6 +73,9 @@ mod imp {
                         "{}",
                         Local::now().format(&self.obj().property::<String>("format"))
                     ));
+                }
+                if s.name() == "css-classes" {
+                    setup_css!(self);
                 }
             }
         }

@@ -15,7 +15,7 @@ mod imp {
     use gtk::{gdk_pixbuf, glib::clone};
     use mpris::{Event, Metadata, PlaybackStatus, Player, PlayerFinder};
 
-    use crate::{system, widgets::runtime};
+    use crate::{setup_css, system, widgets::runtime};
 
     use super::*;
 
@@ -158,6 +158,9 @@ mod imp {
             for s in p {
                 if s.name() == "format" {
                     //self.update_init();
+                }
+                if s.name() == "css-classes" {
+                    setup_css!(self);
                 }
             }
         }

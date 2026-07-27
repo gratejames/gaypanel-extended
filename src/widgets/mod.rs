@@ -54,6 +54,17 @@ macro_rules! setup_popover {
 }
 
 #[macro_export]
+macro_rules! setup_css {
+    ($self: expr) => {
+        if $self.obj().has_css_class("pill") {
+            $self.button.add_css_class("pill");
+        } else {
+            $self.button.remove_css_class("pill");
+        }
+    };
+}
+
+#[macro_export]
 macro_rules! f_child {
     ($object: expr, $child_type: ty) => {
         $object

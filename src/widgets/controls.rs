@@ -19,6 +19,7 @@ const VOLUME_SCROLL_STEP: f64 = 0.05;
 
 mod imp {
     use crate::{
+        setup_css,
         system::{SystemModule, sound::VolumeStats},
         widgets::command_button::CommandButton,
     };
@@ -557,6 +558,9 @@ mod imp {
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
             for s in p {
+                if s.name() == "css-classes" {
+                    setup_css!(self);
+                }
                 if s.name() == "show-battery-percentage" {
                     l_child!(self.indicator_bat, gtk::Label)
                         .set_visible(*self.show_battery_percentage.borrow());
