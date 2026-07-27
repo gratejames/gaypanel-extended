@@ -30,10 +30,6 @@ button.widget {
     padding: 2px 12px;
 }
 
-button.widget:not(:hover) {
-    background: transparent;
-}
-
 button.round {
     border-radius: 24px;
 }
@@ -209,4 +205,18 @@ image.mpris-cover {
       1px 0 RGB(0 0 6 / 10%),
       0 1px RGB(0 0 6 / 30%),
       -1px 0 RGB(0 0 6 / 10%);
+}
+
+/* Linked styles ported to widgets */
+.linked:not(.vertical) > box:dir(ltr):not(:first-child) button,
+.linked:not(.vertical) > box:dir(rtl):not(:last-child) button {
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    margin-left: -1px;
+}
+
+.linked:not(.vertical) > box:dir(ltr):not(:last-child) button,
+.linked:not(.vertical) > box:dir(rtl):not(:first-child) button {
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
 }
