@@ -26,7 +26,7 @@ template $SystemControlsWidget: Box {
                 [start]
                 Button {
                     styles[
-                        "round",
+                        "circular",
                     ]
 
                     Box popover_battery {
@@ -45,7 +45,7 @@ template $SystemControlsWidget: Box {
                 [end]
                 ToggleButton popover_power {
                     styles[
-                        "round",
+                        "circular",
                     ]
 
                     icon-name: "system-shutdown-symbolic";
@@ -145,6 +145,10 @@ template $SystemControlsWidget: Box {
                 // TODO mayyybe make this a template lol there's a few things i have to copy over for the rest of the buttons
                 FlowBoxChild {
                     ToggleButton popover_networks {
+                        styles[
+                            "pill"
+                        ]
+
                         Box {
                             spacing: 12;
 
@@ -176,6 +180,10 @@ template $SystemControlsWidget: Box {
 
                 FlowBoxChild {
                     ToggleButton popover_bluetooth {
+                        styles[
+                            "pill"
+                        ]
+
                         Box {
                             spacing: 12;
 
@@ -207,6 +215,10 @@ template $SystemControlsWidget: Box {
 
                 FlowBoxChild {
                     Button popover_ppd {
+                        styles[
+                            "pill"
+                        ]
+
                         Box {
                             spacing: 12;
 

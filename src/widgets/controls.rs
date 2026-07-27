@@ -592,6 +592,7 @@ mod imp {
                             }
                             // Create a CommandButton
                             let button = CommandButton::new();
+                            button.add_css_class("flat");
                             button.set_confirm(true);
                             button.set_child(Some(
                                 &Label::builder()

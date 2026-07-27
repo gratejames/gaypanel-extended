@@ -19,8 +19,11 @@
 }
 
 /* Make the panel black, with a bold font */
+:root {
+    --window-bg-color: black;
+}
+
 .panel {
-    background: black;
     font-weight: bold;
     font-size: 14px;
 }
@@ -30,14 +33,9 @@ button.widget {
     padding: 2px 12px;
 }
 
-button.round {
-    border-radius: 24px;
-}
-
-/* Quick settings*/
+/* Quick settings */
 
 .quick-settings button {
-    border-radius: 32px;
     font-size: 14px;
     min-height: 42px;
     padding: 2px 16px;
