@@ -73,9 +73,12 @@ fn active_player(finder: &PlayerFinder) -> Result<Player, DBusError> {
         Err(mpris::FindingError::DBusError(err @ DBusError::TypeMismatchError(_))) => Err(err),
         Err(mpris::FindingError::DBusError(err @ DBusError::Miscellaneous(_))) => Err(err),
         Err(_) => loop {
-            if let Ok(player) = finder.iter_players().unwrap().next().unwrap() {
-                return Ok(player);
-            }
+            match finder.iter_players().unwrap().next() {
+                None => continue,
+                Some(res) => if let Ok(player) = res {
+                    return Ok(player);
+                },
+            };
         },
         Ok(player) => Ok(player),
     }
