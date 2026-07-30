@@ -212,15 +212,15 @@ image.mpris-cover {
 }
 
 /* Linked styles ported to widgets */
-.linked:not(.vertical) > box:dir(ltr):not(:first-child) button,
-.linked:not(.vertical) > box:dir(rtl):not(:last-child) button {
+.linked:not(.vertical) > box:dir(ltr):not(:first-child) > button,
+.linked:not(.vertical) > box:dir(rtl):not(:last-child) > button {
     border-top-left-radius: 0;
     border-bottom-left-radius: 0;
     margin-left: -1px;
 }
 
-.linked:not(.vertical) > box:dir(ltr):not(:last-child) button,
-.linked:not(.vertical) > box:dir(rtl):not(:first-child) button {
+.linked:not(.vertical) > box:dir(ltr):not(:last-child) > button,
+.linked:not(.vertical) > box:dir(rtl):not(:first-child) > button {
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
 }
