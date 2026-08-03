@@ -1,22 +1,13 @@
 {
   rustPlatform,
-  pkg-config,
-  dbus,
-  fetchgit,
   lib,
-  gobject-introspection,
-  gdk-pixbuf,
-  pango,
-  gtk4,
-  gtk4-layer-shell,
-  libadwaita,
-  alsa-lib,
-  blueprint-compiler,
+  pkgs,
+  revision,
   ...
 }:
 rustPlatform.buildRustPackage {
   pname = "gaypanel";
-  version = "0.1.0";
+  version = revision;
 
   src = lib.cleanSource ../.;
   cargoLock = {
@@ -26,15 +17,15 @@ rustPlatform.buildRustPackage {
 
   postPatch = ''
          substituteInPlace src/widgets/window.rs \
-    --replace-fail 'Command::new("blueprint-compiler")' 'Command::new("${blueprint-compiler}/bin/blueprint-compiler")'
+    --replace-fail 'Command::new("blueprint-compiler")' 'Command::new("${lib.getExe pkgs.blueprint-compiler}")'
   '';
 
-  nativeBuildInputs = [
+  nativeBuildInputs = with pkgs; [
     pkg-config
     blueprint-compiler
   ];
 
-  buildInputs = [
+  buildInputs = with pkgs; [
     dbus
     gobject-introspection
     gdk-pixbuf
@@ -43,6 +34,7 @@ rustPlatform.buildRustPackage {
     gtk4-layer-shell
     libadwaita
     alsa-lib
+    libxkbcommon
   ];
 
   meta = {

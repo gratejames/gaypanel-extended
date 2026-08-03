@@ -1,15 +1,15 @@
-# Flake implementation based on: https://github.com/noctalia-dev/noctalia-shell/blob/v5/flake.nix
-# MIT License: https://github.com/noctalia-dev/noctalia-shell/blob/v5/LICENSE
+# Flake implementation based on: https://github.com/noctalia-dev/noctalia-shell/blob/main/flake.nix
+# MIT License: https://github.com/noctalia-dev/noctalia-shell/blob/main/LICENSE
 {
-  description = "Nix flake for Gaypanel";
-  inputs = {
-    nixpkgs.url = "https://channels.nixos.org/nixos-unstable/nixexprs.tar.xz";
-  };
+  description = "An opinionated panel for Wayland compositors";
+  inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
+
   outputs = {
     self,
     nixpkgs,
   }: let
     inherit (nixpkgs) lib;
+    revision = self.shortRev or self.dirtyShortRev or "unknown";
     systems = [
       "x86_64-linux"
       "aarch64-linux"
@@ -24,25 +24,16 @@
       );
   in {
     overlays.default = final: prev: {
-      gaypanel = final.callPackage ./nix/package.nix {inherit lib;};
+      gaypanel = final.callPackage ./nix/package.nix {inherit lib revision;};
     };
-
     packages = forEachSystem (
       {pkgs, ...}: {
-        default = pkgs.callPackage ./nix/package.nix {inherit lib;};
+        default = pkgs.callPackage ./nix/package.nix {inherit lib revision;};
       }
     );
     devShells = forEachSystem (
       {pkgs, ...}: {
         default = pkgs.callPackage ./nix/shell.nix {inherit lib;};
-      }
-    );
-    apps = forEachSystem (
-      {system, ...}: {
-        default = {
-          type = "app";
-          program = lib.getExe self.packages.${system}.default;
-        };
       }
     );
   };
