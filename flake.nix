@@ -24,16 +24,18 @@
       );
   in {
     overlays.default = final: prev: {
-      gaypanel = final.callPackage ./nix/package.nix {inherit lib revision;};
+      gaypanel = final.callPackage ./gaypanel.nix {inherit revision;};
     };
     packages = forEachSystem (
       {pkgs, ...}: {
-        default = pkgs.callPackage ./nix/package.nix {inherit lib revision;};
+        default = pkgs.callPackage ./gaypanel.nix {inherit revision;};
       }
     );
     devShells = forEachSystem (
-      {pkgs, ...}: {
-        default = pkgs.callPackage ./nix/shell.nix {inherit lib;};
+      {pkgs, system, ...}: {
+        default = pkgs.mkShell {
+          inputsFrom = [ self.packages.${system}.default ];
+        };
       }
     );
   };

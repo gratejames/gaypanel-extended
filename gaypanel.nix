@@ -1,31 +1,37 @@
 {
+  revision,
   rustPlatform,
   lib,
-  pkgs,
-  revision,
-  ...
+  pkg-config,
+  blueprint-compiler,
+  makeWrapper,
+  dbus,
+  gobject-introspection,
+  gdk-pixbuf,
+  pango,
+  gtk4,
+  gtk4-layer-shell,
+  libadwaita,
+  alsa-lib,
+  libxkbcommon
 }:
 rustPlatform.buildRustPackage {
   pname = "gaypanel";
   version = revision;
 
-  src = lib.cleanSource ../.;
+  src = lib.cleanSource ./.;
   cargoLock = {
-    lockFile = ../Cargo.lock;
+    lockFile = ./Cargo.lock;
     allowBuiltinFetchGit = true;
   };
 
-  postPatch = ''
-         substituteInPlace src/widgets/window.rs \
-    --replace-fail 'Command::new("blueprint-compiler")' 'Command::new("${lib.getExe pkgs.blueprint-compiler}")'
-  '';
-
-  nativeBuildInputs = with pkgs; [
+  nativeBuildInputs = [
     pkg-config
     blueprint-compiler
+    makeWrapper
   ];
 
-  buildInputs = with pkgs; [
+  buildInputs = [
     dbus
     gobject-introspection
     gdk-pixbuf
@@ -36,6 +42,10 @@ rustPlatform.buildRustPackage {
     alsa-lib
     libxkbcommon
   ];
+
+  postInstall = ''
+    wrapProgram $out/bin/gaypanel --prefix PATH : ${lib.makeBinPath [ blueprint-compiler ]}
+  '';
 
   meta = {
     description = "An opinionated panel for Wayland compositors";
