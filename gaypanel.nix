@@ -50,7 +50,7 @@ rustPlatform.buildRustPackage {
   meta = {
     description = "An opinionated panel for Wayland compositors";
     homepage = "https://codeberg.org/pastthepixels/gaypanel/src/branch/main";
-    license = lib.licenses.gpl3;
+    license = lib.licenses.gpl3Only;
     mainProgram = "gaypanel";
   };
 }

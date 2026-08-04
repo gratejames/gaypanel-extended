@@ -1,5 +1,3 @@
-# Flake implementation based on: https://github.com/noctalia-dev/noctalia-shell/blob/main/flake.nix
-# MIT License: https://github.com/noctalia-dev/noctalia-shell/blob/main/LICENSE
 {
   description = "An opinionated panel for Wayland compositors";
   inputs.nixpkgs.url = "github:NixOS/nixpkgs/nixpkgs-unstable";
