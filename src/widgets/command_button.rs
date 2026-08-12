@@ -50,19 +50,23 @@ mod imp {
                     let window = adw::Window::new();
                     let dialog = adw::AlertDialog::new(
                         Some("Run command..."),
-                        Some(&format!("Really run the command <tt>{command}</tt>?")),
+                        Some(&format!("Really run the following shell command?")),
                     );
+                    let child = gtk::Label::new(Some(&format!("<tt>{command}</tt>")));
                     // Close parent popover if it exists
                     match this.activate_action("popover.close", None) {
                         Ok(_) => (),
                         Err(_) => (),
                     }
                     // init dialog
+                    child.add_css_class("card");
+                    child.set_use_markup(true);
                     dialog.add_responses(&[("cancel", "_Cancel"), ("run", "_Run")]);
                     dialog.set_default_response(Some("cancel"));
                     dialog.set_response_appearance("run", adw::ResponseAppearance::Destructive);
                     dialog.set_body_use_markup(true);
                     dialog.set_close_response("cancel");
+                    dialog.set_extra_child(Some(&child));
                     dialog.connect_response(
                         Some("cancel"),
                         clone!(
@@ -84,10 +88,12 @@ mod imp {
                             }
                         ),
                     );
-                    // init ocntainer window
+                    // init container window
                     window.add_css_class("dialog-container");
                     window.init_layer_shell();
                     window.set_layer(Layer::Overlay);
+                    window.set_keyboard_mode(gtk4_layer_shell::KeyboardMode::Exclusive);
+                    window.set_exclusive_zone(-10);
                     for edge in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
                         window.set_anchor(edge, true);
                     }
