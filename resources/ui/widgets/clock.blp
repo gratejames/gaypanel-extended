@@ -4,9 +4,9 @@ template $ClockWidget: Box {
     format: "%b %d %H:%M";
     width-request: 100;
 
-    css-classes: [
+    styles [
         "clock-widget",
-    ];
+    ]
 
     popover: Popover {
         has-arrow: false;
@@ -17,10 +17,10 @@ template $ClockWidget: Box {
     };
 
     Button button {
-        css-classes: [
+        styles [
             "clock-button",
             "widget",
-        ];
+        ]
 
         halign: center;
     }

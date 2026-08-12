@@ -115,10 +115,28 @@ popover {
 
 /* Calendar styling */
 calendar label {
-    padding: 10px 10px;
-    margin: 4px;
-    border-radius: 24px;
+    overflow: hidden;
     font-weight: bold;
+    font-size: 11pt;
+    font-variant-numeric: Normal;
+    padding: 0;
+    margin: 2pt;
+    min-width: 24pt;
+    min-height: 24pt;
+    transition: background 0.2s ease;
+}
+
+calendar label.day-number {
+    border-radius: 100%;
+}
+
+calendar label:focus {
+    border: unset;
+    outline: unset;
+}
+
+calendar label:hover {
+    background: alpha(currentColor, 0.1);
 }
 
 calendar .horizontal {
@@ -128,13 +146,11 @@ calendar .horizontal {
 calendar label.day-name {
     color: #929293;
     margin: 0;
-    padding: 0 4px;
 }
 
 calendar label.week-number {
-    background: #4a4a4d;
-    border-radius: 8px;
-    color: #929293;
+    color: alpha(var(--view-fg-color), 0.6);
+    border-radius: 100%;
 }
 
 calendar label.today:not(:focus) {
@@ -166,7 +182,11 @@ calendar label.today:not(:focus) {
 
 /* Make dialog containers have a slight transparency */
 window.dialog-container {
-    background: rgba(0, 0, 0, 0.7);
+    background: alpha(var(--window-bg-color), 0.6);
+}
+
+label.card {
+    padding: 8pt 12pt;
 }
 
 /* MPRIS widget theming */

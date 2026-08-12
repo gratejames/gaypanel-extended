@@ -64,6 +64,24 @@ mod imp {
             );
             // Set up popover
             setup_popover!(self);
+            // Tweak calendar widget
+            self.popover.borrow().connect_show(|popover| {
+                if let Some(calendar) = popover.child().and_downcast_ref::<gtk::Calendar>()
+                    && let Some(grid) = calendar.last_child().and_downcast_ref::<gtk::Grid>()
+                {
+                    // Iterate through children...
+                    let mut child_opt = grid.first_child();
+                    while let Some(child) = child_opt {
+                        child_opt = child.next_sibling();
+                        // Truncate day-name to 1 char
+                        if let Some(child) = child.downcast_ref::<gtk::Label>()
+                            && child.has_css_class("day-name")
+                        {
+                            child.set_label(&child.label()[..1])
+                        }
+                    }
+                }
+            });
         }
 
         fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
