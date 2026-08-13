@@ -27,6 +27,21 @@ This is a opinionated panel for Wayland compositors using layer-shell, made up o
 
 [![Packaging status](https://repology.org/badge/vertical-allrepos/gaypanel.svg)](https://repology.org/project/gaypanel/versions)
 
+### Nix
+There's a flake available in this repository! so you can either run it:
+```shell
+nix run git+https://codeberg.org/pastthepixels/gaypanel.git
+```
+Or add it to your flake:
+```nix
+gaypanel = {
+	url = "git+https://codeberg.org/pastthepixels/gaypanel.git";
+	inputs.nixpkgs.follows = "nixpkgs";
+};
+```
+
+You can then use the included overlay or directly install the package.
+
 > [!NOTE]
 > To have a complete shell, you'll need to install an application launcher like [fuzzel](https://codeberg.org/dnkl/fuzzel), screen locker like [gtklock](https://github.com/jovanlanik/gtklock) or [swaylock](https://github.com/swaywm/swaylock), and notification daemon, like [swaync](https://github.com/ErikReider/SwayNotificationCenter) or [mako](https://github.com/emersion/mako).
 
@@ -64,6 +79,8 @@ This is a opinionated panel for Wayland compositors using layer-shell, made up o
 
 ### Compiling
 With all of these installed and the repository cloned, you can run `cargo run --release` to run it or `cargo build --release` to build it.
+
+On Nix, you should be able to use `nix run` and `nix build`, or use the development shell and use the instructions listed above.
 
 ## How do I do $THING
 There's a wiki! Check it out documentation waow https://codeberg.org/pastthepixels/gaypanel/wiki 
