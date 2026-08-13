@@ -9,9 +9,15 @@ A panel for Wayland compositors.
 
 ![](resources/images/preview_3.png)
 
-![](resources/images/preview_2.png)
+<!-- ![](resources/images/preview_2.png) -->
 
-<small>*(Share your configs! I'd be happy to put up screenshots of them here.)*</small>
+<details>
+  <summary>Or some more previews, submitted from users...</summary>
+
+  ![](resources/images/preview_benjae.png)
+  
+  <small>*(Share your configs! I'd be happy to put up screenshots of them here.)*</small>
+</details>
 
 
 
