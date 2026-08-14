@@ -27,6 +27,9 @@ This is a opinionated panel for Wayland compositors using layer-shell, made up o
 
 [![Packaging status](https://repology.org/badge/vertical-allrepos/gaypanel.svg)](https://repology.org/project/gaypanel/versions)
 
+> [!NOTE]
+> To have a complete shell, you'll need to install an application launcher like [fuzzel](https://codeberg.org/dnkl/fuzzel), screen locker like [gtklock](https://github.com/jovanlanik/gtklock) or [swaylock](https://github.com/swaywm/swaylock), and notification daemon, like [swaync](https://github.com/ErikReider/SwayNotificationCenter) or [mako](https://github.com/emersion/mako).
+
 ### Nix
 There's a flake available in this repository! so you can either run it:
 ```shell
@@ -41,9 +44,6 @@ gaypanel = {
 ```
 
 You can then use the included overlay or directly install the package.
-
-> [!NOTE]
-> To have a complete shell, you'll need to install an application launcher like [fuzzel](https://codeberg.org/dnkl/fuzzel), screen locker like [gtklock](https://github.com/jovanlanik/gtklock) or [swaylock](https://github.com/swaywm/swaylock), and notification daemon, like [swaync](https://github.com/ErikReider/SwayNotificationCenter) or [mako](https://github.com/emersion/mako).
 
 ## Building
 
