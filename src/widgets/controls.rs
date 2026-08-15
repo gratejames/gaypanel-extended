@@ -73,6 +73,8 @@ mod imp {
         pub highlight_updates: RefCell<bool>,
         #[property(get, set)]
         pub power_menu: RefCell<Option<MenuModel>>,
+        #[property(get, set)]
+        pub indicator_spacing: RefCell<i32>,
 
         // Children
         #[template_child]
@@ -564,6 +566,13 @@ mod imp {
                 if s.name() == "show-battery-percentage" {
                     l_child!(self.indicator_bat, gtk::Label)
                         .set_visible(*self.show_battery_percentage.borrow());
+                }
+                if s.name() == "indicator-spacing" {
+                    if let Some(indicator_box) =
+                        self.button.first_child().and_downcast_ref::<gtk::Box>()
+                    {
+                        indicator_box.set_spacing(self.indicator_spacing.borrow().clone());
+                    }
                 }
                 if s.name() == "power-menu" {
                     // Remove children in power_menu_buttons
