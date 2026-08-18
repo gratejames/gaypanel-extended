@@ -80,7 +80,7 @@ You can then use the included overlay or directly install the package.
 ### Compiling
 With all of these installed and the repository cloned, you can run `cargo run --release` to run it or `cargo build --release` to build it.
 
-On Nix, you should be able to use `nix run` and `nix build`, or use the development shell and use the instructions listed above.
+On Nix, you should be able to use `nix run` and `nix build`, or use the development shell (`nix develop`) and use the instructions mentioned above.
 
 ## How do I do $THING
 There's a wiki! Check it out documentation waow https://codeberg.org/pastthepixels/gaypanel/wiki 
