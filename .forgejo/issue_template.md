@@ -22,6 +22,8 @@ about: 'This template is for creating new issues; for bug reports or feature req
 
 ---
 
-If you've reached this point, feel free to delete this and start describing your bug/feature request :3  
+If you've reached this point, feel free to delete this whole thing and start describing your bug/feature request :3  
 Thank you for taking the time to read this!
 
+P.S. Apparently you can't set tags? I've been meaning to look into it but for the time being just put like a little note and I'll add tags.
+     Thank you for following these guidelines! I get overwhelmed by issues really easily. I might not implement your feature request because I'm burned out and doing a lot, so keep in mind that PR's are always appreciated!!
