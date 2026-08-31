@@ -51,10 +51,16 @@ mod imp {
                 let uri = uri.to_string();
                 let (tx, rx) = async_channel::bounded(1);
                 runtime().spawn(async move {
-                    if let Ok(rq) = reqwest::get(uri).await
+                    if uri.starts_with("file://") {
+                        // Load files with tokio::fs
+                        if let Ok(image_bytes) = tokio::fs::read(uri.replace("file://", "")).await {
+                            tx.send(Some(image_bytes)).await.unwrap();
+                        }
+                    } else if let Ok(rq) = reqwest::get(uri).await
                         && let Ok(image_bytes) = rq.bytes().await
                     {
-                        tx.send(Some(image_bytes)).await.unwrap();
+                        // Load URLs with reqwest
+                        tx.send(Some(image_bytes.to_vec())).await.unwrap();
                     } else {
                         tx.send(None).await.unwrap();
                     }
