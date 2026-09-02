@@ -54,6 +54,7 @@ button.widget {
 
 .quick-settings button:checked {
     background: var(--accent-bg-color);
+    color: var(--accent-fg-color);
 }
 
 button.system-controls > box > .important {
