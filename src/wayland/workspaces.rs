@@ -70,6 +70,16 @@ pub fn is_active(info: &WorkspaceInfo) -> bool {
     }
 }
 
+pub fn is_urgent(info: &WorkspaceInfo) -> bool {
+    if let Some(wayland_client::WEnum::Value(state)) = info.state
+        && state.bits() & 0b010 != 0
+    {
+        true
+    } else {
+        false
+    }
+}
+
 pub fn is_hidden(info: &WorkspaceInfo) -> bool {
     if let Some(wayland_client::WEnum::Value(state)) = info.state
         && state.bits() & 0b100 != 0

@@ -86,6 +86,11 @@ mod imp {
             } else {
                 label.remove_css_class("selected");
             }
+            if wayland::workspaces::is_urgent(&info) {
+                label.add_css_class("urgent");
+            } else {
+                label.remove_css_class("urgent");
+            }
             // Set label
             if show_label {
                 label.set_label(&info.name);

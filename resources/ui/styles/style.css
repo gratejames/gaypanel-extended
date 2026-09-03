@@ -182,6 +182,12 @@ calendar label.today:not(:focus) {
     padding: 2px 20px;
 }
 
+
+.workspaces .urgent {
+    background: var(--warning-bg-color);
+    color: var(--warning-fg-color);
+}
+
 /* Make dialog containers have a slight transparency */
 window.dialog-container {
     background: alpha(var(--window-bg-color), 0.6);
