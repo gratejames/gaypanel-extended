@@ -80,7 +80,7 @@ impl PanelServer {
     }
 
     pub fn create_init(&self, application: &Application) {
-        PanelServer::init_wayland(self.state.clone());
+        PanelServer::init_wayland(&self.state);
         PanelServer::create_necessary(
             application,
             PanelServer::assemble_monitor_list(&self.monitors, &self.monitor_names),
@@ -89,15 +89,13 @@ impl PanelServer {
     }
 
     /// Initialise Wayland backend
-    fn init_wayland(state: RefCell<State>) {
-        if let Some(ref state) = state.borrow().wayland {
+    fn init_wayland(state: &RefCell<State>) {
+        if let Some(state) = state.borrow().wayland.clone() {
             state.store(false, std::sync::atomic::Ordering::Relaxed);
         }
         match crate::wayland::init() {
             Ok(state_wayland) => {
-                let mut state_mut = state.borrow().clone();
-                state_mut.wayland = Some(state_wayland);
-                state.replace(state_mut);
+                (*state.borrow_mut()).wayland = Some(state_wayland);
             }
             Err(err) => eprintln!(
                 "Wayland backend failed! Does your compositor support the right protocols? Error: {err}"
@@ -117,7 +115,7 @@ impl PanelServer {
             #[strong(rename_to=state)]
             self.state,
             move |mons, position, removed, added| {
-                PanelServer::init_wayland(state.clone());
+                PanelServer::init_wayland(&state);
                 if removed > 0 {
                     let _mon = monitor_names.write().unwrap().remove(position as usize);
                     PanelServer::destroy_all(&application);
