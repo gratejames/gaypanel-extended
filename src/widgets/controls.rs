@@ -23,10 +23,10 @@ mod imp {
         system::{SystemModule, sound::VolumeStats},
         widgets::command_button::CommandButton,
     };
-    use glib::{ControlFlow, SourceId, result_from_gboolean};
+    use glib::{ControlFlow, SourceId};
     use gtk::{
         Label,
-        gio::{ActionEntry, ActionGroup, MenuModel, SimpleActionGroup},
+        gio::MenuModel,
     };
 
     use super::*;
@@ -567,13 +567,12 @@ mod imp {
                     l_child!(self.indicator_bat, gtk::Label)
                         .set_visible(*self.show_battery_percentage.borrow());
                 }
-                if s.name() == "indicator-spacing" {
-                    if let Some(indicator_box) =
+                if s.name() == "indicator-spacing"
+                    && let Some(indicator_box) =
                         self.button.first_child().and_downcast_ref::<gtk::Box>()
                     {
-                        indicator_box.set_spacing(self.indicator_spacing.borrow().clone());
+                        indicator_box.set_spacing(*self.indicator_spacing.borrow());
                     }
-                }
                 if s.name() == "power-menu" {
                     // Remove children in power_menu_buttons
                     while let Some(child) = self.power_menu_buttons.last_child() {

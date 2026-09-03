@@ -81,12 +81,12 @@ mod imp {
             show_label: bool,
             obj: &super::WorkspacesWidget,
         ) {
-            if wayland::workspaces::is_active(&info) {
+            if wayland::workspaces::is_active(info) {
                 label.set_css_classes(&["selected"]);
             } else {
                 label.remove_css_class("selected");
             }
-            if wayland::workspaces::is_urgent(&info) {
+            if wayland::workspaces::is_urgent(info) {
                 label.add_css_class("urgent");
             } else {
                 label.remove_css_class("urgent");
@@ -98,7 +98,7 @@ mod imp {
                 label.set_label("");
             }
             // Set visible
-            label.set_visible(!wayland::workspaces::is_hidden(&info));
+            label.set_visible(!wayland::workspaces::is_hidden(info));
             // Get monitor with GTK.
             // Set visibility to false if the monitor names don't match.
             if let Some(workspace_monitor_name) = monitor_name.clone()

@@ -40,14 +40,14 @@ impl SystemModule for BluetoothModule {
                     while events.next().await.is_some() {
                         let stats = get_with_adapter(&adapter).await;
                         let senders = Self::senders().read().unwrap().clone();
-                        for ref tx in senders.iter() {
+                        for tx in senders.iter() {
                             tx.send(stats.clone()).await.unwrap();
                         }
                     }
                 }
                 // If there is none or it is destroyed, wait until there is an adapter
                 let senders = Self::senders().read().unwrap().clone();
-                for ref tx in senders.iter() {
+                for tx in senders.iter() {
                     tx.send(BluetoothStats {
                         on: false,
                         paired_with: vec![],
@@ -59,10 +59,7 @@ impl SystemModule for BluetoothModule {
                     let events = session.events().await.unwrap();
                     futures::pin_mut!(events);
                     while let Some(event) = events.next().await {
-                        match event {
-                            bluer::SessionEvent::AdapterAdded(_) => break,
-                            _ => (),
-                        }
+                        if let bluer::SessionEvent::AdapterAdded(_) = event { break }
                     }
                 }
             }

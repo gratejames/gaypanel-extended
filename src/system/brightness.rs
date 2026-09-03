@@ -3,7 +3,6 @@ use std::{fs, path::PathBuf};
 use futures::StreamExt;
 use inotify::{Inotify, WatchMask};
 
-use tokio::runtime::Runtime;
 use zbus::Connection;
 
 use crate::{senders, system::SystemModule};
@@ -105,7 +104,7 @@ impl SystemModule for BrightnessModule {
 /// ~~you can tell i don't know how to use Result lmaoo~~
 fn get_device() -> Option<PathBuf> {
     if let Ok(dir) = fs::read_dir("/sys/class/backlight") {
-        for entry in dir.flatten() {
+        if let Some(entry) = dir.flatten().next() {
             return Some(entry.path());
         }
     }

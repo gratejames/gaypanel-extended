@@ -1,5 +1,4 @@
 use futures::StreamExt;
-use gtk::glib;
 use nmrs::{ActiveConnection, ActiveConnectionState, NetworkManager, NetworkSnapshot};
 
 use crate::{senders, system::SystemModule};

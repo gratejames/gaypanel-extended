@@ -50,14 +50,11 @@ mod imp {
                     let window = adw::Window::new();
                     let dialog = adw::AlertDialog::new(
                         Some("Run command..."),
-                        Some(&format!("Really run the following shell command?")),
+                        Some(&"Really run the following shell command?".to_string()),
                     );
                     let child = gtk::Label::new(Some(&format!("<tt>{command}</tt>")));
                     // Close parent popover if it exists
-                    match this.activate_action("popover.close", None) {
-                        Ok(_) => (),
-                        Err(_) => (),
-                    }
+                    if let Ok(_) = this.activate_action("popover.close", None) { () }
                     // init dialog
                     child.add_css_class("card");
                     child.set_use_markup(true);

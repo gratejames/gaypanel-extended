@@ -95,7 +95,7 @@ impl PanelServer {
         }
         match crate::wayland::init() {
             Ok(state_wayland) => {
-                (*state.borrow_mut()).wayland = Some(state_wayland);
+                state.borrow_mut().wayland = Some(state_wayland);
             }
             Err(err) => eprintln!(
                 "Wayland backend failed! Does your compositor support the right protocols? Error: {err}"

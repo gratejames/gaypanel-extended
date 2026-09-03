@@ -38,10 +38,7 @@ struct State {
 
 pub fn init() -> Result<Arc<AtomicBool>, error::WaylandError> {
     let connection = Connection::connect_to_env()?;
-    let (globals, mut queue) = match registry_queue_init(&connection) {
-        Ok(r) => r,
-        Err(e) => return Err(e.into()),
-    };
+    let (globals, mut queue) = registry_queue_init(&connection)?;
     let qh = queue.handle();
 
     // Create state, initialise backends (e.g. workspaces)

@@ -1,6 +1,5 @@
 use futures::StreamExt;
 use ppd::{PpdProxy, PpdProxyBlocking};
-use tokio::runtime::Runtime;
 use zbus::Connection;
 
 use crate::{senders, system::SystemModule};

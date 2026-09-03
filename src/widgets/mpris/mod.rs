@@ -2,20 +2,17 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use glib::Properties;
 use gtk::glib;
-use gtk::{CompositeTemplate, gio};
+use gtk::CompositeTemplate;
 use std::cell::RefCell;
 pub mod backend;
 
 mod imp {
-    use std::sync::{
-        Arc, RwLock,
-        atomic::{AtomicBool, Ordering},
-    };
+    use std::sync::RwLock;
 
-    use gtk::{gdk_pixbuf, glib::clone};
-    use mpris::{Event, Metadata, PlaybackStatus, Player, PlayerFinder};
+    use gtk::glib::clone;
+    use mpris::{Event, Metadata, PlaybackStatus};
 
-    use crate::{setup_css, system, widgets::runtime};
+    use crate::{setup_css, widgets::runtime};
 
     use super::*;
 

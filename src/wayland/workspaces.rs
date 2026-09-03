@@ -28,10 +28,10 @@ fn infos(state: &super::State) -> Vec<(WorkspaceInfo, Option<String>)> {
             info.workspaces
                 .iter()
                 .flat_map(|w| {
-                    if let Some(w_info) = state.workspace_manager.info(&w) {
+                    if let Some(w_info) = state.workspace_manager.info(w) {
                         Some((
                             w_info,
-                            if info.outputs.len() > 0 {
+                            if !info.outputs.is_empty() {
                                 state.output_state.info(&info.outputs[0]).unwrap().name
                             } else {
                                 Some("wa".to_string())
@@ -47,8 +47,8 @@ fn infos(state: &super::State) -> Vec<(WorkspaceInfo, Option<String>)> {
     // TODO configure sort order e.g. https://github.com/Alexays/Waybar/wiki/Module:-Workspaces
     infos.sort_by(|a, b| {
         let mut idx = 0;
-        let ref a = a.0;
-        let ref b = b.0;
+        let a = &a.0;
+        let b = &b.0;
         while a.coordinates.len() > idx && b.coordinates.len() > idx {
             match a.coordinates[idx].cmp(&b.coordinates[idx]) {
                 Ordering::Equal => idx += 1,
@@ -104,7 +104,7 @@ impl WorkspaceHandler for super::State {
         _workspace_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1::ExtWorkspaceHandleV1,
     ) {
         let senders = senders().read().unwrap().clone();
-        for ref tx in senders.iter() {
+        for tx in senders.iter() {
             tx.send_blocking(Event::Create).unwrap();
         }
     }
@@ -124,7 +124,7 @@ impl WorkspaceHandler for super::State {
         _workspace_handle: wayland_protocols::ext::workspace::v1::client::ext_workspace_handle_v1::ExtWorkspaceHandleV1,
     ) {
         let senders = senders().read().unwrap().clone();
-        for ref tx in senders.iter() {
+        for tx in senders.iter() {
             tx.send_blocking(Event::Remove).unwrap();
         }
     }
@@ -155,8 +155,8 @@ impl WorkspaceHandler for super::State {
 
     fn done(&mut self, _conn: &Connection, _qh: &QueueHandle<Self>) {
         let senders = senders().read().unwrap().clone();
-        let infos = infos(&self);
-        for ref tx in senders.iter() {
+        let infos = infos(self);
+        for tx in senders.iter() {
             tx.send_blocking(Event::Update(infos.clone())).unwrap();
         }
         // Cache workspaces list
