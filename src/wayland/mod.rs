@@ -2,6 +2,9 @@ pub mod error;
 pub mod outputs;
 pub mod workspaces;
 
+use std::sync::{Arc, atomic::AtomicBool};
+
+use gtk::glib::clone;
 use smithay_client_toolkit::{
     delegate_registry,
     output::OutputState,
@@ -33,7 +36,7 @@ struct State {
     output_state: OutputState,
 }
 
-pub fn init() -> Result<(), error::WaylandError> {
+pub fn init() -> Result<Arc<AtomicBool>, error::WaylandError> {
     let connection = Connection::connect_to_env()?;
     let (globals, mut queue) = match registry_queue_init(&connection) {
         Ok(r) => r,
@@ -48,12 +51,20 @@ pub fn init() -> Result<(), error::WaylandError> {
         output_state: OutputState::new(&globals, &qh),
     };
 
-    std::thread::spawn(move || {
-        loop {
-            queue.blocking_dispatch(&mut state).unwrap();
+    // Create cancel bool
+    let running = Arc::new(AtomicBool::new(true));
+
+    std::thread::spawn(clone!(
+        #[strong]
+        running,
+        move || {
+            while running.load(std::sync::atomic::Ordering::Relaxed) {
+                queue.blocking_dispatch(&mut state).unwrap();
+            }
         }
-    });
-    Ok(())
+    ));
+
+    Ok(running)
 }
 
 impl ProvidesRegistryState for State {

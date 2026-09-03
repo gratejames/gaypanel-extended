@@ -1,6 +1,7 @@
 use std::{
+    cell::RefCell,
     path::PathBuf,
-    sync::{Arc, RwLock},
+    sync::{Arc, RwLock, atomic::AtomicBool},
 };
 
 use adw::prelude::*;
@@ -16,11 +17,19 @@ use regex::Regex;
 use crate::widgets::window::GayPanel;
 
 type CursedVec = Arc<RwLock<Vec<String>>>;
+
+#[derive(Default, Clone)]
+struct State {
+    wayland: Option<Arc<AtomicBool>>,
+}
+
+#[derive(Clone)]
 pub struct PanelServer {
     // we have to keep our own list of monitor names so get ready cause this is gonna be CURSED
     monitor_names: CursedVec,
     monitors: ListModel,
     panels: Vec<(String, PathBuf)>, // hash map for depressed losers
+    state: RefCell<State>,
 }
 
 impl PanelServer {
@@ -66,10 +75,12 @@ impl PanelServer {
             )),
             monitors: mons,
             panels,
+            state: RefCell::new(State::default()),
         }
     }
 
     pub fn create_init(&self, application: &Application) {
+        PanelServer::init_wayland(self.state.clone());
         PanelServer::create_necessary(
             application,
             PanelServer::assemble_monitor_list(&self.monitors, &self.monitor_names),
@@ -77,8 +88,25 @@ impl PanelServer {
         );
     }
 
+    /// Initialise Wayland backend
+    fn init_wayland(state: RefCell<State>) {
+        if let Some(ref state) = state.borrow().wayland {
+            state.store(false, std::sync::atomic::Ordering::Relaxed);
+        }
+        match crate::wayland::init() {
+            Ok(state_wayland) => {
+                let mut state_mut = state.borrow().clone();
+                state_mut.wayland = Some(state_wayland);
+                state.replace(state_mut);
+            }
+            Err(err) => eprintln!(
+                "Wayland backend failed! Does your compositor support the right protocols? Error: {err}"
+            ),
+        }
+    }
+
     /// Listen for monitor changes (and act accordingly)
-    pub fn listen(&self, application: &Application) {
+    pub fn listen(self, application: &Application) {
         self.monitors.connect_items_changed(clone!(
             #[strong]
             application,
@@ -86,7 +114,10 @@ impl PanelServer {
             self.panels,
             #[strong(rename_to=monitor_names)]
             self.monitor_names,
+            #[strong(rename_to=state)]
+            self.state,
             move |mons, position, removed, added| {
+                PanelServer::init_wayland(state.clone());
                 if removed > 0 {
                     let _mon = monitor_names.write().unwrap().remove(position as usize);
                     PanelServer::destroy_all(&application);

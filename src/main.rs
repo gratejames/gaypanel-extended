@@ -1,5 +1,3 @@
-use std::path::Path;
-
 use adw::prelude::*;
 use gtk::{CssProvider, gdk::Display};
 use inotify::WatchMask;
@@ -22,13 +20,6 @@ fn activate(application: &gtk::Application) {
     system::network::NetworkModule::listen();
     system::brightness::BrightnessModule::listen();
     system::sound::VolumeModule::listen();
-
-    // Initialize wayland backend
-    if let Err(err) = wayland::init() {
-        eprintln!(
-            "Wayland backend failed! Does your compositor support the right protocols? Error: {err}"
-        );
-    }
 
     let server = PanelServer::new();
     server.create_init(application);
