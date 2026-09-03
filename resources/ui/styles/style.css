@@ -59,6 +59,7 @@ button.widget {
 
 button.system-controls > box > .important {
     background: var(--warning-bg-color);
+    color: var(--warning-fg-color);
     border: 1px solid lighter(var(--warning-bg-color));
     padding: 0 12px;
     border-radius: 12px;
