@@ -193,8 +193,13 @@ window.dialog-container {
     background: alpha(var(--window-bg-color), 0.6);
 }
 
-label.card {
-    padding: 8pt 12pt;
+dialog scrolledwindow.card {
+    padding: 0;
+}
+
+dialog scrolledwindow.card label {
+    padding: 0 12pt;
+    margin: 0;
 }
 
 /* MPRIS widget theming */

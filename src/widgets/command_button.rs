@@ -52,18 +52,27 @@ mod imp {
                         Some("Run command..."),
                         Some(&"Really run the following shell command?".to_string()),
                     );
-                    let child = gtk::Label::new(Some(&format!("<tt>{command}</tt>")));
+                    let child = gtk::Label::builder()
+                        .label(&command)
+                        .css_classes(["monospace".to_string()])
+                        .build();
                     // Close parent popover if it exists
-                    if let Ok(_) = this.activate_action("popover.close", None) { () }
+                    if let Ok(_) = this.activate_action("popover.close", None) {
+                        ()
+                    }
                     // init dialog
-                    child.add_css_class("card");
-                    child.set_use_markup(true);
                     dialog.add_responses(&[("cancel", "_Cancel"), ("run", "_Run")]);
                     dialog.set_default_response(Some("cancel"));
                     dialog.set_response_appearance("run", adw::ResponseAppearance::Destructive);
                     dialog.set_body_use_markup(true);
                     dialog.set_close_response("cancel");
-                    dialog.set_extra_child(Some(&child));
+                    dialog.set_extra_child(Some(
+                        &gtk::ScrolledWindow::builder()
+                            .child(&child)
+                            .css_classes(["card".to_string()])
+                            .width_request(400)
+                            .build(),
+                    ));
                     dialog.connect_response(
                         Some("cancel"),
                         clone!(
