@@ -58,9 +58,8 @@ button.widget {
 }
 
 button.system-controls > box > .important {
-    background: var(--warning-bg-color);
-    color: var(--warning-fg-color);
-    border: 1px solid lighter(var(--warning-bg-color));
+    background-color: alpha(currentColor, 0.1);
+    color: var(--warning-bg-color);
     padding: 0 12px;
     border-radius: 12px;
 }
@@ -193,13 +192,8 @@ window.dialog-container {
     background: alpha(var(--window-bg-color), 0.6);
 }
 
-dialog scrolledwindow.card {
-    padding: 0;
-}
-
 dialog scrolledwindow.card label {
-    padding: 0 12pt;
-    margin: 0;
+    padding: 8pt 12pt;
 }
 
 /* MPRIS widget theming */

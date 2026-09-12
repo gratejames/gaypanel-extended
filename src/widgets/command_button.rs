@@ -50,11 +50,18 @@ mod imp {
                     let window = adw::Window::new();
                     let dialog = adw::AlertDialog::new(
                         Some("Run command..."),
-                        Some(&"Really run the following shell command?".to_string()),
+                        Some("Really run the following shell command?"),
                     );
-                    let child = gtk::Label::builder()
+                    let label = gtk::Label::builder()
                         .label(&command)
                         .css_classes(["monospace".to_string()])
+                        .selectable(true)
+                        .build();
+                    let scroll = gtk::ScrolledWindow::builder()
+                        .child(&label)
+                        .css_classes(["card".to_string()])
+                        .width_request(400)
+                        .vscrollbar_policy(gtk::PolicyType::Never)
                         .build();
                     // Close parent popover if it exists
                     if let Ok(_) = this.activate_action("popover.close", None) {
@@ -64,15 +71,8 @@ mod imp {
                     dialog.add_responses(&[("cancel", "_Cancel"), ("run", "_Run")]);
                     dialog.set_default_response(Some("cancel"));
                     dialog.set_response_appearance("run", adw::ResponseAppearance::Destructive);
-                    dialog.set_body_use_markup(true);
                     dialog.set_close_response("cancel");
-                    dialog.set_extra_child(Some(
-                        &gtk::ScrolledWindow::builder()
-                            .child(&child)
-                            .css_classes(["card".to_string()])
-                            .width_request(400)
-                            .build(),
-                    ));
+                    dialog.set_extra_child(Some(&scroll));
                     dialog.connect_response(
                         Some("cancel"),
                         clone!(
