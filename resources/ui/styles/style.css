@@ -116,7 +116,6 @@ popover {
 
 /* Calendar styling */
 calendar label {
-    overflow: hidden;
     font-weight: bold;
     font-size: 11pt;
     font-variant-numeric: Normal;
