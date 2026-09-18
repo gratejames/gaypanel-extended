@@ -8,7 +8,7 @@ license = "GPL-3.0-only"
 edition = "2024"
 
 [dependencies]
-smithay_client_toolkit = { git = "https://github.com/pastthepixels/client-toolkit", package = "smithay-client-toolkit" }
+smithay_client_toolkit = { git = "https://github.com/pastthepixels/client-toolkit", package = "smithay-client-toolkit", rev = "bfbcdb18f6c9ab9d1ad799586b7f9f8474ba73c6" }
 wayland-client = "0.31.14"
 wayland-protocols = "0.32.12"
 adw = { version = "^0.9", package = "libadwaita", features = ["v1_6", "v1_8"] }
