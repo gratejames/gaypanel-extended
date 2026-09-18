@@ -62,12 +62,13 @@ fn main() {
             css_provider().load_from_string(include_str!("../resources/ui/styles/style.css"));
 
             // Force colorscheme(?)
-            match args.scheme {
+            if let Some(s) = match args.scheme {
                 args::ColorScheme::Light => Some(adw::ColorScheme::ForceLight),
                 args::ColorScheme::Dark => Some(adw::ColorScheme::ForceDark),
                 args::ColorScheme::System => Some(adw::ColorScheme::Default),
+            } {
+                adw::StyleManager::default().set_color_scheme(s)
             }
-            .map(|s| adw::StyleManager::default().set_color_scheme(s));
 
             // Load/hot reload custom css if it exists
             let custom_provider = css_provider();
@@ -99,7 +100,7 @@ fn main() {
             }
             // Set up main thread listener
             gtk::glib::spawn_future_local(async move {
-                while let Ok(_) = rx.recv().await {
+                while rx.recv().await.is_ok() {
                     if let Ok(style) = std::fs::read_to_string(&style_dir) {
                         custom_provider.load_from_string(&style);
                     }

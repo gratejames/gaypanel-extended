@@ -166,7 +166,7 @@ impl PanelServer {
     pub fn create_necessary(
         application: &Application,
         monitors: Vec<(String, Monitor)>,
-        panels: &Vec<(String, PathBuf)>,
+        panels: &[(String, PathBuf)],
     ) {
         // Only on empty `panels`
         if panels.is_empty() {

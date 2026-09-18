@@ -64,9 +64,7 @@ mod imp {
                         .vscrollbar_policy(gtk::PolicyType::Never)
                         .build();
                     // Close parent popover if it exists
-                    if let Ok(_) = this.activate_action("popover.close", None) {
-                        ()
-                    }
+                    let _ = this.activate_action("popover.close", None);
                     // init dialog
                     dialog.add_responses(&[("cancel", "_Cancel"), ("run", "_Run")]);
                     dialog.set_default_response(Some("cancel"));
@@ -136,5 +134,6 @@ fn run(command: &str) {
         .stdin(Stdio::null())
         .stdout(Stdio::null())
         .spawn()
-        .unwrap();
+        .unwrap()
+        .wait();
 }

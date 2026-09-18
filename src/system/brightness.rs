@@ -103,10 +103,9 @@ impl SystemModule for BrightnessModule {
 /// Returns the path of the first backlight device or None if there are no devices.
 /// ~~you can tell i don't know how to use Result lmaoo~~
 fn get_device() -> Option<PathBuf> {
-    if let Ok(dir) = fs::read_dir("/sys/class/backlight") {
-        if let Some(entry) = dir.flatten().next() {
+    if let Ok(dir) = fs::read_dir("/sys/class/backlight")
+        && let Some(entry) = dir.flatten().next() {
             return Some(entry.path());
         }
-    }
     None
 }
