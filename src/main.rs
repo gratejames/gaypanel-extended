@@ -47,7 +47,6 @@ fn main() {
         css_provider().load_from_string(include_str!("../resources/ui/styles/style.css"));
 
         // Parse arguments
-        println!("args: '{}'", env_args.join(" "));
         match args::GaypanelArgs::from_args(env_args.iter().map(|s| s.as_str())) {
             Ok(parsed) => {
                 match parsed.scheme {
