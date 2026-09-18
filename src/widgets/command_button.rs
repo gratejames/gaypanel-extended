@@ -135,5 +135,6 @@ fn run(command: &str) {
         .stdout(Stdio::null())
         .spawn()
         .unwrap()
-        .wait();
+        .wait()
+        .unwrap();
 }
