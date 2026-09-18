@@ -74,7 +74,7 @@ flowboxchild {
 
 /* Power menu */
 .power-menu {
-	background: #48484b;
+	background: var(--card-bg-color);
 	border-radius: 18px;
 	padding: 16px;
 }
@@ -104,8 +104,8 @@ popover.open > contents {
 }
 
 popover > contents {
-    border: 1px solid #424247;
-    background: #36363a;
+    border: 1px solid var(--border-color);
+    background: var(--dialog-bg-color);
     padding: 18px;
     border-radius: 24px;
 }
@@ -164,8 +164,8 @@ calendar label.today:not(:focus) {
 }
 
 .workspaces button {
-    color: black;
-    background: rgba(255, 255, 255, 0.3);
+    color: white;
+    background: alpha(currentColor, 0.1);
     border-radius: 24px;
     padding: 2px 8px;
     font-size: 11px;
@@ -176,7 +176,7 @@ calendar label.today:not(:focus) {
 }
 
 .workspaces .selected {
-    background: white;
+    background: var(--accent-bg);
     padding: 2px 20px;
 }
 
