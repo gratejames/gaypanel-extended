@@ -21,6 +21,7 @@
 /* Make the panel black, with a bold font */
 :root {
     --window-bg-color: black;
+    --window-fg-color: white;
 }
 
 .panel {
@@ -74,7 +75,7 @@ flowboxchild {
 
 /* Power menu */
 .power-menu {
-	background: var(--card-bg-color);
+	background: alpha(currentColor, 0.1);
 	border-radius: 18px;
 	padding: 16px;
 }
@@ -86,7 +87,7 @@ flowboxchild {
 
 .power-menu > box > image {
 	padding: 10px;
-	background: #6d6d6f;
+	background: alpha(currentcolor, 0.1);
 	border-radius: 32px;
 }
 

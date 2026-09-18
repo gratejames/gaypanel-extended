@@ -10,9 +10,6 @@ mod wayland;
 mod widgets;
 
 fn activate(application: &gtk::Application) {
-    let s = adw::StyleManager::default();
-    s.set_color_scheme(adw::ColorScheme::ForceDark); // TODO make this configurable ig. this makes stuff like icons the right color
-
     // Start listeners
     system::ppd::PpdModule::listen();
     system::battery::BatteryModule::listen();
