@@ -1,9 +1,11 @@
 use adw::prelude::*;
+use arg::Args;
 use gtk::{CssProvider, gdk::Display};
 use inotify::WatchMask;
 
 use crate::{panel_server::PanelServer, system::SystemModule};
 
+mod args;
 mod panel_server;
 mod system;
 mod wayland;
@@ -38,10 +40,31 @@ fn css_provider() -> CssProvider {
 }
 
 fn main() {
+    let env_args = std::env::args().skip(1).collect::<Vec<String>>();
     let application = gtk::Application::new(Some("ca.potatoe.Gaypanel"), Default::default());
-    application.connect_startup(move |_| {
+    application.connect_startup(move |app| {
         // Load default css
         css_provider().load_from_string(include_str!("../resources/ui/styles/style.css"));
+
+        // Parse arguments
+        println!("args: '{}'", env_args.join(" "));
+        match args::GaypanelArgs::from_args(env_args.iter().map(|s| s.as_str())) {
+            Ok(parsed) => {
+                match parsed.scheme {
+                    args::ColorScheme::Light => Some(adw::ColorScheme::ForceLight),
+                    args::ColorScheme::Dark => Some(adw::ColorScheme::ForceDark),
+                    _ => None,
+                }
+                .map(|s| adw::StyleManager::default().set_color_scheme(s));
+            }
+            // Help screen
+            Err(arg::ParseKind::Top(arg::ParseError::HelpRequested(e))) => {
+                println!("{e}");
+                app.quit();
+            }
+            // Errors
+            Err(err) => println!("err={:?}", err),
+        }
 
         // Load/hot reload custom css if it exists
         let custom_provider = css_provider();
@@ -84,5 +107,5 @@ fn main() {
     application.connect_activate(|app| {
         activate(app);
     });
-    application.run();
+    application.run_with_args(&[""]);
 }
