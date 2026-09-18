@@ -60,6 +60,7 @@ You can then use the included overlay or directly install the package.
 - libadwaita
 - xkbcommon
 - Rust
+- openssl
 - Runtime: bluez (SystemControlsWidget)
 - Runtime: blueprint-compiler (reads configs)
 - Runtime: NetworkManager (SystemControlsWidget)
@@ -72,12 +73,12 @@ You can then use the included overlay or directly install the package.
   
   on Alpine Linux:
   ```
-  doas apk add gtk4-layer-shell-dev gtk4.0-dev blueprint-compiler libadwaita-dev alsa-lib-dev libxkbcommon-dev
+  apk add gtk4-layer-shell-dev gtk4.0-dev blueprint-compiler libadwaita-dev alsa-lib-dev libxkbcommon-dev openssl
   ```
 
   on Arch Linux:
   ```
-  sudo pacman -Syy gtk4-layer-shell gtk4 blueprint-compiler libadwaita alsa-lib libxkbcommon
+  pacman -S gtk4-layer-shell gtk4 blueprint-compiler libadwaita alsa-lib libxkbcommon openssl
   ```
 
   to install Rust, use [Rustup](https://rustup.rs)
