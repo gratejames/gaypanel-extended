@@ -27,5 +27,5 @@ ppd = "0.1.7"
 regex = "1.12.3"
 tokio = { version = "1.50.0", features = ["rt-multi-thread", "fs"] }
 zbus = "5.14.0"
-reqwest = { version = "0.13.4", features = ["native-tls", "http2"] }
+reqwest = { version = "0.13.4", features = ["native-tls", "http2"], default-features = false }
 arg = "0.4.5"
