@@ -136,7 +136,7 @@ calendar label:focus {
     outline: unset;
 }
 
-calendar label:hover {
+calendar label:hover:not(:focus) {
     background: alpha(currentColor, 0.1);
 }
 
@@ -145,7 +145,7 @@ calendar .horizontal {
 }
 
 calendar label.day-name {
-    color: #929293;
+    color: alpha(var(--view-fg-color), 0.5);
     margin: 0;
 }
 
@@ -155,7 +155,7 @@ calendar label.week-number {
 }
 
 calendar label.today:not(:focus) {
-    background: #4a4a4d;
+    background: alpha(currentColor, 0.2);
     box-shadow: unset;
 }
 
