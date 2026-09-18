@@ -1,6 +1,6 @@
 use std::{
     cell::RefCell,
-    path::PathBuf,
+    path::{Path, PathBuf},
     sync::{Arc, RwLock, atomic::AtomicBool},
 };
 
@@ -34,11 +34,9 @@ pub struct PanelServer {
 
 impl PanelServer {
     /// Creates a new PanelServer by getting the default display's list of monitors
-    pub fn new() -> Self {
+    pub fn new(config_dir: String) -> Self {
         let mons = Display::default().unwrap().monitors();
-        let panels = if let Ok(dir) =
-            std::fs::read_dir(std::env::var("HOME").unwrap() + "/.config/gaypanel/bars")
-        {
+        let panels = if let Ok(dir) = std::fs::read_dir(Path::new(&config_dir).join("bars")) {
             dir.filter_map(|entry| {
                 // Basically check to see if it's valid and a file
                 if let Ok(entry) = entry

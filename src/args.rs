@@ -2,18 +2,25 @@ use std::str::FromStr;
 
 use arg::Args;
 
-#[derive(Debug)]
+#[derive(Debug, Clone)]
 pub enum ColorScheme {
     Light,
     Dark,
     System,
 }
 
-#[derive(Args, Debug)]
+#[derive(Args, Debug, Clone)]
 pub struct GaypanelArgs {
     #[arg(long, default_value = "ColorScheme::System")]
     ///Force a light or dark colorscheme, or use the system one.
     pub scheme: ColorScheme,
+
+    #[arg(
+        long,
+        default_value = r#"format!("{}/.config/gaypanel", std::env::var("HOME").unwrap())"#
+    )]
+    ///Specify a path for the config directory, which contains a style CSS file and a list of bars.
+    pub config: String,
 }
 
 impl FromStr for ColorScheme {

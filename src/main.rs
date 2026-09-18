@@ -1,6 +1,6 @@
 use adw::prelude::*;
 use arg::Args;
-use gtk::{CssProvider, gdk::Display};
+use gtk::{CssProvider, gdk::Display, glib::clone};
 use inotify::WatchMask;
 
 use crate::{panel_server::PanelServer, system::SystemModule};
@@ -11,7 +11,7 @@ mod system;
 mod wayland;
 mod widgets;
 
-fn activate(application: &gtk::Application) {
+fn activate(application: &gtk::Application, args: args::GaypanelArgs) {
     // Start listeners
     system::ppd::PpdModule::listen();
     system::battery::BatteryModule::listen();
@@ -20,7 +20,7 @@ fn activate(application: &gtk::Application) {
     system::brightness::BrightnessModule::listen();
     system::sound::VolumeModule::listen();
 
-    let server = PanelServer::new();
+    let server = PanelServer::new(args.config);
     server.create_init(application);
     server.listen(application);
 
@@ -40,71 +40,75 @@ fn css_provider() -> CssProvider {
 }
 
 fn main() {
+    // Parse argments
     let env_args = std::env::args().skip(1).collect::<Vec<String>>();
+    let args = match args::GaypanelArgs::from_args(env_args.iter().map(|s| s.as_str())) {
+        Ok(parsed) => parsed,
+        // Help screen
+        Err(arg::ParseKind::Top(arg::ParseError::HelpRequested(e))) => {
+            println!("{e}");
+            return;
+        }
+        // Errors
+        Err(err) => panic!("err={:?}", err),
+    };
+    // Start application
     let application = gtk::Application::new(Some("ca.potatoe.Gaypanel"), Default::default());
-    application.connect_startup(move |app| {
-        // Load default css
-        css_provider().load_from_string(include_str!("../resources/ui/styles/style.css"));
+    application.connect_startup(clone!(
+        #[strong]
+        args,
+        move |_| {
+            // Load default css
+            css_provider().load_from_string(include_str!("../resources/ui/styles/style.css"));
 
-        // Parse arguments
-        match args::GaypanelArgs::from_args(env_args.iter().map(|s| s.as_str())) {
-            Ok(parsed) => {
-                match parsed.scheme {
-                    args::ColorScheme::Light => Some(adw::ColorScheme::ForceLight),
-                    args::ColorScheme::Dark => Some(adw::ColorScheme::ForceDark),
-                    args::ColorScheme::System => Some(adw::ColorScheme::Default),
-                }
-                .map(|s| adw::StyleManager::default().set_color_scheme(s));
+            // Force colorscheme(?)
+            match args.scheme {
+                args::ColorScheme::Light => Some(adw::ColorScheme::ForceLight),
+                args::ColorScheme::Dark => Some(adw::ColorScheme::ForceDark),
+                args::ColorScheme::System => Some(adw::ColorScheme::Default),
             }
-            // Help screen
-            Err(arg::ParseKind::Top(arg::ParseError::HelpRequested(e))) => {
-                println!("{e}");
-                app.quit();
+            .map(|s| adw::StyleManager::default().set_color_scheme(s));
+
+            // Load/hot reload custom css if it exists
+            let custom_provider = css_provider();
+            let style_dir = args.config.clone() + "/style.css";
+
+            // Initial load
+            if let Ok(style) = std::fs::read_to_string(&style_dir) {
+                custom_provider.load_from_string(&style);
             }
-            // Errors
-            Err(err) => println!("err={:?}", err),
-        }
 
-        // Load/hot reload custom css if it exists
-        let custom_provider = css_provider();
-        let config_dir = std::env::var("HOME").unwrap() + "/.config/gaypanel/";
-        let style_dir = config_dir.clone() + "style.css";
-
-        // Initial load
-        if let Ok(style) = std::fs::read_to_string(&style_dir) {
-            custom_provider.load_from_string(&style);
-        }
-
-        // Set up inotify for hot reload
-        let (tx, rx) = async_channel::unbounded::<()>();
-        let mut inotify = inotify::Inotify::init().expect("cannot set up inotify");
-        if let Ok(_watch) = inotify
-            .watches()
-            .add(config_dir, WatchMask::MODIFY | WatchMask::CREATE)
-        {
-            std::thread::spawn(move || {
-                loop {
-                    let mut buffer = [0; 4096];
-                    let events = inotify
-                        .read_events_blocking(&mut buffer)
-                        .expect("Error while reading events");
-                    for _ in events {
-                        tx.send_blocking(()).unwrap()
+            // Set up inotify for hot reload
+            let (tx, rx) = async_channel::unbounded::<()>();
+            let mut inotify = inotify::Inotify::init().expect("cannot set up inotify");
+            if let Ok(_watch) = inotify
+                .watches()
+                .add(args.config.clone(), WatchMask::MODIFY | WatchMask::CREATE)
+            {
+                std::thread::spawn(move || {
+                    loop {
+                        let mut buffer = [0; 4096];
+                        let events = inotify
+                            .read_events_blocking(&mut buffer)
+                            .expect("Error while reading events");
+                        for _ in events {
+                            tx.send_blocking(()).unwrap()
+                        }
+                    }
+                });
+            }
+            // Set up main thread listener
+            gtk::glib::spawn_future_local(async move {
+                while let Ok(_) = rx.recv().await {
+                    if let Ok(style) = std::fs::read_to_string(&style_dir) {
+                        custom_provider.load_from_string(&style);
                     }
                 }
             });
         }
-        // Set up main thread listener
-        gtk::glib::spawn_future_local(async move {
-            while let Ok(_) = rx.recv().await {
-                if let Ok(style) = std::fs::read_to_string(&style_dir) {
-                    custom_provider.load_from_string(&style);
-                }
-            }
-        });
-    });
-    application.connect_activate(|app| {
-        activate(app);
+    ));
+    application.connect_activate(move |app| {
+        activate(app, args.clone());
     });
     application.run_with_args(&[""]);
 }
