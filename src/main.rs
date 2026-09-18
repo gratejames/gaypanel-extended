@@ -52,7 +52,7 @@ fn main() {
                 match parsed.scheme {
                     args::ColorScheme::Light => Some(adw::ColorScheme::ForceLight),
                     args::ColorScheme::Dark => Some(adw::ColorScheme::ForceDark),
-                    _ => None,
+                    args::ColorScheme::System => Some(adw::ColorScheme::Default),
                 }
                 .map(|s| adw::StyleManager::default().set_color_scheme(s));
             }
