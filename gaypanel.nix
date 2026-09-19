@@ -14,7 +14,7 @@
   libadwaita,
   alsa-lib,
   libxkbcommon,
-  libressl
+  openssl
 }:
 rustPlatform.buildRustPackage {
   pname = "gaypanel";
@@ -42,7 +42,7 @@ rustPlatform.buildRustPackage {
     libadwaita
     alsa-lib
     libxkbcommon
-    libressl
+    openssl
   ];
 
   postInstall = ''
