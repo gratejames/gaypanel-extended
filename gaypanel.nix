@@ -13,7 +13,8 @@
   gtk4-layer-shell,
   libadwaita,
   alsa-lib,
-  libxkbcommon
+  libxkbcommon,
+  libressl
 }:
 rustPlatform.buildRustPackage {
   pname = "gaypanel";
@@ -41,6 +42,7 @@ rustPlatform.buildRustPackage {
     libadwaita
     alsa-lib
     libxkbcommon
+    libressl
   ];
 
   postInstall = ''
