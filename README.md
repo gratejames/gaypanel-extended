@@ -1,6 +1,9 @@
 gaypanel
 ========
 
+![trans rights](https://img.shields.io/badge/-rights_btw-wtf?style=flat&label=trans&labelColor=5BCEFA&color=F5A9B8)
+<a href="https://potatoe.ca/ethical-software"><img alt="ethical software" src="https://img.shields.io/badge/-software-wtf?style=flat&label=ethical&color=43c98b" /></a>
+
 > **g**tk + w**ay**land + **panel**. **gaypanel**.
 
 A panel for Wayland compositors.
