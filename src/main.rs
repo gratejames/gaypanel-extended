@@ -58,6 +58,8 @@ fn main() {
         #[strong]
         args,
         move |_| {
+            let mgr = adw::StyleManager::default();
+
             // Load default css
             css_provider().load_from_string(include_str!("../resources/ui/styles/style.css"));
 
@@ -67,7 +69,7 @@ fn main() {
                 args::ColorScheme::Dark => Some(adw::ColorScheme::ForceDark),
                 args::ColorScheme::System => Some(adw::ColorScheme::Default),
             } {
-                adw::StyleManager::default().set_color_scheme(s)
+                mgr.set_color_scheme(s)
             }
 
             // Load/hot reload custom css if it exists
@@ -77,6 +79,22 @@ fn main() {
             // Initial load
             if let Ok(style) = std::fs::read_to_string(&style_dir) {
                 custom_provider.load_from_string(&style);
+                mgr.connect_dark_notify(clone!(
+                    #[strong(rename_to=prov)]
+                    custom_provider,
+                    move |mgr| {
+                        prov.set_prefers_color_scheme(if mgr.is_dark() {
+                            gtk::InterfaceColorScheme::Dark
+                        } else {
+                            gtk::InterfaceColorScheme::Light
+                        })
+                    }
+                ));
+                custom_provider.set_prefers_color_scheme(if mgr.is_dark() {
+                    gtk::InterfaceColorScheme::Dark
+                } else {
+                    gtk::InterfaceColorScheme::Light
+                })
             }
 
             // Set up inotify for hot reload
