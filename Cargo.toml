@@ -18,7 +18,7 @@ battery = "0.7.8"
 bluer = { version = "0.17.4", features = ["bluetoothd"] }
 chrono = "0.4.44"
 futures = "0.3.32"
-gtk = { version = "^0.11", package = "gtk4", features = ["v4_18", "blueprint"] }
+gtk = { version = "^0.11", package = "gtk4", features = ["v4_20", "blueprint"] }
 gtk4-layer-shell = "^0.8"
 mpris = "2.1.0" # TODO put in feature
 inotify = "0.11.1"
