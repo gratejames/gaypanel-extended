@@ -60,7 +60,7 @@ button.widget {
 
 button.system-controls > box > .important {
     background-color: alpha(currentColor, 0.2);
-    color: var(--warning-bg-color);
+    color: var(--warning-color);
     padding: 0 12px;
     border-radius: 12px;
 }
