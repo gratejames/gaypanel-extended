@@ -6,6 +6,13 @@ use alsa::{
 
 use crate::{senders, system::SystemModule};
 
+/// Gets the default mixer. Throws an error if it doesn't exist (this means you probably don't have ALSA installed)
+macro_rules! mixer {
+    () => {
+        Mixer::new("default", false).expect("[fatal] alsa: Could not find a mixer named \"default\". gaypanel assumes this is the name of the default mixer. \n[fatal] alsa: **If you have ALSA installed and running and you're *sure* of it, open an issue at codeberg.org/pastthepixels/gaypanel!**")
+    };
+}
+
 /// Finds the first selem with a playback volume in a mixer. Assumes this is the "default"
 /// e.g. this reflects the actual output volume. I don't know how alsa works.
 /// You must have a speaker of some kind or else this'll crap out
@@ -47,7 +54,7 @@ impl SystemModule for VolumeModule {
     senders!(VolumeModule);
 
     fn get() -> Option<Self::ReturnType> {
-        let mixer = Mixer::new("default", false).unwrap();
+        let mixer = mixer!();
         // Sink stats
         let sink = sink!(mixer);
         let vol = {
@@ -62,7 +69,7 @@ impl SystemModule for VolumeModule {
             .expect("Could not get volume")
             == 0;
         // Mic stats
-        let mic_stats = if let Some(selem) = mixer.find_selem(&SelemId::new("Capture", 0)) {
+        let mic_stats = if let Some(selem) = source!(mixer) {
             let vol = {
                 let max = selem.get_capture_volume_range().1 as f64;
                 let raw_vol = selem
@@ -94,7 +101,7 @@ impl SystemModule for VolumeModule {
 
     fn set(val: Self::ReturnType) {
         // Sets sink volume
-        let mixer = Mixer::new("default", false).unwrap();
+        let mixer = mixer!();
         let sink = sink!(mixer);
         let max = sink.get_playback_volume_range().1 as f64;
         sink.set_playback_volume_all((val.0.volume * max) as i64)
@@ -111,7 +118,7 @@ impl SystemModule for VolumeModule {
 
     fn listen() {
         std::thread::spawn(|| {
-            let mixer = Mixer::new("default", false).unwrap();
+            let mixer = mixer!();
             let sink = sink!(mixer);
             let source = source!(mixer);
             let mut pollfds = mixer.get().unwrap();
