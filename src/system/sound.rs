@@ -1,10 +1,36 @@
 use alsa::{
     Mixer, PollDescriptors,
-    mixer::{SelemChannelId, SelemId},
+    mixer::{Selem, SelemChannelId, SelemId},
     poll::{self, Flags},
 };
 
 use crate::{senders, system::SystemModule};
+
+/// Finds the first selem with a playback volume in a mixer. Assumes this is the "default"
+/// e.g. this reflects the actual output volume. I don't know how alsa works.
+/// You must have a speaker of some kind or else this'll crap out
+macro_rules! sink {
+    ($m: expr) => {
+        $m.iter()
+            .flat_map(|e| Selem::new(e))
+            .find(|s| s.has_playback_volume())
+            .expect(&format!(
+                "[fatal] alsa: Could not find default sink for mixer {:?}",
+                $m
+            ))
+    };
+}
+
+/// Finds the first selem with a capture volume in a mixer. Assumes this is the "default"
+/// e.g. this reflects the actual mic volume. I don't know how alsa works. Throws None if
+/// there's no microphone/input
+macro_rules! source {
+    ($m: expr) => {
+        $m.iter()
+            .flat_map(|e| Selem::new(e))
+            .find(|s| s.has_capture_volume())
+    };
+}
 
 #[derive(Copy, Clone, Default)]
 pub struct VolumeStats {
@@ -23,15 +49,15 @@ impl SystemModule for VolumeModule {
     fn get() -> Option<Self::ReturnType> {
         let mixer = Mixer::new("default", false).unwrap();
         // Sink stats
-        let selem = mixer.find_selem(&SelemId::new("Master", 0)).unwrap();
+        let sink = sink!(mixer);
         let vol = {
-            let max = selem.get_playback_volume_range().1 as f64;
-            let raw_vol = selem
+            let max = sink.get_playback_volume_range().1 as f64;
+            let raw_vol = sink
                 .get_playback_volume(SelemChannelId::mono())
                 .expect("Could not get volume");
             raw_vol as f64 / max
         };
-        let mute = selem
+        let mute = sink
             .get_playback_switch(SelemChannelId::mono())
             .expect("Could not get volume")
             == 0;
@@ -69,19 +95,25 @@ impl SystemModule for VolumeModule {
     fn set(val: Self::ReturnType) {
         // Sets sink volume
         let mixer = Mixer::new("default", false).unwrap();
-        let selem = mixer.find_selem(&SelemId::new("Master", 0)).unwrap();
-        let max = selem.get_playback_volume_range().1 as f64;
-        selem
-            .set_playback_volume_all((val.0.volume * max) as i64)
+        let sink = sink!(mixer);
+        let max = sink.get_playback_volume_range().1 as f64;
+        sink.set_playback_volume_all((val.0.volume * max) as i64)
             .unwrap();
-        // FIXME set source volume
+        // Set source volume
+        if let Some(source) = source!(mixer)
+            && let Some(cfg) = val.1
+        {
+            let max = source.get_capture_volume_range().1 as f64;
+            sink.set_capture_volume_all((cfg.volume * max) as i64)
+                .unwrap();
+        }
     }
 
     fn listen() {
         std::thread::spawn(|| {
             let mixer = Mixer::new("default", false).unwrap();
-            let selem_sink = mixer.find_selem(&SelemId::new("Master", 0)).unwrap();
-            let selem_source = mixer.find_selem(&SelemId::new("Capture", 0));
+            let sink = sink!(mixer);
+            let source = source!(mixer);
             let mut pollfds = mixer.get().unwrap();
 
             // Listen for mixer changes
@@ -92,12 +124,10 @@ impl SystemModule for VolumeModule {
                 {
                     mixer.handle_events().unwrap();
 
-                    let max = selem_sink.get_playback_volume_range().1 as f64;
-                    let vol = selem_sink
-                        .get_playback_volume(SelemChannelId::mono())
-                        .unwrap() as f64;
+                    let max = sink.get_playback_volume_range().1 as f64;
+                    let vol = sink.get_playback_volume(SelemChannelId::mono()).unwrap() as f64;
 
-                    let mic_stats = if let Some(selem_source) = &selem_source {
+                    let mic_stats = if let Some(selem_source) = &source {
                         let mic_max = selem_source.get_capture_volume_range().1 as f64;
                         let mic_vol = selem_source
                             .get_capture_volume(SelemChannelId::mono())
@@ -117,10 +147,7 @@ impl SystemModule for VolumeModule {
                     let payload = (
                         VolumeStats {
                             volume: vol / max,
-                            muted: selem_sink
-                                .get_playback_switch(SelemChannelId::mono())
-                                .unwrap()
-                                == 0,
+                            muted: sink.get_playback_switch(SelemChannelId::mono()).unwrap() == 0,
                             in_use: true,
                         },
                         mic_stats,
