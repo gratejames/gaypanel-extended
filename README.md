@@ -68,7 +68,6 @@ You can then use the included overlay or directly install the package.
 - Runtime: blueprint-compiler (reads configs)
 - Runtime: NetworkManager (SystemControlsWidget)
 - Runtime: Adwaita icon theme (ex. https://archlinux.org/packages/extra/any/adwaita-icon-theme/), as a fallback for missing icons
-- Runtime: pipewire-alsa (SystemControlsWidget)
 - Optional: power-profiles-daemon/tuned-ppd/tlp-ppd (SystemControlsWidget)
 
 <details>
