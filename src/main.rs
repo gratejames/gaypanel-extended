@@ -31,11 +31,28 @@ fn activate(application: &gtk::Application, args: args::GaypanelArgs) {
 
 fn css_provider() -> CssProvider {
     let provider = CssProvider::new();
+    let mgr = adw::StyleManager::default();
     gtk::style_context_add_provider_for_display(
         &Display::default().expect("Could not connect to a display."),
         &provider,
         gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
     );
+    mgr.connect_dark_notify(clone!(
+        #[strong(rename_to=prov)]
+        provider,
+        move |mgr| {
+            prov.set_prefers_color_scheme(if mgr.is_dark() {
+                gtk::InterfaceColorScheme::Dark
+            } else {
+                gtk::InterfaceColorScheme::Light
+            })
+        }
+    ));
+    provider.set_prefers_color_scheme(if mgr.is_dark() {
+        gtk::InterfaceColorScheme::Dark
+    } else {
+        gtk::InterfaceColorScheme::Light
+    });
     provider
 }
 
@@ -79,22 +96,6 @@ fn main() {
             // Initial load
             if let Ok(style) = std::fs::read_to_string(&style_dir) {
                 custom_provider.load_from_string(&style);
-                mgr.connect_dark_notify(clone!(
-                    #[strong(rename_to=prov)]
-                    custom_provider,
-                    move |mgr| {
-                        prov.set_prefers_color_scheme(if mgr.is_dark() {
-                            gtk::InterfaceColorScheme::Dark
-                        } else {
-                            gtk::InterfaceColorScheme::Light
-                        })
-                    }
-                ));
-                custom_provider.set_prefers_color_scheme(if mgr.is_dark() {
-                    gtk::InterfaceColorScheme::Dark
-                } else {
-                    gtk::InterfaceColorScheme::Light
-                })
             }
 
             // Set up inotify for hot reload
