@@ -132,12 +132,13 @@ mod imp {
         }
 
         fn measure(&self, orientation: gtk::Orientation, for_size: i32) -> (i32, i32, i32, i32) {
+            let child_measure = self.child.measure(orientation, for_size);
             if orientation == gtk::Orientation::Horizontal
-                && (!self.shrink_to_fit.get() || !self.label_fits.get())
+                && (!self.shrink_to_fit.get() || child_measure.1 > self.width_pixels())
             {
                 (0, self.width_pixels(), -1, -1)
             } else {
-                self.child.measure(orientation, for_size)
+                child_measure
             }
         }
 
@@ -272,8 +273,6 @@ mod imp {
 
         fn set_shrink_to_fit(&self, value: bool) {
             if self.shrink_to_fit.replace(value) != value {
-                self.label_fits
-                    .set(self.child.width() <= self.obj().width());
                 self.obj().queue_resize();
             }
         }
