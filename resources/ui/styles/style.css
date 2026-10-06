@@ -221,12 +221,7 @@ button.mpris.playing image.mpris-cover {
 }
 
 image.mpris-cover {
-    background: var(--warning-bg-color);
     border-radius: 100%;
-    box-shadow: 0 -1px RGB(0 0 6 / 5%),
-      1px 0 RGB(0 0 6 / 10%),
-      0 1px RGB(0 0 6 / 30%),
-      -1px 0 RGB(0 0 6 / 10%);
 }
 
 /* Linked styles ported to widgets */
