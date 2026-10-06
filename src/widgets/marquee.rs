@@ -23,6 +23,8 @@ use std::cell::Cell;
 const SPACING: f32 = 32.0;
 
 mod imp {
+    use gtk::pango::FontDescription;
+
     use super::*;
 
     #[derive(Default, glib::Properties)]
@@ -128,7 +130,9 @@ mod imp {
         }
 
         fn measure(&self, orientation: gtk::Orientation, for_size: i32) -> (i32, i32, i32, i32) {
-            if orientation == gtk::Orientation::Horizontal {
+            if orientation == gtk::Orientation::Horizontal
+                && self.child.measure(orientation, for_size).1 > self.width_pixels()
+            {
                 (0, self.width_pixels(), -1, -1)
             } else {
                 self.child.measure(orientation, for_size)
