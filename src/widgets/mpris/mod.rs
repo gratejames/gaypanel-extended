@@ -25,7 +25,7 @@ mod imp {
         #[template_child]
         pub button: TemplateChild<gtk::Button>,
         #[template_child]
-        pub song_title: TemplateChild<gtk::Label>,
+        pub song_title: TemplateChild<crate::widgets::marquee::Marquee>,
         #[template_child]
         pub status: TemplateChild<gtk::Image>,
         #[template_child]
@@ -41,7 +41,7 @@ mod imp {
                 .borrow()
                 .replace("{title}", &metadata.title().unwrap_or_default())
                 .replace("{artist}", &metadata.artists().unwrap_or_default().join(""));
-            self.song_title.set_label(&format);
+            self.song_title.set_label(format);
             // URI might be a file or external uri. Use reqwest to pull it
             // TODO this must be async
             if let Some(uri) = metadata.art_url() {
