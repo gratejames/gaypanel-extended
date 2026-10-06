@@ -19,9 +19,17 @@
 }
 
 /* Make the panel black, with a bold font */
-:root {
-    --window-bg-color: black;
-    --window-fg-color: white;
+@media (prefers-color-scheme: light) {
+    window {
+        border-bottom: 1px solid var(--border-color);
+    }
+}
+
+@media (prefers-color-scheme: dark) {
+    :root {
+        --window-bg-color: black;
+        --window-fg-color: white;
+    }
 }
 
 .panel {
@@ -202,31 +210,14 @@ button.mpris {
     padding-bottom: 1px;
     padding-left: 4px;
     font-size: 9pt;
-    border: 1px solid var(--accent-bg-color);
+}
+
+button.mpris.playing {
+    color: var(--accent-color);
 }
 
 button.mpris.playing image.mpris-cover {
     animation: spin 4s linear infinite;
-}
-
-button.mpris:not(:hover) {
-    background: darker(var(--accent-bg-color));
-}
-
-button.mpris:hover {
-    background: var(--accent-bg-color);
-}
-
-button.mpris.paused {
-    border: 1px solid var(--dialog-bg-color);
-}
-
-button.mpris.paused:not(:hover) {
-    background: darker(var(--dialog-bg-color));
-}
-
-button.mpris.paused:hover {
-    background: var(--dialog-bg-color);
 }
 
 image.mpris-cover {
