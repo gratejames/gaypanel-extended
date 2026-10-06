@@ -3,8 +3,8 @@ use std::process::Command;
 
 use crate::widgets::clock::ClockWidget;
 use crate::widgets::controls::SystemControlsWidget;
-use adw::prelude::*;
 use crate::widgets::mpris::MprisWidget;
+use adw::prelude::*;
 use adw::subclass::application_window::AdwApplicationWindowImpl;
 use adw::subclass::prelude::*;
 use glib::Properties;
@@ -15,7 +15,9 @@ use gtk4_layer_shell::{Edge, Layer, LayerShell};
 mod imp {
     use std::cell::RefCell;
 
-    use crate::widgets::{command_button::CommandButton, workspaces::WorkspacesWidget};
+    use crate::widgets::{
+        command_button::CommandButton, marquee::Marquee, workspaces::WorkspacesWidget,
+    };
 
     use super::*;
 
@@ -36,6 +38,7 @@ mod imp {
         type ParentType = adw::ApplicationWindow;
 
         fn class_init(klass: &mut Self::Class) {
+            Marquee::static_type();
             ClockWidget::static_type();
             SystemControlsWidget::static_type();
             CommandButton::static_type();

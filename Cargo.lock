@@ -972,6 +972,7 @@ dependencies = [
  "inotify",
  "libadwaita",
  "nmrs",
+ "once_cell",
  "ppd",
  "regex",
  "reqwest",
