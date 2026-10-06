@@ -23,8 +23,6 @@ use std::cell::Cell;
 const SPACING: f32 = 32.0;
 
 mod imp {
-    use gtk::pango::FontDescription;
-
     use super::*;
 
     #[derive(Default, glib::Properties)]
@@ -42,6 +40,10 @@ mod imp {
             set = Self::set_label,
         )]
         pub(super) label: std::marker::PhantomData<glib::GString>,
+
+        /// Treats width_chars as a max width and shrinks to the text size.
+        #[property(get, set = Self::set_shrink_to_fit)]
+        pub(super) shrink_to_fit: Cell<bool>,
 
         #[property(get, set = Self::set_width_chars)]
         pub(super) width_chars: Cell<i32>,
@@ -131,7 +133,7 @@ mod imp {
 
         fn measure(&self, orientation: gtk::Orientation, for_size: i32) -> (i32, i32, i32, i32) {
             if orientation == gtk::Orientation::Horizontal
-                && self.child.measure(orientation, for_size).1 > self.width_pixels()
+                && (!self.shrink_to_fit.get() || !self.label_fits.get())
             {
                 (0, self.width_pixels(), -1, -1)
             } else {
@@ -264,6 +266,14 @@ mod imp {
 
         fn set_width_chars(&self, value: i32) {
             if self.width_chars.replace(value) != value {
+                self.obj().queue_resize();
+            }
+        }
+
+        fn set_shrink_to_fit(&self, value: bool) {
+            if self.shrink_to_fit.replace(value) != value {
+                self.label_fits
+                    .set(self.child.width() <= self.obj().width());
                 self.obj().queue_resize();
             }
         }
