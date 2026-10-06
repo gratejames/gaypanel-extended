@@ -1,16 +1,16 @@
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use glib::Properties;
-use gtk::glib;
 use gtk::CompositeTemplate;
+use gtk::glib;
 use std::cell::RefCell;
 pub mod backend;
 
 mod imp {
     use std::sync::RwLock;
 
+    use doobs_mpris::types::Metadata;
     use gtk::glib::clone;
-    use mpris::{Event, Metadata, PlaybackStatus};
 
     use crate::{setup_css, widgets::runtime};
 
@@ -39,7 +39,7 @@ mod imp {
             let format = self
                 .format
                 .borrow()
-                .replace("{title}", metadata.title().unwrap_or_default())
+                .replace("{title}", &metadata.title().unwrap_or_default())
                 .replace("{artist}", &metadata.artists().unwrap_or_default().join(""));
             self.song_title.set_label(&format);
             // URI might be a file or external uri. Use reqwest to pull it
@@ -81,19 +81,19 @@ mod imp {
             }
         }
 
-        fn update_status(&self, status: PlaybackStatus) {
+        fn update_status(&self, status: backend::Event) {
             self.status.set_icon_name(Some(match status {
-                PlaybackStatus::Paused => "media-playback-pause-symbolic",
-                PlaybackStatus::Playing => "media-playback-start-symbolic",
-                PlaybackStatus::Stopped => "media-playback-stop-symbolic",
+                backend::Event::Pause => "media-playback-pause-symbolic",
+                backend::Event::Play => "media-playback-start-symbolic",
+                _ => "media-playback-stop-symbolic",
             }));
             self.button.remove_css_class("paused");
             self.button.remove_css_class("playing");
             self.button.remove_css_class("stopped");
             self.button.add_css_class(match status {
-                PlaybackStatus::Paused => "paused",
-                PlaybackStatus::Playing => "playing",
-                PlaybackStatus::Stopped => "stopped",
+                backend::Event::Pause => "paused",
+                backend::Event::Play => "playing",
+                _ => "stopped",
             });
         }
 
@@ -107,23 +107,17 @@ mod imp {
                     while let Ok(event) = listen_rx.recv().await {
                         match event {
                             backend::Event::Destroyed => this.set_visible(false),
-                            backend::Event::Created(status, metadata) => {
+                            backend::Event::Created => {
                                 this.set_visible(true);
-                                this.imp().update_status(status);
-                                if let Some(metadata) = metadata {
-                                    this.imp().update_metadata(&metadata);
-                                }
                             }
-                            backend::Event::MprisEvent(event) => match event {
-                                Event::TrackChanged(metadata) => {
-                                    this.imp().update_metadata(&metadata)
-                                }
-                                Event::Paused => this.imp().update_status(PlaybackStatus::Paused),
-                                Event::Playing => this.imp().update_status(PlaybackStatus::Playing),
-                                Event::Stopped => this.set_visible(false),
-                                Event::PlayerShutDown => this.set_visible(false),
-                                _ => (),
-                            },
+                            backend::Event::Pause => {
+                                this.imp().update_status(backend::Event::Pause)
+                            }
+                            backend::Event::Play => this.imp().update_status(backend::Event::Play),
+                            backend::Event::Stop => this.imp().update_status(backend::Event::Stop),
+                            backend::Event::Metadata(ref metadata) => {
+                                this.imp().update_metadata(metadata)
+                            }
                         }
                     }
                 }
