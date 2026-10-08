@@ -57,18 +57,19 @@ You can then use the included overlay or directly install the package.
 ## Building
 
 ### Dependencies
-- alsa-sys
+- gtk4 >= 4.20 (build/runtime, dynamically linked)
+- libadwaita >= 1.8 (build/runtime, dynamically linked)
+- blueprint-compiler (build/runtime, reads configs)
+- rust >= 1.92.0
 - gtk4-layer-shell
-- gtk4
-- libadwaita
+- alsa-sys
 - xkbcommon
-- Rust
-- openssl
-- Runtime: bluez (SystemControlsWidget)
-- Runtime: blueprint-compiler (reads configs)
+- openssl (build/runtime, for downloading mpris covers)
 - Runtime: NetworkManager (SystemControlsWidget)
-- Runtime: Adwaita icon theme (ex. https://archlinux.org/packages/extra/any/adwaita-icon-theme/), as a fallback for missing icons
-- Optional: power-profiles-daemon/tuned-ppd/tlp-ppd (SystemControlsWidget)
+- Runtime: bluez (SystemControlsWidget)
+  - this doesn't mean you need a bluetooth device, you just need bluez
+- Runtime (recommended): [adwaita icon theme](https://archlinux.org/packages/extra/any/adwaita-icon-theme/), as a fallback for missing icons
+- Runtime (optional): power-profiles-daemon/tuned-ppd/tlp-ppd (SystemControlsWidget)
 
 <details>
   <summary>Or, on your distro...</summary>
