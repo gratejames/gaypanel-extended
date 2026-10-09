@@ -115,7 +115,11 @@ impl PanelServer {
             move |mons, position, removed, added| {
                 PanelServer::init_wayland(&state);
                 if removed > 0 {
-                    let _mon = monitor_names.write().unwrap().remove(position as usize);
+                    if let Ok(mut names) = monitor_names.write()
+                        && !names.is_empty()
+                    {
+                        names.remove(position as usize);
+                    }
                     PanelServer::destroy_all(&application);
                     PanelServer::create_necessary(
                         &application,
