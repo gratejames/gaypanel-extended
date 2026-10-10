@@ -32,3 +32,4 @@ doobs-mpris = "0.2.0"
 once_cell = "1.21.4"
 spikeadw = { git = "https://codeberg.org/pastthepixels/spikeadw", version = "0.1.0" }
 system-tray = "0.8.9"
+async_bus = { git = "https://codeberg.org/pastthepixels/async_bus" }
