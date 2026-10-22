@@ -83,6 +83,8 @@ mod imp {
         #[template_child]
         pub indicator_mic: TemplateChild<gtk::Image>,
         #[template_child]
+        pub indicator_brightness: TemplateChild<gtk::Box>,
+        #[template_child]
         pub indicator_bluetooth: TemplateChild<gtk::Image>,
         #[template_child]
         pub indicator_wifi: TemplateChild<gtk::Image>,
@@ -108,6 +110,7 @@ mod imp {
 
         // Variables
         pub osd_timer_sound: RefCell<Option<SourceId>>,
+        pub osd_timer_brightness: RefCell<Option<SourceId>>,
     }
 
     impl SystemControlsWidget {
@@ -370,6 +373,18 @@ mod imp {
         }
 
         fn update_brightness(&self, brightness: f64) {
+            l_child!(self.indicator_brightness, gtk::Label)
+                .set_label(&format!("{}%", (brightness * 100.).round()));
+            // Show changes
+            if *self.highlight_updates.borrow() {
+                raise_indicator!(
+                    self.indicator_brightness.clone(),
+                    Some(l_child!(self.indicator_brightness, gtk::Label).clone()),
+                    &self.osd_timer_brightness
+                );
+            }
+
+            // Popover Indicators
             self.popover_brightness.set_visible(true);
             // Preventing floating point weirdness by clamping percentages. seriously intel wtf were (are) you smoking
             let rounded = (brightness * 100.).round() / 100.;

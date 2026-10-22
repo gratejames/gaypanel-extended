@@ -270,6 +270,19 @@ template $SystemControlsWidget: Box {
             Image indicator_bluetooth {
                 icon-name: "bluetooth";
             }
+          
+            // Brightness
+            Box indicator_brightness {
+                spacing: 4;
+
+                Image {
+                    icon-name: "display-brightness-symbolic";
+                }
+
+                Label {
+                    label: "100%";
+                }
+            }
 
             // Volume
             Box indicator_volume {
