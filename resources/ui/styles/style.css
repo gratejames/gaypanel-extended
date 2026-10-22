@@ -1,102 +1,102 @@
 @keyframes popover_open {
-  from {
-    opacity: 0;
-    transform: translateY(-10px) scale(0.95);
-  }
-  to {
-    opacity: 1;
-    transform: translateY(0px) scale(1);
-  }
+    from {
+        opacity: 0;
+        transform: translateY(-10px) scale(0.95);
+    }
+    to {
+        opacity: 1;
+        transform: translateY(0px) scale(1);
+    }
 }
 
 @keyframes spin {
-  from {
-    transform: rotate(0deg);
-  }
-  to {
-    transform: rotate(360deg);
-  }
+    from {
+        transform: rotate(0deg);
+    }
+    to {
+        transform: rotate(360deg);
+    }
 }
 
 /* Make the panel black, with a bold font */
 @media (prefers-color-scheme: light) {
-  window {
-    border-bottom: 1px solid var(--border-color);
-  }
+    window {
+        border-bottom: 1px solid var(--border-color);
+    }
 }
 
 @media (prefers-color-scheme: dark) {
-  :root {
-    --window-bg-color: black;
-    --window-fg-color: white;
-  }
+    :root {
+        --window-bg-color: black;
+        --window-fg-color: white;
+    }
 }
 
 .panel {
-  font-weight: bold;
-  font-size: 14px;
+    font-weight: bold;
+    font-size: 14px;
 }
 
 button.thin-pill {
-  padding-left: 12px;
-  padding-right: 12px;
-  border-radius: 24px;
+    padding-left: 12px;
+    padding-right: 12px;
+    border-radius: 24px;
 }
 
 /* Make buttons pills */
 button.widget {
-  padding: 2px 12px;
+    padding: 2px 12px;
 }
 
 /* Quick settings */
 
 .quick-settings button {
-  font-size: 14px;
-  min-height: 42px;
-  padding: 2px 16px;
-  min-width: 144px;
+    font-size: 14px;
+    min-height: 42px;
+    padding: 2px 16px;
+    min-width: 144px;
 }
 
 .quick-settings button .subtitle {
-  font-size: 10px;
+    font-size: 10px;
 }
 
 .quick-settings button:checked {
-  background: var(--accent-bg-color);
-  color: var(--accent-fg-color);
+    background: var(--accent-bg-color);
+    color: var(--accent-fg-color);
 }
 
 button.system-controls > box > .important {
-  background-color: alpha(currentColor, 0.2);
-  color: var(--warning-color);
-  padding: 0 12px;
-  border-radius: 12px;
+    background-color: alpha(currentColor, 0.2);
+    color: var(--warning-color);
+    padding: 0 12px;
+    border-radius: 12px;
 }
 
 button.system-controls > box > * {
-  transition: all 0.1s ease;
+    transition: all 0.1s ease;
 }
 
 flowboxchild {
-  background: transparent;
+    background: transparent;
 }
 
 /* Power menu */
 .power-menu {
-  background: alpha(currentColor, 0.1);
-  border-radius: 18px;
-  padding: 16px;
+	background: alpha(currentColor, 0.1);
+	border-radius: 18px;
+	padding: 16px;
 }
 
 .power-menu button {
-  border-radius: 14px;
-  padding: 8px 14px;
+	border-radius: 14px;
+	padding: 8px 14px;
 }
 
 .power-menu > box > image {
-  padding: 10px;
-  background: alpha(currentcolor, 0.1);
-  border-radius: 32px;
+	padding: 10px;
+	background: alpha(currentcolor, 0.1);
+	border-radius: 32px;
 }
 
 /*
@@ -104,134 +104,135 @@ flowboxchild {
   The main side effect of this is that the popover constantly moves to adjust to the button's width which is... yeah...
 */
 .clock-button {
-  min-width: 100px;
+    min-width: 100px;
 }
 
 /* Popover styling */
 popover.open > contents {
-  animation: popover_open 0.2s ease;
+    animation: popover_open 0.2s ease;
 }
 
 popover > contents {
-  border: 1px solid var(--border-color);
-  background: var(--dialog-bg-color);
-  padding: 18px;
-  border-radius: 24px;
+    border: 1px solid var(--border-color);
+    background: var(--dialog-bg-color);
+    padding: 18px;
+    border-radius: 24px;
 }
 
 popover {
-  margin: 16px;
+    margin: 16px;
 }
 
 /* Calendar styling */
 calendar label {
-  font-weight: bold;
-  font-size: 11pt;
-  font-variant-numeric: Normal;
-  padding: 0;
-  margin: 2pt;
-  min-width: 24pt;
-  min-height: 24pt;
-  transition: background 0.2s ease;
+    font-weight: bold;
+    font-size: 11pt;
+    font-variant-numeric: Normal;
+    padding: 0;
+    margin: 2pt;
+    min-width: 24pt;
+    min-height: 24pt;
+    transition: background 0.2s ease;
 }
 
 calendar label.day-number {
-  border-radius: 100%;
+    border-radius: 100%;
 }
 
 calendar label:focus {
-  border: unset;
-  outline: unset;
+    border: unset;
+    outline: unset;
 }
 
 calendar label:hover:not(:focus) {
-  background: alpha(currentColor, 0.1);
+    background: alpha(currentColor, 0.1);
 }
 
 calendar .horizontal {
-  border-bottom: unset;
+    border-bottom: unset;
 }
 
 calendar label.day-name {
-  color: alpha(var(--view-fg-color), 0.5);
-  margin: 0;
+    color: alpha(var(--view-fg-color), 0.5);
+    margin: 0;
 }
 
 calendar label.week-number {
-  color: alpha(var(--view-fg-color), 0.6);
-  border-radius: 100%;
+    color: alpha(var(--view-fg-color), 0.6);
+    border-radius: 100%;
 }
 
 calendar label.today:not(:focus) {
-  background: alpha(currentColor, 0.2);
-  box-shadow: unset;
+    background: alpha(currentColor, 0.2);
+    box-shadow: unset;
 }
 
 /* Workspaces theming */
 .workspaces {
-  padding: 2px 4px;
+    padding: 2px 4px;
 }
 
 .workspaces button {
-  color: white;
-  background: alpha(currentColor, 0.1);
-  border-radius: 24px;
-  padding: 2px 8px;
-  font-size: 11px;
-  transition:
-    0.1s ease padding,
-    margin;
-  min-height: 0;
+    color: white;
+    background: alpha(currentColor, 0.1);
+    border-radius: 24px;
+    padding: 2px 8px;
+    font-size: 11px;
+    transition:
+        0.1s ease padding,
+        margin;
+    min-height: 0;
 }
 
 .workspaces .selected {
-  background: var(--accent-bg);
-  padding: 2px 20px;
+    background: var(--accent-bg);
+    padding: 2px 20px;
 }
 
+
 .workspaces .urgent {
-  background: var(--warning-bg-color);
-  color: var(--warning-fg-color);
+    background: var(--warning-bg-color);
+    color: var(--warning-fg-color);
 }
 
 /* Make dialog containers have a slight transparency */
 window.dialog-container {
-  background: alpha(var(--window-bg-color), 0.6);
+    background: alpha(var(--window-bg-color), 0.6);
 }
 
 dialog scrolledwindow.card label {
-  padding: 8pt 12pt;
+    padding: 8pt 12pt;
 }
 
 /* MPRIS widget theming */
 button.mpris {
-  padding-top: 1px;
-  padding-bottom: 1px;
-  padding-left: 4px;
+    padding-top: 1px;
+    padding-bottom: 1px;
+    padding-left: 4px;
 }
 
 button.mpris.playing {
-  color: var(--accent-color);
+    color: var(--accent-color);
 }
 
 button.mpris.playing image.mpris-cover {
-  animation: spin 4s linear infinite;
+    animation: spin 4s linear infinite;
 }
 
 image.mpris-cover {
-  border-radius: 100%;
+    border-radius: 100%;
 }
 
 /* Linked styles ported to widgets */
 .linked:not(.vertical) > box:dir(ltr):not(:first-child) > button,
 .linked:not(.vertical) > box:dir(rtl):not(:last-child) > button {
-  border-top-left-radius: 0;
-  border-bottom-left-radius: 0;
-  margin-left: -1px;
+    border-top-left-radius: 0;
+    border-bottom-left-radius: 0;
+    margin-left: -1px;
 }
 
 .linked:not(.vertical) > box:dir(ltr):not(:last-child) > button,
 .linked:not(.vertical) > box:dir(rtl):not(:first-child) > button {
-  border-top-right-radius: 0;
-  border-bottom-right-radius: 0;
+    border-top-right-radius: 0;
+    border-bottom-right-radius: 0;
 }
