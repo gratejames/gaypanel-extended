@@ -11,6 +11,7 @@ mod imp {
 
     use doobs_mpris::types::Metadata;
     use gtk::glib::clone;
+    use spikeadw::marquee;
 
     use crate::{setup_css, widgets::runtime};
 
@@ -25,7 +26,7 @@ mod imp {
         #[template_child]
         pub button: TemplateChild<gtk::Button>,
         #[template_child]
-        pub song_title: TemplateChild<crate::widgets::marquee::Marquee>,
+        pub song_title: TemplateChild<marquee::Marquee>,
         #[template_child]
         pub status: TemplateChild<gtk::Image>,
         #[template_child]

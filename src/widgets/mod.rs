@@ -5,7 +5,6 @@ use tokio::runtime::Runtime;
 pub mod clock;
 pub mod command_button;
 pub mod controls;
-pub mod marquee;
 pub mod mpris;
 pub mod window;
 pub mod workspaces;
