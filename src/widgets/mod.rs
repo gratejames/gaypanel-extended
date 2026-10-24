@@ -21,6 +21,7 @@ macro_rules! setup_popover {
         popover.connect_show(|popover| {
             popover.add_css_class("open");
         });
+        // Connect close animation
         // Setup close action
         let action_group = gtk::gio::SimpleActionGroup::new();
         action_group.add_action_entries([gtk::gio::ActionEntry::builder("close")

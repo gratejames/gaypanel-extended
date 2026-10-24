@@ -63,6 +63,10 @@ mod imp {
                 ),
             );
             // Set up popover
+            self.popover.borrow().connect_hide(|p| {
+                println!("hiding");
+                p.set_visible(true);
+            });
             setup_popover!(self);
             // Tweak calendar widget
             self.popover.borrow().connect_show(|popover| {

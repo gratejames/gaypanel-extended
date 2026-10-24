@@ -11,7 +11,11 @@ use std::cell::RefCell;
 
 mod imp {
 
-    use gtk::glib::clone;
+    use std::time::Duration;
+
+    use adw::{CallbackAnimationTarget, TimedAnimation};
+    use gtk::glib::{clone, closure_local};
+    use spikeadw::revealer::{self, TransitionType};
 
     use super::*;
 
@@ -49,49 +53,62 @@ mod imp {
                 if is_confirm {
                     let window = adw::Window::new();
                     let dialog = adw::AlertDialog::new(
-                        Some("Run command..."),
+                        Some("Run Command"),
                         Some("Really run the following shell command?"),
                     );
-                    let label = gtk::Label::builder()
-                        .label(&command)
-                        .css_classes(["monospace".to_string()])
-                        .selectable(true)
-                        .build();
-                    let scroll = gtk::ScrolledWindow::builder()
-                        .child(&label)
-                        .css_classes(["card".to_string()])
-                        .width_request(400)
-                        .vscrollbar_policy(gtk::PolicyType::Never)
-                        .build();
                     // Close parent popover if it exists
                     let _ = this.activate_action("popover.close", None);
+                    // fading
+                    let animation = TimedAnimation::new(
+                        &window,
+                        0.0,
+                        1.0,
+                        200,
+                        CallbackAnimationTarget::new(clone!(
+                            #[strong]
+                            window,
+                            move |w| {
+                                window.set_opacity(w);
+                            }
+                        )),
+                    );
+                    animation.connect_done(clone!(
+                        #[strong]
+                        window,
+                        move |a| {
+                            if a.is_reverse() {
+                                window.close()
+                            }
+                        }
+                    ));
                     // init dialog
                     dialog.add_responses(&[("cancel", "_Cancel"), ("run", "_Run")]);
                     dialog.set_default_response(Some("cancel"));
                     dialog.set_response_appearance("run", adw::ResponseAppearance::Destructive);
                     dialog.set_close_response("cancel");
-                    dialog.set_extra_child(Some(&scroll));
-                    dialog.connect_response(
-                        Some("cancel"),
-                        clone!(
-                            #[strong]
-                            window,
-                            move |_, _| {
-                                window.close();
-                            }
-                        ),
-                    );
-                    dialog.connect_response(
-                        Some("run"),
-                        clone!(
-                            #[strong]
-                            window,
-                            move |_, _| {
-                                run(&command);
-                                window.close();
-                            }
-                        ),
-                    );
+                    dialog.set_extra_child(Some(
+                        &adw::Bin::builder()
+                            .child(
+                                &gtk::Label::builder()
+                                    .label(&command)
+                                    .css_classes(["monospace".to_string()])
+                                    .wrap(true)
+                                    .build(),
+                            )
+                            .css_classes(["card".to_string()])
+                            .build(),
+                    ));
+                    dialog.connect_response(Some("run"), move |_, _| {
+                        run(&command);
+                    });
+                    dialog.connect_closed(clone!(
+                        #[strong]
+                        animation,
+                        move |_| {
+                            animation.set_reverse(true);
+                            animation.play();
+                        }
+                    ));
                     // init container window
                     window.add_css_class("dialog-container");
                     window.init_layer_shell();
@@ -102,7 +119,9 @@ mod imp {
                         window.set_anchor(edge, true);
                     }
                     // present
+                    window.set_opacity(0.);
                     window.present();
+                    animation.play();
                     adw::prelude::AdwDialogExt::present(&dialog, Some(&window));
                 } else {
                     run(&command);

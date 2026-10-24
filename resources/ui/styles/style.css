@@ -20,7 +20,7 @@
 
 /* Make the panel black, with a bold font */
 @media (prefers-color-scheme: light) {
-    window {
+    .panel {
         border-bottom: 1px solid var(--border-color);
     }
 }
@@ -197,10 +197,10 @@ calendar label.today:not(:focus) {
 
 /* Make dialog containers have a slight transparency */
 window.dialog-container {
-    background: alpha(var(--window-bg-color), 0.6);
+    background: transparent;
 }
 
-dialog scrolledwindow.card label {
+dialog .card label {
     padding: 8pt 12pt;
 }
 
