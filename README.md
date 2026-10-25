@@ -18,6 +18,8 @@ A panel for Wayland compositors.
   <summary>Or some more previews, submitted from users...</summary>
 
   ![](resources/images/preview_benjae.png)
+
+  ![](resources/images/preview_Henry-Hiles.png) [(Config source)](https://git.federated.nexus/Henry-Hiles/nixos/src/branch/main/wrappers/desktop/gaypanel/default.nix)
   
   <small>*(Share your configs! I'd be happy to put up screenshots of them here.)*</small>
 </details>
