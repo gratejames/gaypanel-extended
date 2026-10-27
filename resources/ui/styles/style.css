@@ -185,7 +185,7 @@ calendar label.today:not(:focus) {
 }
 
 .workspaces .selected {
-    background: var(--accent-bg-color);
+    color: var(--accent-fg-color);
     padding: 2px 20px;
 }
 
