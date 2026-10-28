@@ -261,27 +261,29 @@ template $SystemControlsWidget: Box {
 
         Box {
             spacing: 12;
-            // WiFi
-            Image indicator_wifi {
-                icon-name: "network-wireless-signal-excellent";
-            }
-
-            // Bluetooth
-            Image indicator_bluetooth {
-                icon-name: "bluetooth";
-            }
-          
+            
             // Brightness
             Box indicator_brightness {
                 spacing: 4;
 
                 Image {
                     icon-name: "display-brightness-symbolic";
+                    visible: false;
                 }
 
                 Label {
                     label: "100%";
                 }
+            }
+
+            // Networks
+            Image indicator_networks {
+                icon-name: "network-wireless-signal-excellent";
+            }
+
+            // Bluetooth
+            Image indicator_bluetooth {
+                icon-name: "bluetooth";
             }
 
             // Volume
