@@ -32,12 +32,16 @@ mod imp {
     /// Label l is an Option that can optionally include a label, that will only show/hide with the `important` CSS class.
     macro_rules! raise_indicator {
         ($i:expr, $l:expr, $t:expr) => {
+            raise_indicator!($i, $l, $t, false);
+        };
+
+        ($i:expr, $l:expr, $t:expr, $hide:expr) => {
             let indicator = $i;
             let label = $l;
-            let vis = $i.is_visible();
+            let icon = f_child!($i, gtk::Image).clone();
             // Set "important" class
             $i.add_css_class("important");
-            $i.set_visible(true);
+            icon.set_visible(true);
             if let Some(ref label) = label {
                 label.set_visible(true);
             }
@@ -46,9 +50,9 @@ mod imp {
                 $t.borrow_mut()
                     .replace(glib::timeout_add_seconds_local(1, move || {
                         indicator.remove_css_class("important");
+                        icon.set_visible(!$hide);
                         if let Some(ref label) = label {
                             label.set_visible(false);
-                            indicator.set_visible(vis);
                         }
                         ControlFlow::Break
                     }))
@@ -90,7 +94,7 @@ mod imp {
         #[template_child]
         pub indicator_bluetooth: TemplateChild<gtk::Image>,
         #[template_child]
-        pub indicator_wifi: TemplateChild<gtk::Image>,
+        pub indicator_networks: TemplateChild<gtk::Image>,
         // Popover indicators
         #[template_child]
         pub popover_battery: TemplateChild<gtk::Box>,
@@ -337,7 +341,7 @@ mod imp {
 
         /// Update network indicator
         fn update_network(&self, network: NetworkStats) {
-            let indicator = self.indicator_wifi.clone();
+            let indicator = self.indicator_networks.clone();
             let popover_networks = self.popover_networks.clone();
             let popover_networks_box = f_child!(popover_networks, gtk::Box).clone();
             indicator.set_visible(network.wifi_on | network.eth_connected);
@@ -383,7 +387,8 @@ mod imp {
                 raise_indicator!(
                     self.indicator_brightness.clone(),
                     Some(l_child!(self.indicator_brightness, gtk::Label).clone()),
-                    &self.osd_timer_brightness
+                    &self.osd_timer_brightness,
+                    true
                 );
             }
 
