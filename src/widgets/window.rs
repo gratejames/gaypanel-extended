@@ -15,7 +15,9 @@ use gtk4_layer_shell::{Edge, Layer, LayerShell};
 mod imp {
     use std::cell::RefCell;
 
-    use crate::widgets::{command_button::CommandButton, workspaces::WorkspacesWidget};
+    use crate::widgets::{
+        command_button::CommandButton, tray::SystemTrayWidget, workspaces::WorkspacesWidget,
+    };
 
     use super::*;
 
@@ -42,6 +44,7 @@ mod imp {
             CommandButton::static_type();
             WorkspacesWidget::static_type();
             MprisWidget::static_type();
+            SystemTrayWidget::static_type();
             Self::bind_template(klass);
         }
 

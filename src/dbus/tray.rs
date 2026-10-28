@@ -1,16 +1,16 @@
-use async_broadcast::{Receiver, Sender};
-use system_tray::{client::Client, data::BaseMap, item::StatusNotifierItem, menu::TrayMenu};
+use async_bus::{Bus, Receiver};
+use system_tray::{client::Client, item::StatusNotifierItem, menu::TrayMenu};
 
-use crate::{bus, dbus::runtime};
+use crate::dbus::runtime;
 use lazy_static::lazy_static;
 
 lazy_static! {
-    static ref BUS: Sender<Event> = bus!();
+    static ref BUS: Bus<Event> = Bus::new(128);
 }
 
 type StatusItem = (StatusNotifierItem, Option<TrayMenu>);
 
-#[derive(Clone)]
+#[derive(Clone, Debug)]
 pub enum Event {
     Update(StatusItem),
     Add(StatusItem),
@@ -25,25 +25,28 @@ pub fn run() {
         let client = Client::new().await.unwrap();
         let mut tray_rx = client.subscribe();
 
+        let mut prev_items = client.items().lock().unwrap().clone();
         while let Ok(ev) = tray_rx.recv().await {
             let items = client.items().lock().unwrap().clone();
             match ev {
                 system_tray::client::Event::Update(address, _) => {
                     let item = items.get(&address).unwrap().clone();
-                    BUS.broadcast(Event::Update(item)).await.unwrap();
+                    BUS.queue(Event::Update(item)).await;
                 }
                 system_tray::client::Event::Add(address, _) => {
                     let item = items.get(&address).unwrap().clone();
-                    BUS.broadcast(Event::Add(item)).await.unwrap();
+                    BUS.queue(Event::Add(item)).await;
                 }
                 system_tray::client::Event::Remove(address) => {
-                    BUS.broadcast(Event::Remove(address)).await.unwrap();
+                    let id = prev_items.get(&address).unwrap().0.id.clone();
+                    BUS.queue(Event::Remove(id)).await;
                 }
             }
+            prev_items = items;
         }
     });
 }
 
-pub fn listen() -> Receiver<Event> {
-    BUS.new_receiver()
+pub fn rx() -> Receiver<Event> {
+    BUS.new_rx()
 }

@@ -3,11 +3,14 @@ use adw::subclass::prelude::*;
 use glib::Properties;
 use gtk::glib;
 use gtk::{CompositeTemplate, gio};
-use std::{cell::RefCell, time::Duration};
+use std::cell::RefCell;
+use system_tray::{item::StatusNotifierItem, menu::TrayMenu};
 
 mod imp {
 
     use gtk::glib::clone;
+
+    use crate::dbus::{self, tray::Event};
 
     use super::*;
 
@@ -21,54 +24,76 @@ mod imp {
 
     impl SystemTrayWidget {
         fn init_listener(&self) {
-            // let rx = wayland::workspaces::rx();
-            // glib::spawn_future_local(clone!(
-            //     #[strong(rename_to=obj)]
-            //     self.obj(),
-            //     async move {
-            //         // Recv loop
-            //         while let Ok(event) = rx.recv().await {
-            //             match event {
-            //                 wayland::workspaces::Event::Create => {
-            //                     let label = gtk::Button::new();
-            //                     label.set_valign(gtk::Align::Center);
-            //                     obj.append(&label);
-            //                 }
-            //                 wayland::workspaces::Event::Remove => {
-            //                     if let Some(child) = obj.first_child() {
-            //                         obj.remove(&child);
-            //                     }
-            //                 }
-            //                 // This is called after a create/remove event
-            //                 wayland::workspaces::Event::Update(workspaces) => {
-            //                     if let Some(mut child) =
-            //                         obj.first_child().and_downcast::<gtk::Button>()
-            //                     {
-            //                         let show_labels = obj.show_labels();
-            //                         for w in workspaces {
-            //                             WorkspacesWidget::update_label(
-            //                                 &child,
-            //                                 &w.0,
-            //                                 w.1,
-            //                                 show_labels,
-            //                                 &obj,
-            //                             );
-            //                             if let Some(sibling) =
-            //                                 child.next_sibling().and_downcast::<gtk::Button>()
-            //                             {
-            //                                 child = sibling;
-            //                             }
-            //                         }
-            //                     }
-            //                 }
-            //             }
-            //         }
-            //     }
-            // ));
+            let mut rx = dbus::tray::rx();
+            glib::spawn_future_local(clone!(
+                #[strong(rename_to=this)]
+                self.obj(),
+                async move {
+                    while let Some(event) = rx.recv().await {
+                        match event {
+                            Event::Add((item, menu)) => {
+                                if let Some(button) = this.imp().find_label(item.id.clone()) {
+                                    this.imp().update_label(&button, item);
+                                } else {
+                                    let button = gtk::Button::builder()
+                                        .valign(gtk::Align::Center)
+                                        .name(&item.id)
+                                        // TODO hardcoded pill style
+                                        .css_classes(["thin-pill", "widget", "flat"])
+                                        .build();
+                                    this.append(&button);
+                                    this.imp().update_label(&button, item);
+                                    if let Some(menu) = menu {
+                                        this.imp().update_menu_for_label(&button, menu);
+                                    }
+                                }
+                            }
+                            Event::Remove(id) => {
+                                if let Some(button) = this.imp().find_label(id) {
+                                    this.remove(&button);
+                                }
+                            }
+                            Event::Update((item, menu)) => {
+                                if let Some(button) = this.imp().find_label(item.id.clone()) {
+                                    this.imp().update_label(&button, item);
+                                    if let Some(menu) = menu {
+                                        this.imp().update_menu_for_label(&button, menu);
+                                    }
+                                }
+                            }
+                        }
+                    }
+                }
+            ));
         }
 
-        // Updates a label's information given tray info.
-        pub fn update_label(label: &gtk::Button, info: &WorkspaceInfo) {}
+        /// Updates a label's information given tray info.
+        pub fn update_label(&self, label: &gtk::Button, item: StatusNotifierItem) {
+            label.set_icon_name(&if let Some(name) = item.icon_name {
+                name
+            } else {
+                "neofox_floof-symbolic".to_string()
+            })
+        }
+
+        /// Updates a menu for a label
+        pub fn update_menu_for_label(&self, label: &gtk::Button, menu: TrayMenu) {
+            println!("update menu");
+        }
+
+        /// Finds a tray button given an ID.
+        pub fn find_label(&self, id: String) -> Option<gtk::Button> {
+            let mut child = self.obj().first_child();
+            while let Some(child_inner) = child {
+                if child_inner.widget_name() == id {
+                    return child_inner
+                        .downcast::<gtk::Button>()
+                        .map_or(None, |b| Some(b));
+                }
+                child = child_inner.next_sibling();
+            }
+            None
+        }
     }
 
     #[glib::object_subclass]
@@ -93,19 +118,7 @@ mod imp {
             self.init_listener();
         }
     }
-    impl WidgetImpl for SystemTrayWidget {
-        fn realize(&self) {
-            self.parent_realize();
-            // Populate self
-            // for w in wayland::workspaces::INFOS_CACHE.read().unwrap().iter() {
-            //     let label = gtk::Button::new();
-            //     label.set_valign(gtk::Align::Center);
-            //     WorkspacesWidget::update_label(&label, &w.0, w.1.clone(), show_labels, &obj);
-            //     obj.append(&label);
-            // }
-            // glib::ControlFlow::Break
-        }
-    }
+    impl WidgetImpl for SystemTrayWidget {}
     impl BoxImpl for SystemTrayWidget {}
 }
 

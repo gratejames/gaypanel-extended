@@ -12,21 +12,6 @@ mod system;
 mod wayland;
 mod widgets;
 
-#[macro_export]
-macro_rules! bus {
-    () => {{
-        let (tx, mut rx) = async_broadcast::broadcast(128);
-        // Put receiver in endless hell so the channel never dies
-        tokio::runtime::Runtime::new().unwrap().spawn(async move {
-            loop {
-                let _ = rx.recv().await;
-            }
-        });
-        // (Customise tx here)
-        tx
-    }};
-}
-
 fn activate(application: &gtk::Application, args: args::GaypanelArgs) {
     // Start listeners
     system::ppd::PpdModule::listen();
@@ -35,6 +20,7 @@ fn activate(application: &gtk::Application, args: args::GaypanelArgs) {
     system::network::NetworkModule::listen();
     system::brightness::BrightnessModule::listen();
     system::sound::VolumeModule::listen();
+    dbus::tray::run();
 
     let server = PanelServer::new(args.config);
     server.create_init(application);
