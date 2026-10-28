@@ -72,7 +72,7 @@ mod imp {
             label.set_icon_name(&if let Some(name) = item.icon_name {
                 name
             } else {
-                "neofox_floof-symbolic".to_string()
+                "application-x-executable-symbolic".to_string()
             })
         }
 
