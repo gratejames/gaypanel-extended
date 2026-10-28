@@ -6,10 +6,26 @@ use inotify::WatchMask;
 use crate::{panel_server::PanelServer, system::SystemModule};
 
 mod args;
+mod dbus;
 mod panel_server;
 mod system;
 mod wayland;
 mod widgets;
+
+#[macro_export]
+macro_rules! bus {
+    () => {{
+        let (tx, mut rx) = async_broadcast::broadcast(128);
+        // Put receiver in endless hell so the channel never dies
+        tokio::runtime::Runtime::new().unwrap().spawn(async move {
+            loop {
+                let _ = rx.recv().await;
+            }
+        });
+        // (Customise tx here)
+        tx
+    }};
+}
 
 fn activate(application: &gtk::Application, args: args::GaypanelArgs) {
     // Start listeners
