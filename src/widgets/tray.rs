@@ -106,7 +106,7 @@ mod imp {
             // glib::ControlFlow::Break
         }
     }
-    impl BoxImpl for WorkspacesWidget {}
+    impl BoxImpl for SystemTrayWidget {}
 }
 
 glib::wrapper! {
