@@ -34,8 +34,10 @@ mod imp {
         ($i:expr, $l:expr, $t:expr) => {
             let indicator = $i;
             let label = $l;
+            let vis = $i.is_visible();
             // Set "important" class
             $i.add_css_class("important");
+            $i.set_visible(true);
             if let Some(ref label) = label {
                 label.set_visible(true);
             }
@@ -46,6 +48,7 @@ mod imp {
                         indicator.remove_css_class("important");
                         if let Some(ref label) = label {
                             label.set_visible(false);
+                            indicator.set_visible(vis);
                         }
                         ControlFlow::Break
                     }))
