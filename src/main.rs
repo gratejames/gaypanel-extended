@@ -6,6 +6,7 @@ use inotify::WatchMask;
 use crate::{panel_server::PanelServer, system::SystemModule};
 
 mod args;
+mod dbus;
 mod panel_server;
 mod system;
 mod wayland;
@@ -19,6 +20,7 @@ fn activate(application: &gtk::Application, args: args::GaypanelArgs) {
     system::network::NetworkModule::listen();
     system::brightness::BrightnessModule::listen();
     system::sound::VolumeModule::listen();
+    dbus::tray::run();
 
     let server = PanelServer::new(args.config);
     server.create_init(application);

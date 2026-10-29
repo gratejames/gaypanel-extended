@@ -108,18 +108,18 @@ flowboxchild {
 }
 
 /* Popover styling */
-popover.open > contents {
+popover.window.open > contents {
     animation: popover_open 0.2s ease;
 }
 
-popover > contents {
+popover.window > contents {
     border: 1px solid var(--border-color);
     background: var(--dialog-bg-color);
     padding: 18px;
     border-radius: 24px;
 }
 
-popover {
+popover.window {
     margin: 16px;
 }
 

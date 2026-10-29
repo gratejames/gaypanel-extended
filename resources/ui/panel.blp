@@ -31,11 +31,17 @@ template $GayPanel: Adw.ApplicationWindow {
         }
 
         [end]
-        $SystemControlsWidget {
-            styles[
-                "pill",
-                "flat"
-            ]
+        Box {
+            spacing: 8;
+
+            $SystemTrayWidget {}
+            
+            $SystemControlsWidget {
+                styles[
+                    "pill",
+                    "flat"
+                ]
+            }
         }
     }
 }
