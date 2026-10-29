@@ -23,7 +23,7 @@ mod imp {
         system::{SystemModule, sound::VolumeStats},
         widgets::command_button::CommandButton,
     };
-    use glib::{ControlFlow, SourceId};
+    use glib::{ControlFlow, SourceId, closure_local};
     use gtk::{Label, gio::MenuModel};
 
     use super::*;
@@ -31,17 +31,30 @@ mod imp {
     /// Adds an `important` class to a widget for 500 milliseconds, before hiding it. This is to indicate that it's been updated.
     /// Label l is an Option that can optionally include a label, that will only show/hide with the `important` CSS class.
     macro_rules! raise_indicator {
-        ($i:expr, $l:expr, $t:expr) => {
-            raise_indicator!($i, $l, $t, false);
+        ($r:expr, $t:expr) => {
+            let revealer = $r;
+            if !revealer.reveals_child() {
+                revealer.set_reveals_child(true);
+            }
+            // Remove old timers/set new timer
+            if let Some(old) =
+                $t.borrow_mut()
+                    .replace(glib::timeout_add_seconds_local(1, move || {
+                        revealer.set_reveals_child(false);
+                        ControlFlow::Break
+                    }))
+            {
+                if let Some(source) = glib::MainContext::default().find_source_by_id(&old) {
+                    source.destroy()
+                }
+            }
         };
 
-        ($i:expr, $l:expr, $t:expr, $hide:expr) => {
+        ($i:expr, $l:expr, $t:expr) => {
             let indicator = $i;
             let label = $l;
-            let icon = f_child!($i, gtk::Image).clone();
             // Set "important" class
             $i.add_css_class("important");
-            icon.set_visible(true);
             if let Some(ref label) = label {
                 label.set_visible(true);
             }
@@ -50,7 +63,6 @@ mod imp {
                 $t.borrow_mut()
                     .replace(glib::timeout_add_seconds_local(1, move || {
                         indicator.remove_css_class("important");
-                        icon.set_visible(!$hide);
                         if let Some(ref label) = label {
                             label.set_visible(false);
                         }
@@ -61,6 +73,26 @@ mod imp {
                     source.destroy()
                 }
             }
+        };
+    }
+
+    macro_rules! init_indicator_revealer {
+        ($r:expr) => {
+            $r.set_transitions_in(&[
+                spikeadw::revealer::TransitionType::SlideRight(100),
+                spikeadw::revealer::TransitionType::Crossfade(100),
+            ]);
+            $r.set_transitions_out(&[
+                spikeadw::revealer::TransitionType::SlideRight(100),
+                spikeadw::revealer::TransitionType::Crossfade(100),
+            ]);
+            $r.connect_closure(
+                "child-revealed",
+                true,
+                closure_local!(move |r: spikeadw::revealer::Revealer| {
+                    // r.set_visible(r.reveals_child());
+                }),
+            );
         };
     }
 
@@ -90,7 +122,7 @@ mod imp {
         #[template_child]
         pub indicator_mic: TemplateChild<gtk::Image>,
         #[template_child]
-        pub indicator_brightness: TemplateChild<gtk::Box>,
+        pub indicator_brightness: TemplateChild<spikeadw::revealer::Revealer>,
         #[template_child]
         pub indicator_bluetooth: TemplateChild<gtk::Image>,
         #[template_child]
@@ -380,15 +412,13 @@ mod imp {
         }
 
         fn update_brightness(&self, brightness: f64) {
-            l_child!(self.indicator_brightness, gtk::Label)
+            l_child!(l_child!(self.indicator_brightness, gtk::Box), gtk::Label)
                 .set_label(&format!("{}%", (brightness * 100.).round()));
             // Show changes
             if *self.highlight_updates.borrow() {
                 raise_indicator!(
                     self.indicator_brightness.clone(),
-                    Some(l_child!(self.indicator_brightness, gtk::Label).clone()),
-                    &self.osd_timer_brightness,
-                    true
+                    &self.osd_timer_brightness
                 );
             }
 
@@ -561,6 +591,7 @@ mod imp {
             self.connect_all();
             self.init_update_timer();
             self.init_sound_scroll();
+            init_indicator_revealer!(self.indicator_brightness);
             setup_popover!(self);
             // Connect popover hide
             self.popover.borrow().connect_hide(clone!(

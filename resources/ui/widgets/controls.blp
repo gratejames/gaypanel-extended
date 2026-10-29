@@ -264,16 +264,20 @@ template $SystemControlsWidget: Box {
             spacing: 12;
             
             // Brightness
-            Box indicator_brightness {
-                spacing: 4;
+            $Revealer indicator_brightness {
+                Box {
+                    spacing: 4;
+                    styles[
+                        "important"
+                    ]
 
-                Image {
-                    icon-name: "display-brightness-symbolic";
-                    visible: false;
-                }
+                    Image {
+                        icon-name: "display-brightness-symbolic";
+                    }
 
-                Label {
-                    label: "100%";
+                    Label {
+                        label: "100%";
+                    }
                 }
             }
 
