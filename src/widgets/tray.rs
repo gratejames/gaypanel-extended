@@ -1,7 +1,8 @@
+use crate::dbus::tray::Action;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use glib::Properties;
-use gtk::glib;
+use gtk::glib::{self, Variant};
 use gtk::{CompositeTemplate, gio};
 use gtk::{
     Orientation,
@@ -13,8 +14,15 @@ use system_tray::menu::MenuItem;
 use system_tray::{item::StatusNotifierItem, menu::TrayMenu};
 
 use crate::dbus::{self, tray::Event};
+use std::collections::HashMap;
+
+use gtk::{
+    gio::{ActionEntry, SimpleActionGroup},
+    glib::VariantTy,
+};
 
 mod imp {
+
     use super::*;
 
     #[derive(Debug, Default, Properties, CompositeTemplate)]
@@ -25,6 +33,8 @@ mod imp {
         // pub show_all_outputs: RefCell<bool>,
         buttons: RefCell<Vec<gtk::Button>>,
         menus: RefCell<Vec<gtk::PopoverMenu>>,
+        // For sending actions
+        tx: RefCell<Option<async_channel::Sender<Action>>>,
     }
 
     impl SystemTrayWidget {
@@ -56,7 +66,7 @@ mod imp {
                                     this.imp().menus.borrow_mut().push(popover.clone());
                                     this.imp().update_label(&button, item);
                                     if let Some(menu) = menu {
-                                        this.imp().update_menu(&popover, menu);
+                                        this.imp().update_menu(&popover, menu).await;
                                     }
                                     button.connect_clicked(move |_| {
                                         popover.popup();
@@ -80,7 +90,7 @@ mod imp {
                                 if let Some(popover) = this.imp().find_menu(item.id.clone())
                                     && let Some(menu) = menu
                                 {
-                                    this.imp().update_menu(&popover, menu);
+                                    this.imp().update_menu(&popover, menu).await;
                                 }
                                 if let Some(button) = this.imp().find_button(item.id.clone()) {
                                     this.imp().update_label(&button, item);
@@ -90,6 +100,39 @@ mod imp {
                     }
                 }
             ));
+        }
+
+        pub fn init_actions(&self) {
+            let group = SimpleActionGroup::new();
+            group.add_action_entries([ActionEntry::builder("activate")
+                .parameter_type(Some(VariantTy::TUPLE))
+                .activate(clone!(
+                    #[strong(rename_to=this)]
+                    self.obj(),
+                    move |_, _, p| {
+                        if let Ok(tx) = this.imp().tx.try_borrow()
+                            && let Some(tx) = tx.clone()
+                            && let Some(param) = p
+                            && let Ok(Some(address)) = param.try_child_get::<String>(0)
+                            && let Ok(Some(menu_path)) = param.try_child_get::<String>(1)
+                            && let Ok(Some(submenu_id)) = param.try_child_get::<i32>(2)
+                        {
+                            glib::spawn_future(async move {
+                                tx.send(Action::Activate(
+                                    system_tray::client::ActivateRequest::MenuItem {
+                                        address,
+                                        menu_path,
+                                        submenu_id,
+                                    },
+                                ))
+                                .await
+                                .unwrap();
+                            });
+                        }
+                    }
+                ))
+                .build()]);
+            self.obj().insert_action_group("tray", Some(&group));
         }
 
         /// Updates a label's information given tray info.
@@ -102,8 +145,15 @@ mod imp {
         }
 
         /// Updates a menu for a label
-        pub fn update_menu(&self, popover: &gtk::PopoverMenu, tray_menu: TrayMenu) {
-            popover.set_menu_model(Some(&gmenu_from_tray(tray_menu.submenus)));
+        pub async fn update_menu(&self, popover: &gtk::PopoverMenu, tray_menu: TrayMenu) {
+            let id = popover.widget_name().to_string();
+            let (Some(address), Some(path)) = (
+                dbus::tray::lookup_address(&id).await,
+                dbus::tray::lookup_menu_path(&id).await,
+            ) else {
+                return;
+            };
+            popover.set_menu_model(Some(&gmenu_from_tray(tray_menu.submenus, &address, &path)));
         }
 
         /// Finds a tray button given an ID.
@@ -145,6 +195,8 @@ mod imp {
         fn constructed(&self) {
             self.parent_constructed();
             self.init_listener();
+            self.init_actions();
+            self.tx.replace(Some(dbus::tray::tx()));
         }
     }
     impl WidgetImpl for SystemTrayWidget {}
@@ -163,7 +215,7 @@ impl SystemTrayWidget {
     }
 }
 
-fn gmenu_from_tray(items: Vec<MenuItem>) -> Menu {
+fn gmenu_from_tray(items: Vec<MenuItem>, address: &str, path: &str) -> Menu {
     let menu = Menu::new();
     let mut section = Menu::new();
     for item in items {
@@ -179,11 +231,25 @@ fn gmenu_from_tray(items: Vec<MenuItem>) -> Menu {
                     if let Some(icon_name) = item.icon_name {
                         g_item.set_icon(&ThemedIcon::from_names(&[&icon_name]));
                     }
+                    g_item.set_action_and_target_value(
+                        Some("tray.activate"),
+                        Some(
+                            &(
+                                address.to_string().to_variant(),
+                                path.to_string().to_variant(),
+                                item.id.to_variant(),
+                            )
+                                .into(),
+                        ),
+                    );
                     section.append_item(&g_item);
                 }
             }
         } else {
-            menu.append_submenu(item.label.as_deref(), &gmenu_from_tray(item.submenu));
+            menu.append_submenu(
+                item.label.as_deref(),
+                &gmenu_from_tray(item.submenu, address, path),
+            );
         }
     }
     if section.n_items() > 0 {
