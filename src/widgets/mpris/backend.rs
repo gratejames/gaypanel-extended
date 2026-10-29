@@ -66,7 +66,7 @@ async fn check_listen(
     listen_tx: Sender<Event>,
 ) -> Option<(stream::AbortHandle, stream::AbortHandle)> {
     if let Ok(players) = enumerator.players().await
-        && let Some(playing) = get_active(&conn, players).await
+        && let Some(playing) = get_active(conn, players).await
     {
         let sender = {
             let playing = playing.clone();

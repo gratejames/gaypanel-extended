@@ -2,7 +2,7 @@ use crate::dbus::tray::Action;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use glib::Properties;
-use gtk::glib::{self, Variant};
+use gtk::glib::{self};
 use gtk::{CompositeTemplate, gio};
 use gtk::{
     Orientation,
@@ -14,7 +14,6 @@ use system_tray::menu::MenuItem;
 use system_tray::{item::StatusNotifierItem, menu::TrayMenu};
 
 use crate::dbus::{self, tray::Event};
-use std::collections::HashMap;
 
 use gtk::{
     gio::{ActionEntry, SimpleActionGroup},

@@ -1,6 +1,6 @@
 use alsa::{
     Mixer, PollDescriptors,
-    mixer::{Selem, SelemChannelId, SelemId},
+    mixer::{Selem, SelemChannelId},
     poll::{self, Flags},
 };
 

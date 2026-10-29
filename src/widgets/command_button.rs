@@ -11,11 +11,11 @@ use std::cell::RefCell;
 
 mod imp {
 
-    use std::time::Duration;
+    
 
     use adw::{CallbackAnimationTarget, TimedAnimation};
-    use gtk::glib::{clone, closure_local};
-    use spikeadw::revealer::{self, TransitionType};
+    use gtk::glib::clone;
+    
 
     use super::*;
 
