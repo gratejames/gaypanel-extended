@@ -33,6 +33,7 @@ mod imp {
     macro_rules! raise_indicator {
         ($r:expr, $t:expr) => {
             let revealer = $r;
+            revealer.set_visible(true);
             if !revealer.reveals_child() {
                 revealer.set_reveals_child(true);
             }
@@ -90,7 +91,7 @@ mod imp {
                 "child-revealed",
                 true,
                 closure_local!(move |r: spikeadw::revealer::Revealer| {
-                    // r.set_visible(r.reveals_child());
+                    r.set_visible(r.reveals_child());
                 }),
             );
         };
