@@ -37,70 +37,63 @@ mod imp {
     }
 
     impl SystemTrayWidget {
-        fn init_listener(&self) {
-            let mut rx = dbus::tray::rx();
-            glib::spawn_future_local(clone!(
-                #[strong(rename_to=this)]
-                self.obj(),
-                async move {
-                    while let Some(event) = rx.recv().await {
-                        match event {
-                            Event::Add((item, menu)) => {
-                                if let Some(button) = this.imp().find_button(item.id.clone()) {
-                                    this.imp().update_label(&button, item);
-                                } else {
-                                    let button = gtk::Button::builder()
-                                        .valign(gtk::Align::Center)
-                                        .name(&item.id)
-                                        // TODO hardcoded pill style
-                                        .css_classes(["thin-pill", "widget", "flat"])
-                                        .build();
-                                    let popover = gtk::PopoverMenu::from_model(MenuModel::NONE);
-                                    let container = gtk::Box::new(Orientation::Vertical, 0);
-                                    popover.set_widget_name(&item.id);
-                                    container.append(&popover);
-                                    container.append(&button);
-                                    this.append(&container);
-                                    this.imp().buttons.borrow_mut().push(button.clone());
-                                    this.imp().menus.borrow_mut().push(popover.clone());
-                                    this.imp().update_label(&button, item);
-                                    if let Some(menu) = menu {
-                                        this.imp().update_menu(&popover, menu).await;
-                                    }
-                                    button.connect_clicked(move |_| {
-                                        popover.popup();
-                                    });
-                                }
-                            }
-                            Event::Remove(id) => {
-                                let mut buttons = this.imp().buttons.borrow_mut();
-                                let mut menus = this.imp().menus.borrow_mut();
-                                let (Some(m), Some(b)) = (
-                                    menus.iter().position(|m| m.widget_name() == id),
-                                    buttons.iter().position(|b| b.widget_name() == id),
-                                ) else {
-                                    return;
-                                };
-                                this.remove(&buttons[b].parent().unwrap());
-                                buttons.remove(b);
-                                menus.remove(m);
-                            }
-                            Event::Update((item, menu)) => {
-                                if let Some(popover) = this.imp().find_menu(item.id.clone())
-                                    && let Some(menu) = menu
-                                {
-                                    this.imp().update_menu(&popover, menu).await;
-                                }
-                                if let Some(button) = this.imp().find_button(item.id.clone()) {
-                                    this.imp().update_label(&button, item);
-                                }
-                            }
+        /// Handles a dbus tray event.
+        async fn handle(&self, event: dbus::tray::Event) {
+            match event {
+                Event::Add((item, menu)) => {
+                    if let Some(button) = self.find_button(item.id.clone()) {
+                        self.update_label(&button, item);
+                    } else {
+                        let button = gtk::Button::builder()
+                            .valign(gtk::Align::Center)
+                            .name(&item.id)
+                            // TODO hardcoded pill style
+                            .css_classes(["thin-pill", "widget", "flat"])
+                            .build();
+                        let popover = gtk::PopoverMenu::from_model(MenuModel::NONE);
+                        let container = gtk::Box::new(Orientation::Vertical, 0);
+                        popover.set_widget_name(&item.id);
+                        container.append(&popover);
+                        container.append(&button);
+                        self.obj().append(&container);
+                        self.buttons.borrow_mut().push(button.clone());
+                        self.menus.borrow_mut().push(popover.clone());
+                        self.update_label(&button, item);
+                        if let Some(menu) = menu {
+                            self.update_menu(&popover, menu).await;
                         }
+                        button.connect_clicked(move |_| {
+                            popover.popup();
+                        });
                     }
                 }
-            ));
+                Event::Remove(id) => {
+                    let mut buttons = self.buttons.borrow_mut();
+                    let mut menus = self.menus.borrow_mut();
+                    let (Some(m), Some(b)) = (
+                        menus.iter().position(|m| m.widget_name() == id),
+                        buttons.iter().position(|b| b.widget_name() == id),
+                    ) else {
+                        return;
+                    };
+                    self.obj().remove(&buttons[b].parent().unwrap());
+                    buttons.remove(b);
+                    menus.remove(m);
+                }
+                Event::Update((item, menu)) => {
+                    if let Some(popover) = self.find_menu(item.id.clone())
+                        && let Some(menu) = menu
+                    {
+                        self.update_menu(&popover, menu).await;
+                    }
+                    if let Some(button) = self.find_button(item.id.clone()) {
+                        self.update_label(&button, item);
+                    }
+                }
+            }
         }
 
+        /// Initialises gtk actions so menus can call `tray.activate` to activate dbus::tray menu items
         pub fn init_actions(&self) {
             let group = SimpleActionGroup::new();
             group.add_action_entries([ActionEntry::builder("activate")
@@ -192,10 +185,24 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for SystemTrayWidget {
         fn constructed(&self) {
+            let mut rx = dbus::tray::rx();
             self.parent_constructed();
-            self.init_listener();
             self.init_actions();
             self.tx.replace(Some(dbus::tray::tx()));
+            glib::spawn_future_local(clone!(
+                #[strong(rename_to=this)]
+                self.obj(),
+                async move {
+                    // First receive event backlog
+                    for event in dbus::tray::cache().await {
+                        this.imp().handle(event).await;
+                    }
+                    // Then listen for new events
+                    while let Some(event) = rx.recv().await {
+                        this.imp().handle(event).await
+                    }
+                }
+            ));
         }
     }
     impl WidgetImpl for SystemTrayWidget {}

@@ -17,6 +17,8 @@ lazy_static! {
         async_channel::Sender<Action>,
         async_channel::Receiver<Action>
     ) = async_channel::unbounded::<Action>();
+    // Cache
+    static ref CACHE : Mutex<Vec<Event>> = Mutex::new(vec![]);
     // Stores some global information that should really just be in menu/item structs. Bwah
     pub static ref address_table: Mutex<HashMap<String, String>> = Mutex::new(HashMap::default());
     pub static ref menu_path_table: Mutex<HashMap<String, String>> = Mutex::new(HashMap::default());
@@ -73,10 +75,12 @@ pub fn run() {
                         .lock()
                         .await
                         .insert(item.0.id.clone(), address);
+                    CACHE.lock().await.push(Event::Add(item.clone()));
                     BUS.queue(Event::Add(item)).await;
                 }
                 system_tray::client::Event::Remove(address) => {
                     let id = prev_items.get(&address).unwrap().0.id.clone();
+                    CACHE.lock().await.push(Event::Remove(id.clone()));
                     BUS.queue(Event::Remove(id)).await;
                 }
             }
@@ -101,4 +105,8 @@ pub async fn lookup_address(id: &String) -> Option<String> {
 pub async fn lookup_menu_path(id: &String) -> Option<String> {
     let paths = menu_path_table.lock().await;
     paths.get(id).cloned()
+}
+
+pub async fn cache() -> Vec<Event> {
+    CACHE.lock().await.clone()
 }
