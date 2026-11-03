@@ -8,7 +8,7 @@ use system_tray::{
 use tokio::sync::Mutex;
 use tokio::sync::broadcast::{self, Receiver, Sender};
 
-use crate::{RUNTIME, dbus::runtime};
+use crate::RUNTIME;
 use lazy_static::lazy_static;
 
 lazy_static! {

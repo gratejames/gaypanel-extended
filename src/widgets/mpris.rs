@@ -4,7 +4,6 @@ use glib::Properties;
 use gtk::CompositeTemplate;
 use gtk::glib;
 use std::cell::RefCell;
-pub mod backend;
 
 mod imp {
     use std::sync::RwLock;
@@ -13,7 +12,11 @@ mod imp {
     use gtk::glib::clone;
     use spikeadw::marquee;
 
-    use crate::{RUNTIME, setup_css, widgets::runtime};
+    use crate::{
+        RUNTIME,
+        dbus::mpris::{self, Action, Event},
+        setup_css,
+    };
 
     use super::*;
 
@@ -82,50 +85,54 @@ mod imp {
             }
         }
 
-        fn update_status(&self, status: backend::Event) {
+        fn update_status(&self, status: Event) {
             self.status.set_icon_name(Some(match status {
-                backend::Event::Pause => "media-playback-pause-symbolic",
-                backend::Event::Play => "media-playback-start-symbolic",
+                Event::Pause => "media-playback-pause-symbolic",
+                Event::Play => "media-playback-start-symbolic",
                 _ => "media-playback-stop-symbolic",
             }));
             self.button.remove_css_class("paused");
             self.button.remove_css_class("playing");
             self.button.remove_css_class("stopped");
             self.button.add_css_class(match status {
-                backend::Event::Pause => "paused",
-                backend::Event::Play => "playing",
+                Event::Pause => "paused",
+                Event::Play => "playing",
                 _ => "stopped",
             });
         }
 
         fn init_backend(&self) {
-            let (listen_rx, action_tx) = backend::run();
-            // Updates the widget
+            let mut listen_rx = mpris::rx();
+            let action_tx = mpris::tx();
             glib::spawn_future_local(clone!(
                 #[strong(rename_to=this)]
                 self.obj(),
                 async move {
-                    while let Ok(event) = listen_rx.recv().await {
+                    loop {
+                        let event = match listen_rx.recv().await {
+                            Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                            Err(_) => continue,
+                            Ok(e) => e,
+                        };
                         match event {
-                            backend::Event::Destroyed => this.set_visible(false),
-                            backend::Event::Created => {
+                            Event::Destroyed => this.set_visible(false),
+                            Event::Created => {
                                 this.set_visible(true);
                             }
-                            backend::Event::Pause => {
-                                this.imp().update_status(backend::Event::Pause)
-                            }
-                            backend::Event::Play => this.imp().update_status(backend::Event::Play),
-                            backend::Event::Stop => this.imp().update_status(backend::Event::Stop),
-                            backend::Event::Metadata(ref metadata) => {
-                                this.imp().update_metadata(metadata)
-                            }
+                            Event::Pause => this.imp().update_status(Event::Pause),
+                            Event::Play => this.imp().update_status(Event::Play),
+                            Event::Stop => this.imp().update_status(Event::Stop),
+                            Event::Metadata(ref metadata) => this.imp().update_metadata(metadata),
                         }
                     }
                 }
             ));
             // Connect button
             self.button.connect_clicked(move |_| {
-                action_tx.send_blocking(backend::Action::PlayPause).unwrap();
+                let tx = action_tx.clone();
+                glib::spawn_future_local(async move {
+                    tx.send(Action::PlayPause).await.unwrap();
+                });
             });
         }
     }
