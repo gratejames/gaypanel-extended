@@ -18,7 +18,7 @@ lazy_static! {
         async_channel::Receiver<Action>
     ) = async_channel::unbounded::<Action>();
     // Cache
-    static ref CACHE : Mutex<Vec<Event>> = Mutex::new(vec![]);
+    static ref CACHE : Mutex<Vec<StatusItem>> = Mutex::new(vec![]);
     // Stores some global information that should really just be in menu/item structs. Bwah
     pub static ref address_table: Mutex<HashMap<String, String>> = Mutex::new(HashMap::default());
     pub static ref menu_path_table: Mutex<HashMap<String, String>> = Mutex::new(HashMap::default());
@@ -62,6 +62,14 @@ pub fn run() {
                 system_tray::client::Event::Update(address, event) => {
                     let item = items.get(&address).unwrap().clone();
 
+                    // If an item in the cache is being updated, replace it
+                    if let mut cache = CACHE.lock().await
+                        && let Some(position) = cache.iter().position(|i| i.0.id == item.0.id)
+                    {
+                        cache.remove(position);
+                        cache.push(item.clone());
+                    }
+
                     match event {
                         UpdateEvent::MenuConnect(path) => {
                             menu_path_table.lock().await.insert(item.0.id.clone(), path);
@@ -75,12 +83,18 @@ pub fn run() {
                         .lock()
                         .await
                         .insert(item.0.id.clone(), address);
-                    CACHE.lock().await.push(Event::Add(item.clone()));
+                    CACHE.lock().await.push(item.clone()); // Add to cache
                     BUS.queue(Event::Add(item)).await;
                 }
                 system_tray::client::Event::Remove(address) => {
                     let id = prev_items.get(&address).unwrap().0.id.clone();
-                    CACHE.lock().await.push(Event::Remove(id.clone()));
+                    // Remove from cache
+                    if let mut cache = CACHE.lock().await
+                        && let Some(position) = cache.iter().position(|item| item.0.id == id)
+                    {
+                        cache.remove(position);
+                    }
+                    // Queue event
                     BUS.queue(Event::Remove(id)).await;
                 }
             }
@@ -108,5 +122,10 @@ pub async fn lookup_menu_path(id: &String) -> Option<String> {
 }
 
 pub async fn cache() -> Vec<Event> {
-    CACHE.lock().await.clone()
+    CACHE
+        .lock()
+        .await
+        .iter()
+        .map(|item| Event::Add(item.clone()))
+        .collect()
 }
