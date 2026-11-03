@@ -244,14 +244,6 @@ dependencies = [
 ]
 
 [[package]]
-name = "async_bus"
-version = "0.1.0"
-source = "git+https://codeberg.org/pastthepixels/async_bus#a4084a41cd4e3890115154f2ea36c735ae71079b"
-dependencies = [
- "tokio",
-]
-
-[[package]]
 name = "atomic-waker"
 version = "1.1.2"
 source = "registry+https://github.com/rust-lang/crates.io-index"
@@ -963,7 +955,6 @@ dependencies = [
  "alsa",
  "arg",
  "async-channel",
- "async_bus",
  "battery",
  "bluer",
  "chrono",

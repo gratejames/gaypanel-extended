@@ -198,8 +198,14 @@ mod imp {
                         this.imp().handle(event).await;
                     }
                     // Then listen for new events
-                    while let Some(event) = rx.recv().await {
-                        this.imp().handle(event).await
+                    loop {
+                        this.imp()
+                            .handle(match rx.recv().await {
+                                Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
+                                Err(_) => continue,
+                                Ok(e) => e,
+                            })
+                            .await
                     }
                 }
             ));

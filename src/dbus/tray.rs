@@ -1,18 +1,22 @@
 use std::{collections::HashMap, fmt::Debug, sync::Arc};
 
-use async_bus::{Bus, Receiver};
 use system_tray::{
     client::{ActivateRequest, Client, UpdateEvent},
     item::StatusNotifierItem,
     menu::TrayMenu,
 };
 use tokio::sync::Mutex;
+use tokio::sync::broadcast::{self, Receiver, Sender};
 
 use crate::dbus::runtime;
 use lazy_static::lazy_static;
 
 lazy_static! {
-    static ref BUS: Bus<Event> = Bus::new(128);
+    static ref BUS: Sender<Event> = {
+        let (tx, rx) = broadcast::channel(32);
+        drop(rx);
+        tx
+    };
     static ref ACTIONS: (
         async_channel::Sender<Action>,
         async_channel::Receiver<Action>
@@ -74,7 +78,9 @@ pub fn run() {
                         UpdateEvent::MenuConnect(path) => {
                             menu_path_table.lock().await.insert(item.0.id.clone(), path);
                         }
-                        _ => BUS.queue(Event::Update(item)).await,
+                        _ => {
+                            let _ = BUS.send(Event::Update(item));
+                        }
                     }
                 }
                 system_tray::client::Event::Add(address, _) => {
@@ -84,7 +90,7 @@ pub fn run() {
                         .await
                         .insert(item.0.id.clone(), address);
                     CACHE.lock().await.push(item.clone()); // Add to cache
-                    BUS.queue(Event::Add(item)).await;
+                    let _ = BUS.send(Event::Add(item));
                 }
                 system_tray::client::Event::Remove(address) => {
                     let id = prev_items.get(&address).unwrap().0.id.clone();
@@ -95,7 +101,7 @@ pub fn run() {
                         cache.remove(position);
                     }
                     // Queue event
-                    BUS.queue(Event::Remove(id)).await;
+                    let _ = BUS.send(Event::Remove(id));
                 }
             }
             prev_items = items;
@@ -104,7 +110,7 @@ pub fn run() {
 }
 
 pub fn rx() -> Receiver<Event> {
-    BUS.new_rx()
+    BUS.subscribe()
 }
 
 pub fn tx() -> async_channel::Sender<Action> {
