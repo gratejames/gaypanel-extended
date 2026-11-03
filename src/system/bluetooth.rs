@@ -1,7 +1,7 @@
 use futures::StreamExt;
 
 use crate::{
-    senders,
+    RUNTIME, senders,
     system::{SystemModule, runtime},
 };
 
@@ -26,9 +26,9 @@ impl SystemModule for BluetoothModule {
         set_enabled(t.on);
     }
 
-    fn listen() {
+    fn init() {
         // Gets default adapter and listens. If that adapter is nonexistent or destroyed, sleeps
-        runtime().spawn(async move {
+        RUNTIME.spawn(async move {
             let Ok(session) = bluer::Session::new().await else {
                 panic!("BlueZ connection unavailable. Do you have BlueZ installed?")
             };
@@ -59,7 +59,9 @@ impl SystemModule for BluetoothModule {
                     let events = session.events().await.unwrap();
                     futures::pin_mut!(events);
                     while let Some(event) = events.next().await {
-                        if let bluer::SessionEvent::AdapterAdded(_) = event { break }
+                        if let bluer::SessionEvent::AdapterAdded(_) = event {
+                            break;
+                        }
                     }
                 }
             }

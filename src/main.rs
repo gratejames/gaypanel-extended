@@ -12,15 +12,23 @@ mod system;
 mod wayland;
 mod widgets;
 
+use lazy_static::lazy_static;
+use tokio::runtime::Runtime;
+
+lazy_static! {
+    pub static ref RUNTIME: Runtime = Runtime::new().unwrap();
+}
+
 fn activate(application: &gtk::Application, args: args::GaypanelArgs) {
     // Start listeners
-    system::ppd::PpdModule::listen();
-    system::battery::BatteryModule::listen();
-    system::bluetooth::BluetoothModule::listen();
-    system::network::NetworkModule::listen();
-    system::brightness::BrightnessModule::listen();
-    system::sound::VolumeModule::listen();
-    dbus::tray::run();
+    system::ppd::PpdModule::init();
+    system::battery::BatteryModule::init();
+    system::bluetooth::BluetoothModule::init();
+    system::network::NetworkModule::init();
+    system::brightness::BrightnessModule::init();
+    system::sound::VolumeModule::init();
+    dbus::tray::init();
+    dbus::mpris::init();
 
     let server = PanelServer::new(args.config);
     server.create_init(application);

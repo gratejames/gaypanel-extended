@@ -13,7 +13,7 @@ mod imp {
     use gtk::glib::clone;
     use spikeadw::marquee;
 
-    use crate::{setup_css, widgets::runtime};
+    use crate::{RUNTIME, setup_css, widgets::runtime};
 
     use super::*;
 
@@ -48,7 +48,7 @@ mod imp {
             if let Some(uri) = metadata.art_url() {
                 let uri = uri.to_string();
                 let (tx, rx) = async_channel::bounded(1);
-                runtime().spawn(async move {
+                RUNTIME.spawn(async move {
                     if uri.starts_with("file://") {
                         // Load files with tokio::fs
                         if let Ok(image_bytes) = tokio::fs::read(uri.replace("file://", "")).await {

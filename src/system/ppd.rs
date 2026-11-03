@@ -2,7 +2,7 @@ use futures::StreamExt;
 use ppd::{PpdProxy, PpdProxyBlocking};
 use zbus::Connection;
 
-use crate::{senders, system::SystemModule};
+use crate::{RUNTIME, senders, system::SystemModule};
 
 #[derive(Copy, Clone, Debug)]
 pub enum PowerProfile {
@@ -51,8 +51,8 @@ impl SystemModule for PpdModule {
         });
     }
 
-    fn listen() {
-        super::runtime().spawn(async move {
+    fn init() {
+        RUNTIME.spawn(async move {
             if let Ok(connection) = Connection::system().await
                 && let Ok(proxy) = PpdProxy::new(&connection).await
             {

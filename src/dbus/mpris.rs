@@ -1,4 +1,3 @@
-use async_channel::{Receiver, Sender};
 use doobs_mpris::{
     Enumerator, MediaPlayer, Player,
     types::{
@@ -7,8 +6,26 @@ use doobs_mpris::{
     },
 };
 use futures::{future::abortable, join, prelude::*};
+use tokio::sync::broadcast::{self, Receiver, Sender};
 use zbus::names::OwnedBusName;
 
+use lazy_static::lazy_static;
+
+use crate::RUNTIME;
+
+lazy_static! {
+    static ref BUS: Sender<Event> = {
+        let (tx, rx) = broadcast::channel(32);
+        drop(rx);
+        tx
+    };
+    static ref ACTIONS: (
+        async_channel::Sender<Action>,
+        async_channel::Receiver<Action>
+    ) = async_channel::unbounded::<Action>();
+}
+
+#[derive(Clone)]
 pub enum Event {
     Play,
     Pause,
@@ -18,51 +35,45 @@ pub enum Event {
     Metadata(Metadata),
 }
 
+#[derive(Clone)]
 pub enum Action {
     PlayPause,
 }
 
-pub fn run() -> (Receiver<Event>, Sender<Action>) {
-    let (action_tx, action_rx) = async_channel::unbounded::<Action>();
-    let (listen_tx, listen_rx) = async_channel::unbounded::<Event>();
-
-    crate::system::runtime().spawn(async move {
+pub fn init() {
+    RUNTIME.spawn(async move {
         if let Ok(connection) = zbus::Connection::session().await
             && let Ok(enumerator) = Enumerator::new(&connection).await
             && let Ok(mut stream) = enumerator.receive_changes().await
         {
-            let mut async_handle = check_listen(
-                &connection,
-                &enumerator,
-                action_rx.clone(),
-                listen_tx.clone(),
-            )
-            .await;
+            let mut async_handle =
+                check_listen(&connection, &enumerator, ACTIONS.1.clone(), BUS.clone()).await;
             while let Some(_) = stream.next().await {
                 if let Some(handle) = async_handle {
                     handle.0.abort();
                     handle.1.abort();
-                    listen_tx.send(Event::Destroyed).await.unwrap();
+                    let _ = BUS.send(Event::Destroyed);
                 }
-                async_handle = check_listen(
-                    &connection,
-                    &enumerator,
-                    action_rx.clone(),
-                    listen_tx.clone(),
-                )
-                .await;
+                async_handle =
+                    check_listen(&connection, &enumerator, ACTIONS.1.clone(), BUS.clone()).await;
             }
         }
     });
+}
 
-    (listen_rx, action_tx)
+pub fn rx() -> Receiver<Event> {
+    BUS.subscribe()
+}
+
+pub fn tx() -> async_channel::Sender<Action> {
+    ACTIONS.0.clone()
 }
 
 /// Checks for an active player and then listens to it (or not)
 async fn check_listen(
     conn: &zbus::Connection,
     enumerator: &Enumerator,
-    action_rx: Receiver<Action>,
+    action_rx: async_channel::Receiver<Action>,
     listen_tx: Sender<Event>,
 ) -> Option<(stream::AbortHandle, stream::AbortHandle)> {
     if let Ok(players) = enumerator.players().await
@@ -115,17 +126,14 @@ async fn get_active(
 /// Listens for events on a player
 async fn listen_player(player: Player, listen_tx: Sender<Event>) {
     // Get immediate info
-    listen_tx.send(Event::Created).await.unwrap();
-    listen_tx
-        .send(match player.playback_status().await {
-            Ok(PlaybackStatus::Paused) => Event::Pause,
-            Ok(PlaybackStatus::Playing) => Event::Play,
-            _ => Event::Stop,
-        })
-        .await
-        .unwrap();
+    let _ = listen_tx.send(Event::Created);
+    let _ = listen_tx.send(match player.playback_status().await {
+        Ok(PlaybackStatus::Paused) => Event::Pause,
+        Ok(PlaybackStatus::Playing) => Event::Play,
+        _ => Event::Stop,
+    });
     if let Ok(metadata) = player.metadata().await {
-        listen_tx.send(Event::Metadata(metadata)).await.unwrap();
+        let _ = listen_tx.send(Event::Metadata(metadata));
     }
     // Listen for events...
     let (playback, metadata) = join!(
@@ -135,20 +143,18 @@ async fn listen_player(player: Player, listen_tx: Sender<Event>) {
     futures::pin_mut!(playback);
     futures::pin_mut!(metadata);
     loop {
-        match future::select(playback.next(), metadata.next()).await {
-            future::Either::Left((Some(playback), _)) => listen_tx
-                .send(match playback.get().await {
+        let _ = match future::select(playback.next(), metadata.next()).await {
+            future::Either::Left((Some(playback), _)) => {
+                listen_tx.send(match playback.get().await {
                     Ok(PlaybackStatus::Paused) => Event::Pause,
                     Ok(PlaybackStatus::Playing) => Event::Play,
                     _ => Event::Stop,
                 })
-                .await
-                .unwrap(),
-            future::Either::Right((Some(metadata), _)) => listen_tx
-                .send(Event::Metadata(metadata.get().await.unwrap()))
-                .await
-                .unwrap(),
+            }
+            future::Either::Right((Some(metadata), _)) => {
+                listen_tx.send(Event::Metadata(metadata.get().await.unwrap()))
+            }
             _ => break,
-        }
+        };
     }
 }

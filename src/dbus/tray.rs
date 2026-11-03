@@ -8,7 +8,7 @@ use system_tray::{
 use tokio::sync::Mutex;
 use tokio::sync::broadcast::{self, Receiver, Sender};
 
-use crate::dbus::runtime;
+use crate::{RUNTIME, dbus::runtime};
 use lazy_static::lazy_static;
 
 lazy_static! {
@@ -42,8 +42,8 @@ pub enum Action {
     Activate(ActivateRequest),
 }
 
-pub fn run() {
-    runtime().spawn(async move {
+pub fn init() {
+    RUNTIME.spawn(async move {
         let client = Arc::new(Client::new().await.unwrap());
 
         {

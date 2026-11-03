@@ -1,7 +1,7 @@
 use futures::StreamExt;
 use nmrs::{ActiveConnection, ActiveConnectionState, NetworkManager, NetworkSnapshot};
 
-use crate::{senders, system::SystemModule};
+use crate::{RUNTIME, senders, system::SystemModule};
 
 #[derive(Clone, Default)]
 pub struct NetworkStats {
@@ -106,8 +106,8 @@ impl SystemModule for NetworkModule {
         }
     }
 
-    fn listen() {
-        super::runtime().spawn(async move {
+    fn init() {
+        RUNTIME.spawn(async move {
             let Ok(network) = NetworkManager::new().await.inspect_err(|err| {
                 eprintln!("Failed to connect to NetworkManager: {err}");
             }) else {

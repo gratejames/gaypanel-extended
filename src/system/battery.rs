@@ -44,7 +44,7 @@ impl SystemModule for BatteryModule {
         unreachable!("You can't.... set your battery percentage.... what")
     }
 
-    fn listen() {
+    fn init() {
         std::thread::spawn(move || {
             if let Ok(manager) = battery::Manager::new()
                 && let Ok(mut batteries) = manager.batteries()

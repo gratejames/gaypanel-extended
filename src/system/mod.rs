@@ -29,7 +29,7 @@ pub trait SystemModule {
     fn senders() -> &'static RwLock<Vec<Sender<Self::ReturnType>>>;
     fn get() -> Option<Self::ReturnType>;
     fn set(_: Self::ReturnType);
-    fn listen();
+    fn init();
     fn rx() -> Receiver<Self::ReturnType>
     where
         <Self as SystemModule>::ReturnType: 'static,
@@ -43,12 +43,4 @@ pub trait SystemModule {
         Self::get()
     }
     async fn set_async(_: Self::ReturnType) {}
-}
-
-// more or less https://gtk-rs.org/gtk4-rs/git/book/main_event_loop.html
-pub fn runtime() -> &'static Runtime {
-    static RUNTIME: OnceLock<Runtime> = OnceLock::new();
-    RUNTIME.get_or_init(|| {
-        Runtime::new().expect("Setting up tokio runtime for system listeners failed.")
-    })
 }

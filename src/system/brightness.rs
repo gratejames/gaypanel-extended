@@ -5,7 +5,7 @@ use inotify::{Inotify, WatchMask};
 
 use zbus::Connection;
 
-use crate::{senders, system::SystemModule};
+use crate::{RUNTIME, senders, system::SystemModule};
 
 pub struct BrightnessModule;
 
@@ -66,7 +66,7 @@ impl SystemModule for BrightnessModule {
         connection.close().await.unwrap();
     }
 
-    fn listen() {
+    fn init() {
         if let Some(entry) = get_device() {
             let inotify = Inotify::init().expect("Error while initializing inotify instance");
             let bright_path = entry.join("brightness");
@@ -79,7 +79,7 @@ impl SystemModule for BrightnessModule {
                 .watches()
                 .add(&bright_path, WatchMask::MODIFY)
                 .expect("Failed to add file watch");
-            super::runtime().spawn(async move {
+            RUNTIME.spawn(async move {
                 let mut buffer = [0; 128];
                 let stream = inotify
                     .into_event_stream(&mut buffer)
@@ -104,8 +104,9 @@ impl SystemModule for BrightnessModule {
 /// ~~you can tell i don't know how to use Result lmaoo~~
 fn get_device() -> Option<PathBuf> {
     if let Ok(dir) = fs::read_dir("/sys/class/backlight")
-        && let Some(entry) = dir.flatten().next() {
-            return Some(entry.path());
-        }
+        && let Some(entry) = dir.flatten().next()
+    {
+        return Some(entry.path());
+    }
     None
 }

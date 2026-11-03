@@ -116,7 +116,7 @@ impl SystemModule for VolumeModule {
         }
     }
 
-    fn listen() {
+    fn init() {
         std::thread::spawn(|| {
             let mixer = mixer!();
             let sink = sink!(mixer);
