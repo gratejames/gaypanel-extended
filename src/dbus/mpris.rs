@@ -48,7 +48,7 @@ pub fn init() {
         {
             let mut async_handle =
                 check_listen(&connection, &enumerator, ACTIONS.1.clone(), BUS.clone()).await;
-            while let stream.next().await.is_some() {
+            while stream.next().await.is_some() {
                 if let Some(handle) = async_handle {
                     handle.0.abort();
                     handle.1.abort();
