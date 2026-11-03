@@ -6,7 +6,10 @@ use doobs_mpris::{
     },
 };
 use futures::{future::abortable, join, prelude::*};
-use tokio::sync::broadcast::{self, Receiver, Sender};
+use tokio::sync::{
+    Mutex,
+    broadcast::{self, Receiver, Sender},
+};
 use zbus::names::OwnedBusName;
 
 use lazy_static::lazy_static;
@@ -23,6 +26,8 @@ lazy_static! {
         async_channel::Sender<Action>,
         async_channel::Receiver<Action>
     ) = async_channel::unbounded::<Action>();
+    // Caches the active player
+    static ref ACTIVE: Mutex<Option<Player>> = Default::default();
 }
 
 #[derive(Clone)]
@@ -79,6 +84,7 @@ async fn check_listen(
     if let Ok(players) = enumerator.players().await
         && let Some(playing) = get_active(conn, players).await
     {
+        ACTIVE.lock().await.replace(playing.1.clone());
         let sender = {
             let playing = playing.clone();
             abortable(async move {
@@ -96,6 +102,7 @@ async fn check_listen(
         tokio::spawn(receiver.0);
         Some((sender.1, receiver.1))
     } else {
+        *ACTIVE.lock().await = None;
         None
     }
 }
@@ -157,4 +164,21 @@ async fn listen_player(player: Player, listen_tx: Sender<Event>) {
             _ => break,
         };
     }
+}
+
+/// Returns a cache of events from the active player
+pub async fn cache() -> Vec<Event> {
+    let mut events = vec![];
+    if let Some(ref player) = *ACTIVE.lock().await {
+        events.push(Event::Created);
+        events.push(match player.playback_status().await {
+            Ok(PlaybackStatus::Paused) => Event::Pause,
+            Ok(PlaybackStatus::Playing) => Event::Play,
+            _ => Event::Stop,
+        });
+        if let Ok(metadata) = player.metadata().await {
+            events.push(Event::Metadata(metadata));
+        }
+    }
+    events
 }

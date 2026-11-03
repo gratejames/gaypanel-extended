@@ -39,6 +39,19 @@ mod imp {
     }
 
     impl MprisWidget {
+        fn handle_event(&self, event: Event) {
+            match event {
+                Event::Destroyed => self.obj().set_visible(false),
+                Event::Created => {
+                    self.obj().set_visible(true);
+                }
+                Event::Pause => self.update_status(Event::Pause),
+                Event::Play => self.update_status(Event::Play),
+                Event::Stop => self.update_status(Event::Stop),
+                Event::Metadata(ref metadata) => self.update_metadata(metadata),
+            }
+        }
+
         fn update_metadata(&self, metadata: &Metadata) {
             let format = self
                 .format
@@ -108,22 +121,15 @@ mod imp {
                 #[strong(rename_to=this)]
                 self.obj(),
                 async move {
+                    for item in mpris::cache().await {
+                        this.imp().handle_event(item);
+                    }
                     loop {
-                        let event = match listen_rx.recv().await {
+                        this.imp().handle_event(match listen_rx.recv().await {
                             Err(tokio::sync::broadcast::error::RecvError::Closed) => break,
                             Err(_) => continue,
                             Ok(e) => e,
-                        };
-                        match event {
-                            Event::Destroyed => this.set_visible(false),
-                            Event::Created => {
-                                this.set_visible(true);
-                            }
-                            Event::Pause => this.imp().update_status(Event::Pause),
-                            Event::Play => this.imp().update_status(Event::Play),
-                            Event::Stop => this.imp().update_status(Event::Stop),
-                            Event::Metadata(ref metadata) => this.imp().update_metadata(metadata),
-                        }
+                        });
                     }
                 }
             ));
