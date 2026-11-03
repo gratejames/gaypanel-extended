@@ -1,8 +1,6 @@
 use std::sync::RwLock;
 
 use async_channel::{Receiver, Sender};
-use std::sync::OnceLock;
-use tokio::runtime::Runtime;
 
 pub mod battery;
 pub mod bluetooth;
