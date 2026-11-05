@@ -11,6 +11,7 @@ mod imp {
     use doobs_mpris::types::Metadata;
     use gtk::glib::clone;
     use spikeadw::marquee;
+    use tokio::sync::mpsc;
 
     use crate::{
         RUNTIME,
@@ -63,7 +64,7 @@ mod imp {
             // TODO this must be async
             if let Some(uri) = metadata.art_url() {
                 let uri = uri.to_string();
-                let (tx, rx) = async_channel::bounded(1);
+                let (tx, mut rx) = mpsc::channel(1);
                 RUNTIME.spawn(async move {
                     if uri.starts_with("file://") {
                         // Load files with tokio::fs
@@ -83,7 +84,7 @@ mod imp {
                     #[strong(rename_to=cover)]
                     self.cover,
                     async move {
-                        if let Ok(Some(image_bytes)) = rx.recv().await
+                        if let Some(Some(image_bytes)) = rx.recv().await
                             && let Ok(texture) =
                                 gtk::gdk::Texture::from_bytes(&glib::Bytes::from(&image_bytes))
                         {
