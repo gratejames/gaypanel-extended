@@ -90,8 +90,16 @@ impl GayPanel {
         };
         let builder = gtk::Builder::from_string(&template);
         let window = builder
-            .object::<GayPanel>("panel")
-            .expect("Couldn't get panel. Is there a widget named \"panel\"?");
+            .objects()
+            .iter()
+            .find(|obj| obj.is::<GayPanel>())
+            .expect(&format!(
+                "Couldn't find a panel in {}",
+                file_path.to_str().unwrap()
+            ))
+            .clone()
+            .downcast::<GayPanel>()
+            .unwrap();
         window.set_property("application", app);
         GayPanel::init_layer_shell(&window);
         window
