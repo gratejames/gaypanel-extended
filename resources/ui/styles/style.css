@@ -18,6 +18,13 @@
     }
 }
 
+/* Custom panel bg/fg variables */
+:root {
+    --panel-bg-color: var(--window-bg-color);
+    --panel-fg-color: var(--window-fg-color);
+}
+
+
 /* Make the panel black, with a bold font */
 @media (prefers-color-scheme: light) {
     .panel {
@@ -27,14 +34,16 @@
 
 @media (prefers-color-scheme: dark) {
     :root {
-        --window-bg-color: black;
-        --window-fg-color: white;
+        --panel-bg-color: black;
+        --panel-fg-color: white;
     }
 }
 
 .panel {
     font-weight: bold;
     font-size: 14px;
+    background-color: var(--panel-bg-color);
+    color: var(--panel-fg-color);
 }
 
 button.thin-pill {
