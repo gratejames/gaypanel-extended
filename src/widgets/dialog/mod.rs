@@ -74,7 +74,7 @@ mod imp {
                 self.obj(),
                 move |a| {
                     if a.is_reverse() {
-                        this.close()
+                        this.force_close()
                     }
                 }
             ));
@@ -120,9 +120,7 @@ impl ShellDialog {
         let this = self.clone();
         child.present(Some(&window));
         child.connect_closed(move |_| {
-            let fading = this.imp().fading.borrow();
-            fading.set_reverse(true);
-            fading.play();
+            this.close();
         });
         self.imp().dialog.replace(Some(child.clone().upcast()));
         // Plays a fade in animation
@@ -131,12 +129,24 @@ impl ShellDialog {
     }
 
     pub fn close(&self) {
+        let fading = self.imp().fading.borrow();
+        fading.set_reverse(true);
+        fading.play();
+        if let Some(child) = self.imp().dialog.borrow().and_downcast_ref::<Dialog>() {
+            child.close();
+        }
+    }
+
+    pub fn force_close(&self) {
         self.window().set_opacity(0.);
         self.window().set_visible(false);
         if let Some(content) = self.content() {
             content.unparent();
         }
         if let Some(child) = self.imp().dialog.take() {
+            if let Some(cast) = child.downcast_ref::<Dialog>() {
+                cast.close();
+            }
             child.unparent();
             child.unrealize();
         }

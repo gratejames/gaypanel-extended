@@ -9,9 +9,10 @@ mod imp {
 
     use adw::ActionRow;
     use gtk::{
-        Align, Button, Image, ListBox, ListItem, NoSelection, SignalListItemFactory,
+        Align, Button, ClosureExpression, CustomFilter, Expression, FilterListModel, Image,
+        ListBox, ListItem, NoSelection, SignalListItemFactory, StringFilter,
         gio::{AppInfo, AppLaunchContext, ListStore},
-        glib::SignalHandlerId,
+        glib::{SignalHandlerId, closure},
     };
 
     use crate::{setup_css, widgets::dialog::ShellDialog};
@@ -30,6 +31,8 @@ mod imp {
         pub label: RefCell<String>,
         #[template_child]
         pub list_view: TemplateChild<gtk::ListView>,
+        #[template_child]
+        pub search: TemplateChild<gtk::Entry>,
         #[template_child]
         pub button: TemplateChild<Button>,
     }
@@ -55,6 +58,19 @@ mod imp {
             // Initialize list store/backend
             let list_store = ListStore::new::<AppInfo>();
             let factory = SignalListItemFactory::new();
+            let expression = ClosureExpression::new::<String>(
+                [] as [Expression; 0],
+                closure!(|object: glib::Object| {
+                    if let Some(info) = object.downcast_ref::<AppInfo>() {
+                        let name = info.name().to_string().clone();
+                        Some(name)
+                    } else {
+                        Some(String::new())
+                    }
+                }),
+            );
+            let filter = StringFilter::new(Some(expression));
+            let filter_model = FilterListModel::new(Some(list_store.clone()), Some(filter.clone()));
             let popover = self.popover.clone();
             factory.connect_setup(move |_, list_item| {
                 let button = Button::builder()
@@ -132,15 +148,32 @@ mod imp {
                 row.size_request();
             });
 
+            self.search.connect_changed(move |s| {
+                if !s.text().is_empty() {
+                    filter.set_search(Some(&s.text()));
+                } else {
+                    filter.set_search(None);
+                }
+            });
+
             self.list_view
-                .set_model(Some(&NoSelection::new(Some(list_store.clone()))));
+                .set_model(Some(&NoSelection::new(Some(filter_model))));
             self.list_view.set_factory(Some(&factory));
             self.list_view.remove_css_class("view");
             // Set up popover
             let popover = self.popover.clone();
+            let search = self.search.clone();
             self.button.connect_clicked(move |_| {
+                let mut info = AppInfo::all();
                 popover.borrow().popup();
-                list_store.extend_from_slice(&AppInfo::all());
+                search.grab_focus();
+                // Reload info
+                info.sort_by_key(|a| a.name());
+                info.dedup_by_key(|a| {
+                    format!("{}{}", a.name(), a.description().unwrap_or_default())
+                });
+                list_store.remove_all();
+                list_store.extend_from_slice(&info);
             });
         }
 
