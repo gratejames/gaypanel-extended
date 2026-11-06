@@ -164,14 +164,15 @@ mod imp {
             let popover = self.popover.clone();
             let search = self.search.clone();
             self.button.connect_clicked(move |_| {
-                let mut info = AppInfo::all();
+                let mut info: Vec<AppInfo> = AppInfo::all()
+                    .into_iter()
+                    .filter(|a| a.should_show())
+                    .collect();
                 popover.borrow().popup();
                 search.grab_focus();
+
                 // Reload info
                 info.sort_by_key(|a| a.name());
-                info.dedup_by_key(|a| {
-                    format!("{}{}", a.name(), a.description().unwrap_or_default())
-                });
                 list_store.remove_all();
                 list_store.extend_from_slice(&info);
             });
