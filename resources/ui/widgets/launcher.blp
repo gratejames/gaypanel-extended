@@ -1,0 +1,43 @@
+using Gtk 4.0;
+using Adw 1;
+
+template $LauncherWidget: Box {
+    styles [
+        "launcher-widget",
+    ]
+
+    popover: $ShellDialog {
+        content-width: 600;
+        content-height: 800;
+        content: Adw.ToolbarView view {
+            [top]
+            Adw.HeaderBar {
+                [title]
+                Entry search_box {
+                    margin-start: 10;
+                    margin-end: 10;
+                    primary-icon-name: "system-search-symbolic";
+                    placeholder-text: _("Type to search…");
+                }
+            }
+
+            content: ScrolledWindow {
+                ListView list_view {
+                    styles [
+                        "rich-list",
+                        "flat",
+                    ]
+                }
+            };
+        };
+    };
+
+    Button button {
+        styles [
+            "widget",
+        ]
+
+        halign: center;
+        label: _("Applications");
+    }
+}

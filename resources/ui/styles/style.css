@@ -200,6 +200,10 @@ window.dialog-container {
     background: transparent;
 }
 
+window.dialog-container.no-dim dimming {
+    background: transparent;
+}
+
 dialog .card label {
     padding: 8pt 12pt;
 }
@@ -235,4 +239,9 @@ image.mpris-cover {
 .linked:not(.vertical) > box:dir(rtl):not(:first-child) > button {
     border-top-right-radius: 0;
     border-bottom-right-radius: 0;
+}
+
+/* Flat list views */
+listview.flat {
+    background: transparent;
 }

@@ -16,7 +16,8 @@ mod imp {
     use std::cell::RefCell;
 
     use crate::widgets::{
-        command_button::CommandButton, tray::SystemTrayWidget, workspaces::WorkspacesWidget,
+        command_button::CommandButton, dialog::ShellDialog, launcher::LauncherWidget,
+        tray::SystemTrayWidget, workspaces::WorkspacesWidget,
     };
 
     use super::*;
@@ -39,6 +40,8 @@ mod imp {
 
         fn class_init(klass: &mut Self::Class) {
             spikeadw::static_types();
+            ShellDialog::static_type();
+            LauncherWidget::static_type();
             ClockWidget::static_type();
             SystemControlsWidget::static_type();
             CommandButton::static_type();

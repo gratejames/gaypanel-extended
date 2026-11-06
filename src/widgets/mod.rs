@@ -1,8 +1,8 @@
-
-
 pub mod clock;
 pub mod command_button;
 pub mod controls;
+pub mod dialog;
+pub mod launcher;
 pub mod mpris;
 pub mod tray;
 pub mod window;
