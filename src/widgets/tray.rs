@@ -5,8 +5,7 @@ use glib::Properties;
 use gtk::glib::{self};
 use gtk::{CompositeTemplate, gio};
 use gtk::{
-    Orientation,
-    gio::{Menu, MenuModel, ThemedIcon},
+    gio::{Menu, ThemedIcon},
     glib::clone,
 };
 use std::cell::RefCell;
@@ -22,12 +21,9 @@ use gtk::{
 
 mod imp {
 
-    use gtk::{
-        IconLookupFlags, Image,
-        gdk::{MemoryTexture, Texture},
-        glib::Bytes,
-    };
-    use system_tray::item::IconPixmap;
+    use gtk::{IconLookupFlags, Image, gdk::MemoryTexture, glib::Bytes};
+
+    use crate::setup_css_box;
 
     use super::*;
 
@@ -37,8 +33,7 @@ mod imp {
     pub struct SystemTrayWidget {
         #[property(get, set)]
         pub allow_bitmaps: RefCell<bool>,
-        buttons: RefCell<Vec<gtk::Button>>,
-        menus: RefCell<Vec<gtk::PopoverMenu>>,
+        buttons: RefCell<Vec<gtk::MenuButton>>,
         // For sending actions
         tx: RefCell<Option<async_channel::Sender<Action>>>,
     }
@@ -51,50 +46,33 @@ mod imp {
                     if let Some(button) = self.find_button(item.id.clone()) {
                         self.update_label(&button, item);
                     } else {
-                        let button = gtk::Button::builder()
+                        let button = gtk::MenuButton::builder()
                             .valign(gtk::Align::Center)
                             .name(&item.id)
-                            // TODO hardcoded pill style
-                            .css_classes(["thin-pill", "widget", "flat"])
+                            .css_classes(["widget"])
                             .build();
-                        let popover = gtk::PopoverMenu::from_model(MenuModel::NONE);
-                        let container = gtk::Box::new(Orientation::Vertical, 0);
-                        popover.set_widget_name(&item.id);
-                        container.append(&popover);
-                        container.append(&button);
-                        self.obj().append(&container);
+                        self.obj().append(&button);
                         self.buttons.borrow_mut().push(button.clone());
-                        self.menus.borrow_mut().push(popover.clone());
                         self.update_label(&button, item);
+                        setup_css_box!(self);
                         if let Some(menu) = menu {
-                            self.update_menu(&popover, menu).await;
+                            self.update_menu(&button, menu).await;
                         }
-                        button.connect_clicked(move |_| {
-                            popover.popup();
-                        });
                     }
                 }
                 Event::Remove(id) => {
                     let mut buttons = self.buttons.borrow_mut();
-                    let mut menus = self.menus.borrow_mut();
-                    let (Some(m), Some(b)) = (
-                        menus.iter().position(|m| m.widget_name() == id),
-                        buttons.iter().position(|b| b.widget_name() == id),
-                    ) else {
-                        return;
-                    };
-                    self.obj().remove(&buttons[b].parent().unwrap());
-                    buttons.remove(b);
-                    menus.remove(m);
+                    if let Some(b) = buttons.iter().position(|b| b.widget_name() == id) {
+                        self.obj().remove(&buttons[b].parent().unwrap());
+                        buttons.remove(b);
+                    }
                 }
                 Event::Update((item, menu)) => {
-                    if let Some(popover) = self.find_menu(item.id.clone())
-                        && let Some(menu) = menu
-                    {
-                        self.update_menu(&popover, menu).await;
-                    }
                     if let Some(button) = self.find_button(item.id.clone()) {
                         self.update_label(&button, item);
+                        if let Some(menu) = menu {
+                            self.update_menu(&button, menu).await;
+                        }
                     }
                 }
             }
@@ -135,7 +113,7 @@ mod imp {
         }
 
         /// Updates a label's information given tray info.
-        pub fn update_label(&self, label: &gtk::Button, item: StatusNotifierItem) {
+        pub fn update_label(&self, label: &gtk::MenuButton, item: StatusNotifierItem) {
             let image = if let Some(pixmap) = item.icon_pixmap
                 && self.obj().allow_bitmaps()
             {
@@ -167,7 +145,7 @@ mod imp {
         }
 
         /// Updates a menu for a label
-        pub async fn update_menu(&self, popover: &gtk::PopoverMenu, tray_menu: TrayMenu) {
+        pub async fn update_menu(&self, popover: &gtk::MenuButton, tray_menu: TrayMenu) {
             let id = popover.widget_name().to_string();
             let (Some(address), Some(path)) = (
                 dbus::tray::lookup_address(&id).await,
@@ -179,17 +157,8 @@ mod imp {
         }
 
         /// Finds a tray button given an ID.
-        pub fn find_button(&self, id: String) -> Option<gtk::Button> {
+        pub fn find_button(&self, id: String) -> Option<gtk::MenuButton> {
             self.buttons
-                .borrow()
-                .iter()
-                .find(|b| b.widget_name() == id)
-                .cloned()
-        }
-
-        /// Finds a tray menu given an ID.
-        pub fn find_menu(&self, id: String) -> Option<gtk::PopoverMenu> {
-            self.menus
                 .borrow()
                 .iter()
                 .find(|b| b.widget_name() == id)
@@ -239,6 +208,14 @@ mod imp {
                     }
                 }
             ));
+        }
+
+        fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
+            for s in p {
+                if s.name() == "css-classes" {
+                    setup_css_box!(self);
+                }
+            }
         }
     }
     impl WidgetImpl for SystemTrayWidget {}

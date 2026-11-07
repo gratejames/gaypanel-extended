@@ -66,6 +66,37 @@ macro_rules! setup_css {
     };
 }
 
+/// setup_css but for boxes of buttons
+#[macro_export]
+macro_rules! setup_css_box {
+    ($self: expr) => {
+        use crate::children;
+        for child in children!($self.obj()) {
+            for class in ["pill", "flat"] {
+                if $self.obj().has_css_class(class) {
+                    child.add_css_class(class);
+                } else {
+                    child.remove_css_class(class);
+                }
+            }
+        }
+    };
+}
+
+/// gets a list of children as a vec for a box
+#[macro_export]
+macro_rules! children {
+    ($self: expr) => {{
+        let mut child = $self.first_child();
+        let mut out = vec![];
+        while let Some(child_inner) = child {
+            out.push(child_inner.clone());
+            child = child_inner.next_sibling();
+        }
+        out
+    }};
+}
+
 #[macro_export]
 macro_rules! f_child {
     ($object: expr, $child_type: ty) => {
