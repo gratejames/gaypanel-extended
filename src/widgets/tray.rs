@@ -22,14 +22,21 @@ use gtk::{
 
 mod imp {
 
+    use gtk::{
+        IconLookupFlags, Image,
+        gdk::{MemoryTexture, Texture},
+        glib::Bytes,
+    };
+    use system_tray::item::IconPixmap;
+
     use super::*;
 
     #[derive(Debug, Default, Properties, CompositeTemplate)]
     #[template(file = "resources/ui/widgets/system_tray.blp")]
     #[properties(wrapper_type = super::SystemTrayWidget)]
     pub struct SystemTrayWidget {
-        // #[property(get, set)]
-        // pub show_all_outputs: RefCell<bool>,
+        #[property(get, set)]
+        pub allow_bitmaps: RefCell<bool>,
         buttons: RefCell<Vec<gtk::Button>>,
         menus: RefCell<Vec<gtk::PopoverMenu>>,
         // For sending actions
@@ -129,11 +136,34 @@ mod imp {
 
         /// Updates a label's information given tray info.
         pub fn update_label(&self, label: &gtk::Button, item: StatusNotifierItem) {
-            label.set_icon_name(&if let Some(name) = item.icon_name {
-                name
+            let image = if let Some(pixmap) = item.icon_pixmap
+                && self.obj().allow_bitmaps()
+            {
+                // https://specifications.freedesktop.org/status-notifier-item/latest/icon-pixmap.html
+                // 32-bit ARGB
+                let icon = pixmap.get(0).unwrap(); // get the first icon cause I don't fucking care
+                let texture = MemoryTexture::new(
+                    icon.width,
+                    icon.height,
+                    gtk::gdk::MemoryFormat::A8r8g8b8,
+                    &Bytes::from_owned(icon.pixels.clone()),
+                    icon.width as usize * 4,
+                );
+                let image = Image::from_paintable(Some(&texture));
+                image.add_css_class("lowres-icon");
+                image
             } else {
-                "application-x-executable-symbolic".to_string()
-            })
+                let icon = gtk::IconTheme::default().lookup_icon(
+                    &item.icon_name.unwrap_or_default(),
+                    &["application-x-executable-symbolic"],
+                    16,
+                    1,
+                    gtk::TextDirection::None,
+                    IconLookupFlags::NONE,
+                );
+                Image::from_paintable(Some(&icon))
+            };
+            label.set_child(Some(&image));
         }
 
         /// Updates a menu for a label
