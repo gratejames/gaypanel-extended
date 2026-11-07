@@ -24,7 +24,7 @@ mod imp {
         widgets::command_button::CommandButton,
     };
     use glib::{ControlFlow, SourceId, closure_local};
-    use gtk::{Label, gio::MenuModel};
+    use gtk::{Image, Label, gio::MenuModel};
 
     use super::*;
 
@@ -111,6 +111,8 @@ mod imp {
         #[property(get, set)]
         pub power_menu: RefCell<Option<MenuModel>>,
         #[property(get, set)]
+        pub quick_settings: RefCell<Option<MenuModel>>,
+        #[property(get, set)]
         pub indicator_spacing: RefCell<i32>,
 
         // Children
@@ -129,6 +131,8 @@ mod imp {
         #[template_child]
         pub indicator_networks: TemplateChild<gtk::Image>,
         // Popover indicators
+        #[template_child]
+        pub quick_settings_box: TemplateChild<gtk::FlowBox>,
         #[template_child]
         pub popover_battery: TemplateChild<gtk::Box>,
         #[template_child]
@@ -659,6 +663,47 @@ mod imp {
                             ));
                             button.set_command(action);
                             self.power_menu_buttons.append(&button);
+                        }
+                    }
+                }
+                if s.name() == "quick-settings" {
+                    // Populate additional quick settings buttons
+                    if let Some(ref quick_settings) = *self.quick_settings.borrow() {
+                        for i in 0..quick_settings.n_items() {
+                            let iter = quick_settings.iterate_item_attributes(i);
+                            let mut action = String::new();
+                            let mut label = String::new();
+                            let mut icon_name = "application-x-addon-symbolic".to_string();
+                            // Read attributes
+                            while let Some((string, variant)) = iter.next() {
+                                let variant = variant.get::<String>().unwrap();
+                                match string.to_string().as_str() {
+                                    "action" => {
+                                        action = variant;
+                                    }
+                                    "label" => {
+                                        label = variant;
+                                    }
+                                    "icon" => {
+                                        icon_name = variant;
+                                    }
+                                    _ => (),
+                                }
+                            }
+                            // Create a quick settings commandbutton
+                            let button = CommandButton::new();
+                            let container = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+                            container.append(&Image::from_icon_name(&icon_name));
+                            container.append(
+                                &Label::builder()
+                                    .halign(gtk::Align::Start)
+                                    .label(label)
+                                    .build(),
+                            );
+                            button.set_child(Some(&container));
+                            button.add_css_class("pill");
+                            button.set_command(action);
+                            self.quick_settings_box.append(&button);
                         }
                     }
                 }

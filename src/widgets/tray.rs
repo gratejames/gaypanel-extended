@@ -21,7 +21,7 @@ use gtk::{
 
 mod imp {
 
-    use gtk::{IconLookupFlags, Image, gdk::MemoryTexture, glib::Bytes};
+    use gtk::{Align, IconLookupFlags, Image, gdk::MemoryTexture, glib::Bytes};
 
     use crate::setup_css_box;
 
@@ -47,9 +47,10 @@ mod imp {
                         self.update_label(&button, item);
                     } else {
                         let button = gtk::MenuButton::builder()
-                            .valign(gtk::Align::Center)
+                            .valign(Align::Center)
                             .name(&item.id)
                             .css_classes(["widget"])
+                            .valign(Align::Fill)
                             .build();
                         self.obj().append(&button);
                         self.buttons.borrow_mut().push(button.clone());
