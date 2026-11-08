@@ -2,7 +2,7 @@ use futures::StreamExt;
 use ppd::{PpdProxy, PpdProxyBlocking};
 use zbus::Connection;
 
-use crate::{RUNTIME, senders, system::SystemModule};
+use crate::{RUNTIME, bus, system::SystemModule};
 
 #[derive(Copy, Clone, Debug)]
 pub enum PowerProfile {
@@ -16,7 +16,7 @@ pub struct PpdModule;
 impl SystemModule for PpdModule {
     type ReturnType = PowerProfile;
 
-    senders!(PpdModule);
+    bus!(PpdModule);
 
     fn get() -> Option<Self::ReturnType> {
         if let Ok(connection) = zbus::blocking::Connection::system()
@@ -66,9 +66,7 @@ impl SystemModule for PpdModule {
                         "power-saver" => PowerProfile::Battery,
                         _ => panic!("Could not determine PPD state"),
                     };
-                    Self::senders().read().unwrap().iter().for_each(|tx| {
-                        tx.send_blocking(profile).unwrap();
-                    });
+                    let _ = Self::bus().send(profile);
                 }
             }
         });

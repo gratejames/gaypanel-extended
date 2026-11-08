@@ -251,12 +251,15 @@ impl ControlCenter {
     fn init_listeners(&self) {
         /// Boilerplate to clone self as this and spawn a future to listen to system module events
         macro_rules! listen {
-            ($rx: expr, $u:ident) => {{
+            ($m:ident::$n:ident, $u:ident) => {{
                 let this = self.obj().clone();
+                let mut rx = system::$m::$n::rx();
                 glib::spawn_future_local(async move {
-                    while let Ok(stats) = $rx.recv().await {
+                    while let Ok(stats) = rx.recv().await {
                         this.imp().$u(stats);
                     }
+                    println!("Something is wrong");
+                    unreachable!();
                 });
             }};
         }
@@ -275,7 +278,7 @@ impl ControlCenter {
 
         // Sound
         self.update_sound(system::sound::VolumeModule::get().unwrap());
-        listen!(system::sound::VolumeModule::rx(), update_sound);
+        listen!(sound::VolumeModule, update_sound);
 
         // Battery
         if let Some(battery) = system::battery::BatteryModule::get() {
@@ -284,11 +287,11 @@ impl ControlCenter {
             self.indicator_bat.set_visible(false);
             self.popover_battery.parent().unwrap().set_visible(false);
         }
-        listen!(system::battery::BatteryModule::rx(), update_battery);
+        listen!(battery::BatteryModule, update_battery);
 
         // Networks
         init!(network::NetworkModule, update_network);
-        listen!(system::network::NetworkModule::rx(), update_network);
+        listen!(network::NetworkModule, update_network);
 
         // Bluetooth
         if let Some(blue) = system::bluetooth::BluetoothModule::get() {
@@ -298,19 +301,16 @@ impl ControlCenter {
             self.indicator_bluetooth.set_visible(false);
             self.popover_bluetooth.parent().unwrap().set_visible(false);
         }
-        listen!(system::bluetooth::BluetoothModule::rx(), update_bluetooth);
+        listen!(bluetooth::BluetoothModule, update_bluetooth);
 
         // Brightness
         self.popover_brightness.set_visible(false);
         init!(brightness::BrightnessModule, update_brightness);
-        listen!(
-            system::brightness::BrightnessModule::rx(),
-            update_brightness
-        );
+        listen!(brightness::BrightnessModule, update_brightness);
 
         // Power profiles
         let this = self.obj().clone();
-        let rx = system::ppd::PpdModule::rx();
+        let mut rx = system::ppd::PpdModule::rx();
         self.update_ppd(system::ppd::PpdModule::get());
         glib::spawn_future_local(async move {
             while let Ok(stats) = rx.recv().await {

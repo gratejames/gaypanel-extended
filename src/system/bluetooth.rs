@@ -1,6 +1,6 @@
 use futures::StreamExt;
 
-use crate::{RUNTIME, senders, system::SystemModule};
+use crate::{RUNTIME, bus, system::SystemModule};
 
 #[derive(Clone)]
 pub struct BluetoothStats {
@@ -13,7 +13,7 @@ pub struct BluetoothModule;
 impl SystemModule for BluetoothModule {
     type ReturnType = BluetoothStats;
 
-    senders!(BluetoothModule);
+    bus!(BluetoothModule);
 
     fn get() -> Option<Self::ReturnType> {
         get()
@@ -36,22 +36,14 @@ impl SystemModule for BluetoothModule {
                     futures::pin_mut!(events);
                     while events.next().await.is_some() {
                         let stats = get_with_adapter(&adapter).await;
-                        let senders = Self::senders().read().unwrap().clone();
-                        for tx in senders.iter() {
-                            tx.send(stats.clone()).await.unwrap();
-                        }
+                        let _ = Self::bus().send(stats);
                     }
                 }
                 // If there is none or it is destroyed, wait until there is an adapter
-                let senders = Self::senders().read().unwrap().clone();
-                for tx in senders.iter() {
-                    tx.send(BluetoothStats {
-                        on: false,
-                        paired_with: vec![],
-                    })
-                    .await
-                    .unwrap();
-                }
+                let _ = Self::bus().send(BluetoothStats {
+                    on: false,
+                    paired_with: vec![],
+                });
                 {
                     let events = session.events().await.unwrap();
                     futures::pin_mut!(events);

@@ -5,14 +5,14 @@ use inotify::{Inotify, WatchMask};
 
 use zbus::Connection;
 
-use crate::{RUNTIME, senders, system::SystemModule};
+use crate::{RUNTIME, bus, system::SystemModule};
 
 pub struct BrightnessModule;
 
 impl SystemModule for BrightnessModule {
     type ReturnType = f64;
 
-    senders!(BrightnessModule);
+    bus!(BrightnessModule);
 
     fn get() -> Option<Self::ReturnType> {
         unreachable!("Use BrightnessModule::get_async() instead.");
@@ -91,9 +91,7 @@ impl SystemModule for BrightnessModule {
                         .trim_end()
                         .parse::<f64>()
                         .unwrap();
-                    Self::senders().read().unwrap().iter().for_each(|tx| {
-                        tx.send_blocking(val / max).unwrap();
-                    });
+                    let _ = Self::bus().send(val / max);
                 }
             });
         }

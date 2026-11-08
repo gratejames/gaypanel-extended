@@ -1,7 +1,7 @@
 use futures::StreamExt;
 use nmrs::{ActiveConnection, ActiveConnectionState, NetworkManager, NetworkSnapshot};
 
-use crate::{RUNTIME, senders, system::SystemModule};
+use crate::{RUNTIME, bus, system::SystemModule};
 
 #[derive(Clone, Default)]
 pub struct NetworkStats {
@@ -56,20 +56,14 @@ impl NetworkModule {
             return;
         };
 
-        gtk::gio::spawn_blocking(move || {
-            Self::senders().read().unwrap().iter().for_each(|tx| {
-                if let Err(err) = tx.send_blocking(stats.clone()) {
-                    eprintln!("Failed to send network state: {err}");
-                }
-            });
-        });
+        let _ = Self::bus().send(stats);
     }
 }
 
 impl SystemModule for NetworkModule {
     type ReturnType = NetworkStats;
 
-    senders!(NetworkModule);
+    bus!(NetworkModule);
 
     fn get() -> Option<Self::ReturnType> {
         unreachable!("Use NetworkModule::get_async() instead.");

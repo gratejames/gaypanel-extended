@@ -4,7 +4,7 @@ use alsa::{
     poll::{self, Flags},
 };
 
-use crate::{senders, system::SystemModule};
+use crate::{bus, system::SystemModule};
 
 /// Gets the default mixer. Throws an error if it doesn't exist (this means you probably don't have ALSA installed)
 macro_rules! mixer {
@@ -51,7 +51,7 @@ pub struct VolumeModule;
 impl SystemModule for VolumeModule {
     type ReturnType = (VolumeStats, Option<VolumeStats>);
 
-    senders!(VolumeModule);
+    bus!(VolumeModule);
 
     fn get() -> Option<Self::ReturnType> {
         let mixer = mixer!();
@@ -160,9 +160,7 @@ impl SystemModule for VolumeModule {
                         mic_stats,
                     );
 
-                    Self::senders().read().unwrap().iter().for_each(|tx| {
-                        let _ = tx.send_blocking(payload);
-                    });
+                    let _ = Self::bus().send(payload);
                 }
             }
         });

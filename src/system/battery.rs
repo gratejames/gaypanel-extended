@@ -2,8 +2,9 @@ use std::time::Duration;
 
 use gtk::gio;
 
-use crate::{senders, system::SystemModule};
+use crate::{bus, system::SystemModule};
 
+#[derive(Clone)]
 pub struct BatteryStats {
     pub charge: f32,
     pub is_charging: bool,
@@ -16,7 +17,7 @@ pub struct BatteryModule;
 impl SystemModule for BatteryModule {
     type ReturnType = BatteryStats;
 
-    senders!(BatteryModule);
+    bus!(BatteryModule);
 
     /// Gets statistics of the first battery found.
     /// If it doesn't exist, return None.
@@ -61,14 +62,9 @@ impl SystemModule for BatteryModule {
                     if state != state_new || charge != charge_new {
                         state = state_new;
                         charge = charge_new;
-                        gio::spawn_blocking(move || {
-                            Self::senders().read().unwrap().iter().for_each(|tx| {
-                                tx.send_blocking(BatteryStats {
-                                    is_charging: state == battery::State::Charging,
-                                    charge,
-                                })
-                                .unwrap();
-                            });
+                        let _ = Self::bus().send(BatteryStats {
+                            is_charging: state == battery::State::Charging,
+                            charge,
                         });
                     }
                     // Sleep
