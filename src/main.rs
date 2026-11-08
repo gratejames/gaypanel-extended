@@ -67,7 +67,7 @@ fn css_provider() -> CssProvider {
 }
 
 fn main() {
-    // Parse argments
+    // Parse arguments
     let env_args = std::env::args().skip(1).collect::<Vec<String>>();
     let args = match args::GaypanelArgs::from_args(env_args.iter().map(|s| s.as_str())) {
         Ok(parsed) => parsed,
