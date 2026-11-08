@@ -1,24 +1,17 @@
 use std::path::PathBuf;
 use std::process::Command;
 
-use crate::widgets::clock::ClockWidget;
-use crate::widgets::mpris::MprisWidget;
-use crate::widgets::system::ControlCenter;
-use adw::prelude::*;
+use super::*;
+
+use adw::Application;
 use adw::subclass::application_window::AdwApplicationWindowImpl;
-use adw::subclass::prelude::*;
 use glib::Properties;
 use gtk::glib::{self};
-use gtk::{Application, CompositeTemplate, gio};
+use gtk::{CompositeTemplate, gio};
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
 
 mod imp {
     use std::cell::RefCell;
-
-    use crate::widgets::{
-        command_button::CommandButton, dialog::ShellDialog, launcher::LauncherWidget,
-        tray::SystemTrayWidget, workspaces::WorkspacesWidget,
-    };
 
     use super::*;
 
@@ -40,14 +33,14 @@ mod imp {
 
         fn class_init(klass: &mut Self::Class) {
             spikeadw::static_types();
-            ShellDialog::static_type();
-            LauncherWidget::static_type();
-            ClockWidget::static_type();
-            ControlCenter::static_type();
-            CommandButton::static_type();
-            WorkspacesWidget::static_type();
-            MprisWidget::static_type();
-            SystemTrayWidget::static_type();
+            dialog::ShellDialog::static_type();
+            launcher::LauncherWidget::static_type();
+            clock::ClockWidget::static_type();
+            system::ControlCenter::static_type();
+            command_button::CommandButton::static_type();
+            workspaces::WorkspacesWidget::static_type();
+            mpris::MprisWidget::static_type();
+            tray::SystemTrayWidget::static_type();
             Self::bind_template(klass);
         }
 

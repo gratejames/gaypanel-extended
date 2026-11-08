@@ -1,12 +1,10 @@
-use adw::prelude::*;
-use adw::subclass::prelude::*;
 use glib::Properties;
 use gtk::glib;
 use gtk::{CompositeTemplate, TemplateChild, gio};
 use std::cell::RefCell;
 
+use super::*;
 use glib::{ControlFlow, SourceId, closure_local};
-use gtk::glib::clone;
 use gtk::{Button, Image, Label, Revealer, Scale, ToggleButton, gio::MenuModel};
 
 use crate::{
@@ -16,7 +14,6 @@ use crate::{
         ppd::PowerProfile,
     },
     system::{SystemModule, sound::VolumeStats},
-    widgets::command_button::CommandButton,
 };
 
 /// Adds an `important` class to a widget for 500 milliseconds, before hiding it. This is to indicate that it's been updated.

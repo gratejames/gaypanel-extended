@@ -1,69 +1,20 @@
 use adw::prelude::*;
 use arg::Args;
-use gtk::{CssProvider, gdk::Display, glib::clone};
-use inotify::WatchMask;
 
-use crate::{panel_server::PanelServer, system::SystemModule};
+use crate::system::SystemModule;
 
 mod args;
 mod dbus;
 mod panel_server;
 mod system;
+mod ui;
 mod wayland;
-mod widgets;
 
 use lazy_static::lazy_static;
 use tokio::runtime::Runtime;
 
 lazy_static! {
     pub static ref RUNTIME: Runtime = Runtime::new().unwrap();
-}
-
-fn activate(application: &gtk::Application, args: args::GaypanelArgs) {
-    // Start listeners
-    system::ppd::PpdModule::init();
-    system::battery::BatteryModule::init();
-    system::bluetooth::BluetoothModule::init();
-    system::network::NetworkModule::init();
-    system::brightness::BrightnessModule::init();
-    system::sound::VolumeModule::init();
-    dbus::tray::init();
-    dbus::mpris::init();
-
-    let server = PanelServer::new(args.config);
-    server.create_init(application);
-    server.listen(application);
-
-    // PLEASE don't ask me why we need this now (see issues/12)
-    let dummy = gtk::ApplicationWindow::new(application);
-    dummy.set_title(Some("dummy"));
-}
-
-fn css_provider() -> CssProvider {
-    let provider = CssProvider::new();
-    let mgr = adw::StyleManager::default();
-    gtk::style_context_add_provider_for_display(
-        &Display::default().expect("Could not connect to a display."),
-        &provider,
-        gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
-    );
-    mgr.connect_dark_notify(clone!(
-        #[strong(rename_to=prov)]
-        provider,
-        move |mgr| {
-            prov.set_prefers_color_scheme(if mgr.is_dark() {
-                gtk::InterfaceColorScheme::Dark
-            } else {
-                gtk::InterfaceColorScheme::Light
-            })
-        }
-    ));
-    provider.set_prefers_color_scheme(if mgr.is_dark() {
-        gtk::InterfaceColorScheme::Dark
-    } else {
-        gtk::InterfaceColorScheme::Light
-    });
-    provider
 }
 
 fn main() {
@@ -79,66 +30,19 @@ fn main() {
         // Errors
         Err(err) => panic!("err={:?}", err),
     };
-    // Start application
-    let application = gtk::Application::new(Some("ca.potatoe.Gaypanel"), Default::default());
-    application.connect_startup(clone!(
-        #[strong]
-        args,
-        move |_| {
-            let mgr = adw::StyleManager::default();
-
-            // Load default css
-            css_provider().load_from_string(include_str!("../resources/ui/styles/style.css"));
-
-            // Force colorscheme(?)
-            if let Some(s) = match args.scheme {
-                args::ColorScheme::Light => Some(adw::ColorScheme::ForceLight),
-                args::ColorScheme::Dark => Some(adw::ColorScheme::ForceDark),
-                args::ColorScheme::System => Some(adw::ColorScheme::Default),
-            } {
-                mgr.set_color_scheme(s)
-            }
-
-            // Load/hot reload custom css if it exists
-            let custom_provider = css_provider();
-            let style_dir = args.config.clone() + "/style.css";
-
-            // Initial load
-            if let Ok(style) = std::fs::read_to_string(&style_dir) {
-                custom_provider.load_from_string(&style);
-            }
-
-            // Set up inotify for hot reload
-            let (tx, rx) = async_channel::unbounded::<()>();
-            let mut inotify = inotify::Inotify::init().expect("cannot set up inotify");
-            if let Ok(_watch) = inotify
-                .watches()
-                .add(args.config.clone(), WatchMask::MODIFY | WatchMask::CREATE)
-            {
-                std::thread::spawn(move || {
-                    loop {
-                        let mut buffer = [0; 4096];
-                        let events = inotify
-                            .read_events_blocking(&mut buffer)
-                            .expect("Error while reading events");
-                        for _ in events {
-                            tx.send_blocking(()).unwrap()
-                        }
-                    }
-                });
-            }
-            // Set up main thread listener
-            gtk::glib::spawn_future_local(async move {
-                while rx.recv().await.is_ok() {
-                    if let Ok(style) = std::fs::read_to_string(&style_dir) {
-                        custom_provider.load_from_string(&style);
-                    }
-                }
-            });
-        }
-    ));
-    application.connect_activate(move |app| {
-        activate(app, args.clone());
+    // Create application
+    let application = ui::application::new(args);
+    // Start listeners
+    application.connect_activate(|_| {
+        system::ppd::PpdModule::init();
+        system::battery::BatteryModule::init();
+        system::bluetooth::BluetoothModule::init();
+        system::network::NetworkModule::init();
+        system::brightness::BrightnessModule::init();
+        system::sound::VolumeModule::init();
+        dbus::tray::init();
+        dbus::mpris::init();
     });
+    // Run
     application.run_with_args(&[""]);
 }

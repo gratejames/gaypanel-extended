@@ -1,5 +1,4 @@
-use adw::prelude::*;
-use adw::subclass::prelude::*;
+use super::*;
 use glib::Properties;
 use gtk::glib;
 use gtk::{CompositeTemplate, gio};
@@ -9,13 +8,13 @@ mod imp {
 
     use adw::ActionRow;
     use gtk::{
-        Align, Button, ClosureExpression, CustomFilter, Expression, FilterListModel, Image,
-        ListBox, ListItem, NoSelection, SignalListItemFactory, StringFilter,
+        Align, Button, ClosureExpression, Expression, FilterListModel, Image, ListBox, ListItem,
+        NoSelection, SignalListItemFactory, StringFilter,
         gio::{AppInfo, AppLaunchContext, ListStore},
         glib::{SignalHandlerId, closure},
     };
 
-    use crate::{setup_css, widgets::dialog::ShellDialog};
+    use crate::setup_css;
 
     use super::*;
 
@@ -24,7 +23,7 @@ mod imp {
     #[properties(wrapper_type = super::LauncherWidget)]
     pub struct LauncherWidget {
         #[property(get, set)]
-        pub popover: RefCell<ShellDialog>,
+        pub popover: RefCell<dialog::ShellDialog>,
         #[property(set=Self::set_icon_name)]
         pub icon_name: RefCell<String>,
         #[property(set=Self::set_label)]

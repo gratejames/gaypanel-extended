@@ -400,7 +400,7 @@ impl ObjectImpl for ControlCenter {
                                 }
                             }
                             // Create a CommandButton
-                            let button = CommandButton::new();
+                            let button = command_button::CommandButton::new();
                             button.add_css_class("flat");
                             button.set_confirm(true);
                             button.set_child(Some(
@@ -439,7 +439,7 @@ impl ObjectImpl for ControlCenter {
                                 }
                             }
                             // Create a quick settings commandbutton
-                            let button = CommandButton::new();
+                            let button = command_button::CommandButton::new();
                             let container = gtk::Box::new(gtk::Orientation::Horizontal, 12);
                             container.append(&Image::from_icon_name(&icon_name));
                             container.append(

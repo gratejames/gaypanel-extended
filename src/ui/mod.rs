@@ -1,3 +1,8 @@
+use adw::prelude::*;
+use adw::subclass::prelude::*;
+use gtk::{CssProvider, gdk::Display, glib::clone};
+
+pub mod application;
 pub mod clock;
 pub mod command_button;
 pub mod dialog;
@@ -118,4 +123,32 @@ macro_rules! last {
             .and_downcast_ref::<$child_type>()
             .unwrap()
     };
+}
+
+/// Creates a new CSS provider
+pub(super) fn css_provider() -> CssProvider {
+    let provider = CssProvider::new();
+    let mgr = adw::StyleManager::default();
+    gtk::style_context_add_provider_for_display(
+        &Display::default().expect("Could not connect to a display."),
+        &provider,
+        gtk::STYLE_PROVIDER_PRIORITY_APPLICATION,
+    );
+    mgr.connect_dark_notify(clone!(
+        #[strong(rename_to=prov)]
+        provider,
+        move |mgr| {
+            prov.set_prefers_color_scheme(if mgr.is_dark() {
+                gtk::InterfaceColorScheme::Dark
+            } else {
+                gtk::InterfaceColorScheme::Light
+            })
+        }
+    ));
+    provider.set_prefers_color_scheme(if mgr.is_dark() {
+        gtk::InterfaceColorScheme::Dark
+    } else {
+        gtk::InterfaceColorScheme::Light
+    });
+    provider
 }

@@ -4,8 +4,8 @@ use std::{
     sync::{Arc, RwLock, atomic::AtomicBool},
 };
 
+use adw::Application;
 use adw::prelude::*;
-use gtk::Application;
 use gtk::{
     gdk::{Display, Monitor},
     gio::ListModel,
@@ -14,7 +14,7 @@ use gtk::{
 use gtk4_layer_shell::LayerShell;
 use regex::Regex;
 
-use crate::widgets::window::GayPanel;
+use crate::ui::window::GayPanel;
 
 type CursedVec = Arc<RwLock<Vec<String>>>;
 
