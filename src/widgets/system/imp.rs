@@ -1,0 +1,464 @@
+use super::*;
+
+#[derive(Debug, Default, Properties, CompositeTemplate)]
+#[template(file = "resources/ui/widgets/controls.blp")]
+#[properties(wrapper_type = super::ControlCenter)]
+pub struct ControlCenter {
+    // Properties
+    #[property(get, set)]
+    pub popover: RefCell<gtk::Popover>,
+    #[property(get, set)]
+    pub show_battery_percentage: RefCell<bool>,
+    #[property(get, set)]
+    pub highlight_updates: RefCell<bool>,
+    #[property(get, set)]
+    pub power_menu: RefCell<Option<MenuModel>>,
+    #[property(get, set)]
+    pub quick_settings: RefCell<Option<MenuModel>>,
+    #[property(get, set)]
+    pub indicator_spacing: RefCell<i32>,
+
+    // Children
+    #[template_child]
+    pub button: TemplateChild<gtk::Button>,
+    #[template_child]
+    pub indicator_bat: TemplateChild<gtk::Box>,
+    #[template_child]
+    pub indicator_volume: TemplateChild<gtk::Box>,
+    #[template_child]
+    pub indicator_mic: TemplateChild<gtk::Image>,
+    #[template_child]
+    pub indicator_brightness: TemplateChild<spikeadw::revealer::Revealer>,
+    #[template_child]
+    pub indicator_bluetooth: TemplateChild<gtk::Image>,
+    #[template_child]
+    pub indicator_networks: TemplateChild<gtk::Image>,
+    // Popover indicators
+    #[template_child]
+    pub quick_settings_box: TemplateChild<gtk::FlowBox>,
+    #[template_child]
+    pub popover_battery: TemplateChild<gtk::Box>,
+    #[template_child]
+    pub popover_sound: TemplateChild<gtk::Box>,
+    #[template_child]
+    pub popover_brightness: TemplateChild<gtk::Box>,
+    #[template_child]
+    pub popover_networks: TemplateChild<gtk::ToggleButton>,
+    #[template_child]
+    pub popover_bluetooth: TemplateChild<gtk::ToggleButton>,
+    #[template_child]
+    pub popover_ppd: TemplateChild<gtk::Button>,
+    #[template_child]
+    pub popover_power: TemplateChild<gtk::ToggleButton>,
+    #[template_child]
+    pub power_menu_revealer: TemplateChild<gtk::Revealer>,
+    #[template_child]
+    pub power_menu_buttons: TemplateChild<gtk::Box>,
+
+    // Variables
+    pub osd_timer_sound: RefCell<Option<SourceId>>,
+    pub osd_timer_brightness: RefCell<Option<SourceId>>,
+}
+
+impl ControlCenter {
+    /// Updates battery indicator
+    fn update_battery(&self, battery: BatteryStats) {
+        self.indicator_bat.set_visible(true);
+        self.popover_battery.parent().unwrap().set_visible(true);
+        // Icon
+        let mut icon = format!("battery-level-{}0", (battery.charge / 10.).round())
+            .replace("level-100", "full")
+            .replace("level-00", "empty");
+        if battery.is_charging {
+            icon += "-charging";
+        }
+        icon += "-symbolic";
+        first!(self.indicator_bat, Image).set_icon_name(Some(&icon));
+        last!(self.indicator_bat, Label).set_label(&format!("{}%", battery.charge));
+        first!(self.popover_battery, Image).set_icon_name(Some(&icon));
+        last!(self.popover_battery, Label).set_label(&format!("{}%", battery.charge));
+    }
+
+    /// Updates sound indicators
+    fn update_sound(&self, stats: (VolumeStats, Option<VolumeStats>)) {
+        let volume = stats;
+        let icon = if volume.0.muted || volume.0.volume == 0. {
+            "audio-volume-muted-symbolic"
+        } else if volume.0.volume <= 0.3 {
+            "audio-volume-low-symbolic"
+        } else if volume.0.volume <= 0.6 {
+            "audio-volume-medium-symbolic"
+        } else if volume.0.volume <= 1.0 {
+            "audio-volume-high-symbolic"
+        } else {
+            "audio-volume-overamplified-symbolic"
+        };
+        first!(self.indicator_volume, Image).set_icon_name(Some(icon));
+        last!(self.indicator_volume, Label)
+            .set_label(&format!("{}%", (stats.0.volume * 100.).round()));
+        // Show changes
+        if *self.highlight_updates.borrow() {
+            raise_indicator!(
+                self.indicator_volume.clone(),
+                Some(last!(self.indicator_volume, gtk::Label).clone()),
+                &self.osd_timer_sound
+            );
+        }
+        // TODO hide if mic is not in use
+        if let Some(mic) = volume.1 {
+            self.indicator_mic.set_visible(mic.in_use);
+            self.indicator_mic
+                .set_icon_name(Some(if mic.muted || mic.volume == 0. {
+                    "microphone-disabled-symbolic"
+                } else if mic.volume <= 0.3 {
+                    "microphone-sensitivity-low-symbolic"
+                } else if mic.volume <= 0.6 {
+                    "microphone-sensitivity-medium-symbolic"
+                } else {
+                    "microphone-sensitivity-high-symbolic"
+                }));
+        } else {
+            self.indicator_mic.set_visible(false);
+        }
+        // Popover indicators
+        first!(self.popover_sound, Image).set_icon_name(Some(icon));
+        let slider = last!(self.popover_sound, Scale).clone();
+        let rounded = (volume.0.volume * 100.).round() / 100.;
+        slider.set_value(rounded);
+    }
+
+    /// Update bluetooth indicator
+    fn update_bluetooth(&self, bluetooth: BluetoothStats) {
+        let popover_box = first!(self.popover_bluetooth, gtk::Box).clone();
+        let popover_bluetooth = self.popover_bluetooth.clone();
+        let indicator_bluetooth = self.indicator_bluetooth.clone();
+        let is_paired = !bluetooth.paired_with.is_empty();
+        let icon = if is_paired {
+            "bluetooth-symbolic"
+        } else if bluetooth.on {
+            "bluetooth-disconnected-symbolic"
+        } else {
+            "bluetooth-disabled-symbolic"
+        };
+        indicator_bluetooth.set_visible(bluetooth.on);
+        indicator_bluetooth.set_icon_name(Some(icon));
+        popover_bluetooth.set_active(bluetooth.on);
+        first!(popover_box, Image).set_icon_name(Some(icon));
+        last!(last!(popover_box, gtk::Box), gtk::Label).set_visible(is_paired);
+        if is_paired {
+            last!(last!(popover_box, gtk::Box), Label).set_label(
+                &if bluetooth.paired_with.len() > 1 {
+                    format!("{} devices", bluetooth.paired_with.len())
+                } else {
+                    bluetooth.paired_with[0].clone()
+                },
+            );
+        }
+    }
+
+    /// Update network indicator
+    fn update_network(&self, network: NetworkStats) {
+        let indicator = self.indicator_networks.clone();
+        let popover_networks = self.popover_networks.clone();
+        let popover_networks_box = first!(popover_networks, gtk::Box).clone();
+        indicator.set_visible(network.wifi_on | network.eth_connected);
+        popover_networks.set_active(network.wifi_on | network.eth_connected);
+        last!(last!(popover_networks_box, gtk::Box), Label).set_visible(false); // Hide secondary label
+        let icon = if network.eth_connected {
+            first!(last!(popover_networks_box, gtk::Box), Label).set_label("Wired");
+            "network-wired-symbolic"
+        } else if network.has_wireless || network.wifi_on {
+            if network.wifi_connected {
+                first!(last!(popover_networks_box, gtk::Box), Label).set_label("Wi-Fi");
+                last!(last!(popover_networks_box, gtk::Box), Label).set_label(&network.wifi_ssid);
+                last!(last!(popover_networks_box, gtk::Box), Label).set_visible(true);
+                if network.wifi_strength <= 0.25 {
+                    "network-wireless-signal-weak-symbolic"
+                } else if network.wifi_strength <= 0.5 {
+                    "network-wireless-signal-ok-symbolic"
+                } else if network.wifi_strength <= 0.75 {
+                    "network-wireless-signal-good-symbolic"
+                } else {
+                    "network-wireless-signal-excellent-symbolic"
+                }
+            } else if network.wifi_on {
+                "network-wireless-offline-symbolic"
+            } else {
+                "network-wireless-disabled-symbolic"
+            }
+        } else {
+            "network-wired-disconnected-symbolic"
+        };
+        indicator.set_icon_name(Some(icon));
+        first!(popover_networks_box, Image).set_icon_name(Some(icon));
+    }
+
+    fn update_brightness(&self, brightness: f64) {
+        last!(last!(self.indicator_brightness, gtk::Box), Label)
+            .set_label(&format!("{}%", (brightness * 100.).round()));
+        // Show changes
+        if *self.highlight_updates.borrow() {
+            raise_indicator!(
+                self.indicator_brightness.clone(),
+                &self.osd_timer_brightness
+            );
+        }
+
+        // Popover Indicators
+        self.popover_brightness.set_visible(true);
+        // Preventing floating point weirdness by clamping percentages. seriously intel wtf were (are) you smoking
+        let rounded = (brightness * 100.).round() / 100.;
+        last!(self.popover_brightness, gtk::Scale).set_value(rounded);
+    }
+
+    fn update_ppd(&self, profile: Option<PowerProfile>) {
+        let popover_box = first!(self.popover_ppd, gtk::Box).clone();
+        if let Some(ppd) = profile {
+            let (icon, name) = match ppd {
+                PowerProfile::Battery => ("power-profile-power-saver-symbolic", "Battery"),
+                PowerProfile::Balanced => ("power-profile-balanced-symbolic", "Balanced"),
+                PowerProfile::Performance => ("power-profile-performance-symbolic", "Performance"),
+            };
+            first!(popover_box, Image).set_icon_name(Some(icon));
+            last!(last!(popover_box, gtk::Box), Label).set_visible(true);
+            last!(last!(popover_box, gtk::Box), Label).set_label(name);
+            self.popover_ppd.set_visible(true);
+        } else {
+            self.popover_ppd.set_visible(false);
+        }
+    }
+
+    fn init_sound_scroll(&self) {
+        let controller = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
+        controller.connect_scroll(|_, _, b| {
+            glib::spawn_future_local(async move {
+                let sound = (system::sound::VolumeModule::get().unwrap().0.volume
+                    - b.signum() * VOLUME_SCROLL_STEP)
+                    .clamp(0., 1.);
+                system::sound::VolumeModule::set((
+                    VolumeStats {
+                        volume: sound,
+                        ..VolumeStats::default()
+                    },
+                    None,
+                ));
+            });
+            glib::Propagation::Proceed
+        });
+        self.indicator_volume.add_controller(controller.clone());
+    }
+
+    fn init_listeners(&self) {
+        /// Boilerplate to clone self as this and spawn a future to listen to system module events
+        macro_rules! listen {
+            ($rx: expr, $u:ident) => {{
+                let this = self.obj().clone();
+                glib::spawn_future_local(async move {
+                    while let Ok(stats) = $rx.recv().await {
+                        this.imp().$u(stats);
+                    }
+                });
+            }};
+        }
+
+        /// Boilerplate to populate a widget with information from an async system module get
+        macro_rules! init {
+            ($m: ident::$n: ident, $u: ident) => {{
+                let this = self.obj().clone();
+                glib::spawn_future_local(async move {
+                    this.imp().$u(system::$m::$n::get_async().await.expect(
+                        "[warn] SystemControlsWidget failed while fetching initial system stats",
+                    ));
+                });
+            }};
+        }
+
+        // Sound
+        self.update_sound(system::sound::VolumeModule::get().unwrap());
+        listen!(system::sound::VolumeModule::rx(), update_sound);
+
+        // Battery
+        if let Some(battery) = system::battery::BatteryModule::get() {
+            self.update_battery(battery);
+        } else {
+            self.indicator_bat.set_visible(false);
+            self.popover_battery.parent().unwrap().set_visible(false);
+        }
+        listen!(system::battery::BatteryModule::rx(), update_battery);
+
+        // Networks
+        init!(network::NetworkModule, update_network);
+        listen!(system::network::NetworkModule::rx(), update_network);
+
+        // Bluetooth
+        if let Some(blue) = system::bluetooth::BluetoothModule::get() {
+            self.update_bluetooth(blue);
+        } else {
+            // FIXME deal with adapters you can plug in and unplug. this only works for built in adapters. i need it to automatically hide when pluggable adapters disconnect
+            self.indicator_bluetooth.set_visible(false);
+            self.popover_bluetooth.parent().unwrap().set_visible(false);
+        }
+        listen!(system::bluetooth::BluetoothModule::rx(), update_bluetooth);
+
+        // Brightness
+        self.popover_brightness.set_visible(false);
+        init!(brightness::BrightnessModule, update_brightness);
+        listen!(
+            system::brightness::BrightnessModule::rx(),
+            update_brightness
+        );
+
+        // Power profiles
+        let this = self.obj().clone();
+        let rx = system::ppd::PpdModule::rx();
+        self.update_ppd(system::ppd::PpdModule::get());
+        glib::spawn_future_local(async move {
+            while let Ok(stats) = rx.recv().await {
+                this.imp().update_ppd(Some(stats));
+            }
+        });
+    }
+}
+
+#[glib::object_subclass]
+impl ObjectSubclass for ControlCenter {
+    const NAME: &'static str = "SystemControlsWidget";
+    type Type = super::ControlCenter;
+    type ParentType = gtk::Box;
+
+    fn class_init(klass: &mut Self::Class) {
+        Self::bind_template(klass);
+    }
+
+    fn instance_init(obj: &glib::subclass::InitializingObject<Self>) {
+        obj.init_template();
+    }
+}
+
+#[glib::derived_properties]
+impl ObjectImpl for ControlCenter {
+    fn constructed(&self) {
+        self.parent_constructed();
+        connect::all(self);
+        self.init_listeners();
+        self.init_sound_scroll();
+        init_indicator_revealer!(self.indicator_brightness);
+        setup_popover!(self);
+        // Connect popover hide
+        self.popover.borrow().connect_hide(clone!(
+            #[strong(rename_to=power_button)]
+            self.popover_power,
+            #[strong(rename_to=power_revealer)]
+            self.power_menu_revealer,
+            move |_popover| {
+                power_button.set_active(false);
+                power_revealer.set_reveal_child(false);
+            }
+        ));
+    }
+
+    fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
+        for s in p {
+            match s.name() {
+                "css-classes" => {
+                    setup_css!(self);
+                }
+                "show-battery-percentage" => {
+                    last!(self.indicator_bat, gtk::Label)
+                        .set_visible(*self.show_battery_percentage.borrow());
+                }
+                "indicator-spacing" => {
+                    if let Some(indicator_box) =
+                        self.button.first_child().and_downcast_ref::<gtk::Box>()
+                    {
+                        indicator_box.set_spacing(*self.indicator_spacing.borrow());
+                    }
+                }
+                "power-menu" => {
+                    // Remove children in power_menu_buttons
+                    while let Some(child) = self.power_menu_buttons.last_child() {
+                        self.power_menu_buttons.remove(&child)
+                    }
+
+                    // Populate power menu buttons
+                    if let Some(ref power_menu) = *self.power_menu.borrow() {
+                        for i in 0..power_menu.n_items() {
+                            let iter = power_menu.iterate_item_attributes(i);
+                            let mut action = String::new();
+                            let mut label = String::new();
+                            // Read attributes
+                            while let Some((string, variant)) = iter.next() {
+                                let variant = variant.get::<String>().unwrap();
+                                match string.to_string().as_str() {
+                                    "action" => {
+                                        action = variant;
+                                    }
+                                    "label" => {
+                                        label = variant;
+                                    }
+                                    _ => (),
+                                }
+                            }
+                            // Create a CommandButton
+                            let button = CommandButton::new();
+                            button.add_css_class("flat");
+                            button.set_confirm(true);
+                            button.set_child(Some(
+                                &Label::builder()
+                                    .label(&label)
+                                    .halign(gtk::Align::Start)
+                                    .build(),
+                            ));
+                            button.set_command(action);
+                            self.power_menu_buttons.append(&button);
+                        }
+                    }
+                }
+                "quick-settings" => {
+                    // Populate additional quick settings buttons
+                    if let Some(ref quick_settings) = *self.quick_settings.borrow() {
+                        for i in 0..quick_settings.n_items() {
+                            let iter = quick_settings.iterate_item_attributes(i);
+                            let mut action = String::new();
+                            let mut label = String::new();
+                            let mut icon_name = "application-x-addon-symbolic".to_string();
+                            // Read attributes
+                            while let Some((string, variant)) = iter.next() {
+                                let variant = variant.get::<String>().unwrap();
+                                match string.to_string().as_str() {
+                                    "action" => {
+                                        action = variant;
+                                    }
+                                    "label" => {
+                                        label = variant;
+                                    }
+                                    "icon" => {
+                                        icon_name = variant;
+                                    }
+                                    _ => (),
+                                }
+                            }
+                            // Create a quick settings commandbutton
+                            let button = CommandButton::new();
+                            let container = gtk::Box::new(gtk::Orientation::Horizontal, 12);
+                            container.append(&Image::from_icon_name(&icon_name));
+                            container.append(
+                                &Label::builder()
+                                    .halign(gtk::Align::Start)
+                                    .label(label)
+                                    .build(),
+                            );
+                            button.set_child(Some(&container));
+                            button.add_css_class("pill");
+                            button.set_command(action);
+                            self.quick_settings_box.append(&button);
+                        }
+                    }
+                }
+                _ => (),
+            }
+        }
+    }
+}
+impl WidgetImpl for ControlCenter {}
+impl BoxImpl for ControlCenter {}

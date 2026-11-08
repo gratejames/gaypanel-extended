@@ -1,9 +1,9 @@
 pub mod clock;
 pub mod command_button;
-pub mod controls;
 pub mod dialog;
 pub mod launcher;
 pub mod mpris;
+pub mod system;
 pub mod tray;
 pub mod window;
 pub mod workspaces;
@@ -53,6 +53,7 @@ macro_rules! setup_popover {
     };
 }
 
+/// Propagates CSS changes from widgets (essentially button containers) to their button children.
 #[macro_export]
 macro_rules! setup_css {
     ($self: expr) => {
@@ -66,7 +67,7 @@ macro_rules! setup_css {
     };
 }
 
-/// setup_css but for boxes of buttons
+/// setup_css, but for widget that are boxes containing any number of children
 #[macro_export]
 macro_rules! setup_css_box {
     ($self: expr) => {
@@ -83,7 +84,7 @@ macro_rules! setup_css_box {
     };
 }
 
-/// gets a list of children as a vec for a box
+/// Gets a list of children as a vec for a box
 #[macro_export]
 macro_rules! children {
     ($self: expr) => {{
@@ -97,24 +98,24 @@ macro_rules! children {
     }};
 }
 
+/// Returns the first child for a widget casted to a type. Useful when you are 1000% certain about the structure of some widget
 #[macro_export]
-macro_rules! f_child {
+macro_rules! first {
     ($object: expr, $child_type: ty) => {
         $object
             .first_child()
-            .unwrap()
-            .dynamic_cast_ref::<$child_type>()
+            .and_downcast_ref::<$child_type>()
             .unwrap()
     };
 }
 
+/// Returns the last child for a widget casted to a type. Useful when you are 1000% certain about the structure of some widget
 #[macro_export]
-macro_rules! l_child {
+macro_rules! last {
     ($object: expr, $child_type: ty) => {
         $object
             .last_child()
-            .unwrap()
-            .dynamic_cast_ref::<$child_type>()
+            .and_downcast_ref::<$child_type>()
             .unwrap()
     };
 }

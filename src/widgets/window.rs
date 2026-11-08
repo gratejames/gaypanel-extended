@@ -2,8 +2,8 @@ use std::path::PathBuf;
 use std::process::Command;
 
 use crate::widgets::clock::ClockWidget;
-use crate::widgets::controls::SystemControlsWidget;
 use crate::widgets::mpris::MprisWidget;
+use crate::widgets::system::ControlCenter;
 use adw::prelude::*;
 use adw::subclass::application_window::AdwApplicationWindowImpl;
 use adw::subclass::prelude::*;
@@ -43,7 +43,7 @@ mod imp {
             ShellDialog::static_type();
             LauncherWidget::static_type();
             ClockWidget::static_type();
-            SystemControlsWidget::static_type();
+            ControlCenter::static_type();
             CommandButton::static_type();
             WorkspacesWidget::static_type();
             MprisWidget::static_type();
