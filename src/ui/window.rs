@@ -37,7 +37,6 @@ mod imp {
             launcher::LauncherWidget::static_type();
             clock::ClockWidget::static_type();
             system::ControlCenter::static_type();
-            command_button::CommandButton::static_type();
             workspaces::WorkspacesWidget::static_type();
             mpris::MprisWidget::static_type();
             tray::SystemTrayWidget::static_type();

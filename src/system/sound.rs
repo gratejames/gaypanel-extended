@@ -161,7 +161,7 @@ impl SystemModule for VolumeModule {
                     );
 
                     Self::senders().read().unwrap().iter().for_each(|tx| {
-                        tx.send_blocking(payload).unwrap();
+                        let _ = tx.send_blocking(payload);
                     });
                 }
             }

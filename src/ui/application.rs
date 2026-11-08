@@ -1,6 +1,9 @@
 use super::*;
 use crate::{args, panel_server::PanelServer};
+
 use inotify::WatchMask;
+
+/// Creates a new adw::Application and connects UI-related events to it.
 pub(crate) fn new(args: crate::args::GaypanelArgs) -> adw::Application {
     let application = adw::Application::new(Some("ca.potatoe.Gaypanel"), Default::default());
     application.connect_startup(clone!(
@@ -70,5 +73,6 @@ pub(crate) fn new(args: crate::args::GaypanelArgs) -> adw::Application {
         let dummy = adw::ApplicationWindow::new(app);
         dummy.set_title(Some("dummy"));
     });
+    application.add_action_entries(actions::all_app());
     application
 }

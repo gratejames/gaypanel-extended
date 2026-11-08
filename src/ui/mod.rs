@@ -2,9 +2,9 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use gtk::{CssProvider, gdk::Display, glib::clone};
 
+pub mod actions;
 pub mod application;
 pub mod clock;
-pub mod command_button;
 pub mod dialog;
 pub mod launcher;
 pub mod mpris;

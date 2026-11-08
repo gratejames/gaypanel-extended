@@ -400,16 +400,16 @@ impl ObjectImpl for ControlCenter {
                                 }
                             }
                             // Create a CommandButton
-                            let button = command_button::CommandButton::new();
+                            let button = Button::new();
                             button.add_css_class("flat");
-                            button.set_confirm(true);
+                            button.set_action_name(Some("app.command.ask"));
+                            button.set_action_target(Some(action));
                             button.set_child(Some(
                                 &Label::builder()
                                     .label(&label)
                                     .halign(gtk::Align::Start)
                                     .build(),
                             ));
-                            button.set_command(action);
                             self.power_menu_buttons.append(&button);
                         }
                     }
@@ -439,7 +439,7 @@ impl ObjectImpl for ControlCenter {
                                 }
                             }
                             // Create a quick settings commandbutton
-                            let button = command_button::CommandButton::new();
+                            let button = Button::new();
                             let container = gtk::Box::new(gtk::Orientation::Horizontal, 12);
                             container.append(&Image::from_icon_name(&icon_name));
                             container.append(
@@ -448,9 +448,10 @@ impl ObjectImpl for ControlCenter {
                                     .label(label)
                                     .build(),
                             );
+                            button.set_action_name(Some("app.command.run"));
+                            button.set_action_target(Some(action));
                             button.set_child(Some(&container));
                             button.add_css_class("pill");
-                            button.set_command(action);
                             self.quick_settings_box.append(&button);
                         }
                     }
