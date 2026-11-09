@@ -64,7 +64,7 @@ mod imp {
                 Event::Remove(id) => {
                     let mut buttons = self.buttons.borrow_mut();
                     if let Some(b) = buttons.iter().position(|b| b.widget_name() == id) {
-                        self.obj().remove(&buttons[b].parent().unwrap());
+                        self.obj().remove(&buttons[b]);
                         buttons.remove(b);
                     }
                 }
