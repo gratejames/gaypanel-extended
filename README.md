@@ -20,6 +20,8 @@ A panel for Wayland compositors.
   ![](resources/images/preview_benjae.png)
 
   ![](resources/images/preview_Henry-Hiles.png) [(Config source)](https://git.federated.nexus/Henry-Hiles/nixos/src/branch/main/wrappers/desktop/gaypanel/default.nix)
+
+  ![A panel configuration with floating islands that contain widgets. On the left is a workspaces widget, centered is a calendar and notification widget, and other the right is a networks and system controls widget](resources/images/preview_thestrike.png) [(Config source)](https://codeberg.org/thestrike/dotfiles/src/tag/islands/gaypanel/islands)
   
   <small>*(Share your configs! I'd be happy to put up screenshots of them here.)*</small>
 </details>
