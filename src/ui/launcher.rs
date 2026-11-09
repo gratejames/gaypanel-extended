@@ -14,7 +14,7 @@ mod imp {
         glib::{SignalHandlerId, closure},
     };
 
-    use crate::setup_css;
+    use crate::{setup_css, ui::dialog::Position};
 
     use super::*;
 
@@ -167,7 +167,9 @@ mod imp {
                     .into_iter()
                     .filter(|a| a.should_show())
                     .collect();
-                popover.borrow().popup();
+                popover
+                    .borrow()
+                    .popup(Position::Align(Align::Center, Align::Start));
                 search.grab_focus();
 
                 // Reload info
