@@ -277,7 +277,9 @@ impl ControlCenter {
         }
 
         // Sound
-        self.update_sound(system::sound::VolumeModule::get().unwrap());
+        if let Some(sound) = system::sound::VolumeModule::get() {
+            self.update_sound(sound);
+        }
         listen!(sound::VolumeModule, update_sound);
 
         // Battery
