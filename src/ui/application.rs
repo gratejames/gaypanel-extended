@@ -5,7 +5,7 @@ use inotify::WatchMask;
 
 /// Creates a new adw::Application and connects UI-related events to it.
 pub(crate) fn new(args: crate::args::GaypanelArgs) -> adw::Application {
-    let application = adw::Application::new(Some("ca.potatoe.Gaypanel"), Default::default());
+    let application = adw::Application::new(Some(&args.app_id), Default::default());
     application.connect_startup(clone!(
         #[strong]
         args,

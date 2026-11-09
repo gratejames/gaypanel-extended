@@ -21,6 +21,9 @@ pub struct GaypanelArgs {
     )]
     ///Specify a path for the config directory, which contains a style CSS file and a list of bars.
     pub config: String,
+    ///Specify a GTK application ID. Useful for spawning multiple instances. Default is ca.potatoe.Gaypanel
+    #[arg(default_value = r#"format!("ca.potatoe.Gaypanel")"#)]
+    pub app_id: String,
 }
 
 impl FromStr for ColorScheme {

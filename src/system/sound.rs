@@ -4,12 +4,17 @@ use alsa::{
     poll::{self, Flags},
 };
 
+use std::error::Error;
+
 use crate::{bus, system::SystemModule};
 
 /// Gets the default mixer. Throws an error if it doesn't exist (this means you probably don't have ALSA installed)
 macro_rules! mixer {
     () => {
-        Mixer::new("default", false).expect("[fatal] alsa: Could not find a mixer named \"default\". gaypanel assumes this is the name of the default mixer. \n[fatal] alsa: **If you have ALSA installed and running and you're *sure* of it, open an issue at codeberg.org/pastthepixels/gaypanel!**")
+        match Mixer::new("default", false) {
+            Ok(m) => Ok(m),
+            Err(_) => Err(AlsaError::Mixer),
+        }
     };
 }
 
@@ -18,13 +23,14 @@ macro_rules! mixer {
 /// You must have a speaker of some kind or else this'll crap out
 macro_rules! sink {
     ($m: expr) => {
-        $m.iter()
+        match $m
+            .iter()
             .flat_map(|e| Selem::new(e))
             .find(|s| s.has_playback_volume())
-            .expect(&format!(
-                "[fatal] alsa: Could not find default sink for mixer {:?}",
-                $m
-            ))
+        {
+            Some(m) => Ok(m),
+            None => Err(AlsaError::Sink),
+        }
     };
 }
 
@@ -46,17 +52,33 @@ pub struct VolumeStats {
     pub in_use: bool,
 }
 
+#[derive(Debug)]
+pub enum AlsaError {
+    Mixer,
+    Sink,
+}
+
+impl Error for AlsaError {}
+
+impl std::fmt::Display for AlsaError {
+    fn fmt(&self, f: &mut std::fmt::Formatter<'_>) -> std::fmt::Result {
+        match self {
+            AlsaError::Mixer => f.write_str("AlsaError: Could not find a mixer named `default`."),
+            AlsaError::Sink => f.write_str(
+                "AlsaError: Could not find the default (first) sink for the default mixer.",
+            ),
+        }?;
+        f.write_str(" [ Hint: Do you have ALSA installed? On PipeWire/PulseAudio systems, install pipewire-alsa or pw-alsa. ]")
+    }
+}
+
 pub struct VolumeModule;
 
-impl SystemModule for VolumeModule {
-    type ReturnType = (VolumeStats, Option<VolumeStats>);
-
-    bus!(VolumeModule);
-
-    fn get() -> Option<Self::ReturnType> {
-        let mixer = mixer!();
+impl VolumeModule {
+    fn try_get() -> Result<(VolumeStats, Option<VolumeStats>), AlsaError> {
+        let mixer = mixer!()?;
         // Sink stats
-        let sink = sink!(mixer);
+        let sink = sink!(mixer)?;
         let vol = {
             let max = sink.get_playback_volume_range().1 as f64;
             let raw_vol = sink
@@ -89,7 +111,7 @@ impl SystemModule for VolumeModule {
         } else {
             None
         };
-        Some((
+        Ok((
             VolumeStats {
                 volume: vol,
                 muted: mute,
@@ -99,10 +121,10 @@ impl SystemModule for VolumeModule {
         ))
     }
 
-    fn set(val: Self::ReturnType) {
+    fn try_set(val: (VolumeStats, Option<VolumeStats>)) -> Result<(), AlsaError> {
         // Sets sink volume
-        let mixer = mixer!();
-        let sink = sink!(mixer);
+        let mixer = mixer!()?;
+        let sink = sink!(mixer)?;
         let max = sink.get_playback_volume_range().1 as f64;
         sink.set_playback_volume_all((val.0.volume * max) as i64)
             .unwrap();
@@ -114,12 +136,30 @@ impl SystemModule for VolumeModule {
             sink.set_capture_volume_all((cfg.volume * max) as i64)
                 .unwrap();
         }
+        Ok(())
+    }
+}
+
+impl SystemModule for VolumeModule {
+    type ReturnType = (VolumeStats, Option<VolumeStats>);
+
+    bus!(VolumeModule);
+
+    fn get() -> Option<Self::ReturnType> {
+        Self::try_get().ok()
+    }
+
+    fn set(val: Self::ReturnType) {
+        match Self::try_set(val) {
+            Err(e) => println!("[warn] Could not set sound stats: {e}"),
+            _ => (),
+        }
     }
 
     fn init() {
         std::thread::spawn(|| {
-            let mixer = mixer!();
-            let sink = sink!(mixer);
+            let mixer = mixer!().unwrap();
+            let sink = sink!(mixer).unwrap();
             let source = source!(mixer);
             let mut pollfds = mixer.get().unwrap();
 
@@ -151,16 +191,14 @@ impl SystemModule for VolumeModule {
                         None
                     };
 
-                    let payload = (
+                    let _ = Self::bus().send((
                         VolumeStats {
                             volume: vol / max,
                             muted: sink.get_playback_switch(SelemChannelId::mono()).unwrap() == 0,
                             in_use: true,
                         },
                         mic_stats,
-                    );
-
-                    let _ = Self::bus().send(payload);
+                    ));
                 }
             }
         });
