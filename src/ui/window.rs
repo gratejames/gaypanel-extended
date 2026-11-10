@@ -34,7 +34,6 @@ mod imp {
         fn class_init(klass: &mut Self::Class) {
             spikeadw::static_types();
             dialog::ShellDialog::static_type();
-            launcher::LauncherWidget::static_type();
             clock::ClockWidget::static_type();
             system::ControlCenter::static_type();
             workspaces::WorkspacesWidget::static_type();

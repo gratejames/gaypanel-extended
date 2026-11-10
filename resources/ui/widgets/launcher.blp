@@ -1,15 +1,8 @@
 using Gtk 4.0;
 using Adw 1;
 
-template $LauncherWidget: Box {
-    styles [
-        "launcher-widget",
-    ]
-
-    p_valign: start;
-    p_halign: center;
-
-    popover: $ShellDialog {
+template $LauncherWidget: Widget {
+    dialog: $ShellDialog {
         content-width: 600;
 
         content: Adw.ToolbarView view {
@@ -27,6 +20,7 @@ template $LauncherWidget: Box {
             }
 
             top-bar-style: raised_border;
+
             content: ScrolledWindow {
                 propagate-natural-height: true;
                 max-content-height: 400;
@@ -39,20 +33,11 @@ template $LauncherWidget: Box {
                         styles [
                             "rich-list",
                             "flat",
-                            "padded"
+                            "padded",
                         ]
                     }
                 }
             };
         };
     };
-
-    Button button {
-        styles [
-            "widget",
-        ]
-
-        halign: center;
-        label: _("Applications");
-    }
 }

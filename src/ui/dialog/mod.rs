@@ -16,6 +16,8 @@ use dialog_bin::DialogBin;
 
 mod imp {
 
+    use gtk::glib::object::ObjectRef;
+
     use super::*;
 
     #[derive(Default, glib::Properties)]
@@ -105,6 +107,12 @@ mod imp {
             self.sheet.set(sheet.clone()).unwrap();
             self.revealer.set(rv).unwrap();
             self.bin.set(bin).unwrap();
+        }
+    }
+
+    impl Into<ObjectRef> for ShellDialog {
+        fn into(self) -> ObjectRef {
+            todo!()
         }
     }
 

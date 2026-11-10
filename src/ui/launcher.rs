@@ -1,65 +1,41 @@
+use crate::ui::dialog::ShellDialog;
+
 use super::*;
-use glib::Properties;
-use gtk::glib;
-use gtk::{CompositeTemplate, gio};
+use crate::ui::dialog::Position;
+use std::{
+    cell::{OnceCell, RefCell},
+    time::Duration,
+};
+
+use adw::ActionRow;
+use gtk::{
+    Align, Button, ClosureExpression, CompositeTemplate, Expression, FilterListModel, IconSize,
+    Image, ListBox, ListItem, NoSelection, SearchEntry, SignalListItemFactory, StringFilter,
+    gio::{AppInfo, AppLaunchContext, ListStore},
+    glib::{self, ControlFlow, Properties, SignalHandlerId, closure},
+};
 
 mod imp {
-    use std::cell::RefCell;
-
-    use adw::ActionRow;
-    use gtk::{
-        Align, Button, ClosureExpression, Expression, FilterListModel, IconSize, Image, ListBox,
-        ListItem, NoSelection, SearchEntry, SignalListItemFactory, StringFilter,
-        gio::{AppInfo, AppLaunchContext, ListStore},
-        glib::{SignalHandlerId, closure},
-    };
-
-    use crate::{setup_css, ui::dialog::Position};
-
     use super::*;
 
-    #[derive(Debug, Properties, CompositeTemplate)]
+    #[derive(Debug, Default, Properties, CompositeTemplate)]
     #[template(file = "resources/ui/widgets/launcher.blp")]
-    #[properties(wrapper_type = super::LauncherWidget)]
-    pub struct LauncherWidget {
-        #[property(get, set, builder(Align::Start))]
-        pub p_valign: RefCell<Align>,
-        #[property(get, set, builder(Align::Center))]
-        pub p_halign: RefCell<Align>,
+    #[properties(wrapper_type = super::Launcher)]
+    pub struct Launcher {
         #[property(get, set)]
-        pub popover: RefCell<dialog::ShellDialog>,
-        #[property(set=Self::set_icon_name)]
-        pub icon_name: RefCell<String>,
-        #[property(set=Self::set_label)]
-        pub label: RefCell<String>,
+        pub(super) dialog: RefCell<ShellDialog>,
         #[template_child]
-        pub list_view: TemplateChild<gtk::ListView>,
+        pub(super) list_view: TemplateChild<gtk::ListView>,
         #[template_child]
-        pub search: TemplateChild<SearchEntry>,
-        #[template_child]
-        pub button: TemplateChild<Button>,
-    }
-
-    impl Default for LauncherWidget {
-        fn default() -> Self {
-            Self {
-                p_valign: RefCell::new(Align::Start),
-                p_halign: RefCell::new(Align::Center),
-                popover: Default::default(),
-                icon_name: Default::default(),
-                label: Default::default(),
-                list_view: Default::default(),
-                search: Default::default(),
-                button: Default::default(),
-            }
-        }
+        pub(super) search: TemplateChild<SearchEntry>,
+        pub(super) list_store: OnceCell<ListStore>,
     }
 
     #[glib::object_subclass]
-    impl ObjectSubclass for LauncherWidget {
+    impl ObjectSubclass for Launcher {
         const NAME: &'static str = "LauncherWidget";
-        type Type = super::LauncherWidget;
-        type ParentType = gtk::Box;
+        type Type = super::Launcher;
+        type ParentType = gtk::Widget;
 
         fn class_init(klass: &mut Self::Class) {
             Self::bind_template(klass);
@@ -71,9 +47,18 @@ mod imp {
     }
 
     #[glib::derived_properties]
-    impl ObjectImpl for LauncherWidget {
+    impl ObjectImpl for Launcher {
         fn constructed(&self) {
-            // Initialize list store/backend
+            self.list_store.set(self.init_list()).unwrap();
+        }
+    }
+
+    impl WidgetImpl for Launcher {}
+
+    impl Launcher {
+        /// Initialize list store
+        fn init_list(&self) -> ListStore {
+            let this = self.obj().clone();
             let list_store = ListStore::new::<AppInfo>();
             let factory = SignalListItemFactory::new();
             let expression = ClosureExpression::new::<String>(
@@ -89,7 +74,6 @@ mod imp {
             );
             let filter = StringFilter::new(Some(expression));
             let filter_model = FilterListModel::new(Some(list_store.clone()), Some(filter.clone()));
-            let popover = self.popover.clone();
             factory.connect_setup(move |_, list_item| {
                 let button = Button::builder()
                     .icon_name("go-next-symbolic")
@@ -115,57 +99,58 @@ mod imp {
                 list_item.set_child(Some(&list_box));
                 list_item.set_activatable(false);
             });
-            factory.connect_bind(move |_, list_item| {
-                let list_item = list_item
-                    .downcast_ref::<ListItem>()
-                    .expect("Needs to be ListItem");
-                let info = list_item
-                    .item()
-                    .and_downcast::<AppInfo>()
-                    .unwrap();
-                let row = list_item
-                    .child()
-                    .and_downcast::<ListBox>()
-                    .unwrap()
-                    .row_at_index(0)
-                    .and_downcast::<ActionRow>()
-                    .unwrap();
+            factory.connect_bind(                move |_, list_item| {
+                    let list_item = list_item
+                        .downcast_ref::<ListItem>()
+                        .expect("Needs to be ListItem");
+                    let info = list_item
+                        .item()
+                        .and_downcast::<AppInfo>()
+                        .unwrap();
+                    let row = list_item
+                        .child()
+                        .and_downcast::<ListBox>()
+                        .unwrap()
+                        .row_at_index(0)
+                        .and_downcast::<ActionRow>()
+                        .unwrap();
 
-                let popover = popover.clone();
-                let button = row.activatable_widget().and_downcast::<Button>().unwrap();
+                    let button = row.activatable_widget().and_downcast::<Button>().unwrap();
 
-                // Set title/subtitle
-                row.set_title(&info.name());
-                if let Some(description) = info.description() {
-                    row.set_subtitle(&description);
-                }
-
-                // Set icons
-                let image = unsafe {
-                    row.data::<Image>("image").unwrap().as_ref()
-                };
-                if let Some(icon) = info.icon() {
-                    image.set_from_gicon(&icon);
-                } else {
-                    image.set_icon_name(Some("application-x-executable"));
-                }
-
-                // Connect activated
-                let clicked = button.connect_clicked(move |_| {
-                    info.launch(&[], AppLaunchContext::NONE)
-                        .expect("Application could not launch. Perhaps this should be shown as a notification of sorts...");
-                    popover.borrow().close();
-                });
-                unsafe {
-                    if let Some(clicked) = button.data::<SignalHandlerId>("onclick") {
-                        button.disconnect(clicked.read());
+                    // Set title/subtitle
+                    row.set_title(&info.name());
+                    if let Some(description) = info.description() {
+                        row.set_subtitle(&description);
                     }
-                    button.set_data("onclick", clicked);
-                }
 
-                // Recalculate row size
-                row.size_request();
-            });
+                    // Set icons
+                    let image = unsafe {
+                        row.data::<Image>("image").unwrap().as_ref()
+                    };
+                    if let Some(icon) = info.icon() {
+                        image.set_from_gicon(&icon);
+                    } else {
+                        image.set_icon_name(Some("application-x-executable"));
+                    }
+
+                    // Connect activated
+                    let this = this.clone();
+                    let clicked = button.connect_clicked(move |_| {
+                        info.launch(&[], AppLaunchContext::NONE)
+                            .expect("Application could not launch. Perhaps this should be shown as a notification of sorts...");
+                        this.close();
+                    });
+                    unsafe {
+                        if let Some(clicked) = button.data::<SignalHandlerId>("onclick") {
+                            button.disconnect(clicked.read());
+                        }
+                        button.set_data("onclick", clicked);
+                    }
+
+                    // Recalculate row size
+                    row.size_request();
+                }
+            );
 
             self.search.connect_changed(move |s| {
                 if !s.text().is_empty() {
@@ -179,58 +164,48 @@ mod imp {
                 .set_model(Some(&NoSelection::new(Some(filter_model))));
             self.list_view.set_factory(Some(&factory));
             self.list_view.remove_css_class("view");
-            // Set up popover
-            let popover = self.popover.clone();
-            let search = self.search.clone();
-            let this = self.obj().clone();
-            self.button.connect_clicked(move |_| {
-                let mut info: Vec<AppInfo> = AppInfo::all()
-                    .into_iter()
-                    .filter(|a| a.should_show())
-                    .collect();
-                popover
-                    .borrow()
-                    .popup(Position::Align(this.p_halign(), this.p_valign()));
-                search.set_text("");
-                search.grab_focus();
-
-                // Reload info
-                info.sort_by_key(|a| a.name());
-                list_store.remove_all();
-                list_store.extend_from_slice(&info);
-            });
-        }
-
-        fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {
-            for s in p {
-                if s.name() == "css-classes" {
-                    setup_css!(self);
-                }
-            }
-        }
-    }
-    impl WidgetImpl for LauncherWidget {}
-    impl BoxImpl for LauncherWidget {}
-
-    impl LauncherWidget {
-        fn set_icon_name(&self, val: String) {
-            self.button.set_icon_name(&val);
-        }
-
-        fn set_label(&self, val: String) {
-            self.button.set_label(&val);
+            list_store
         }
     }
 }
 
 glib::wrapper! {
-    pub struct LauncherWidget(ObjectSubclass<imp::LauncherWidget>)
-        @extends gtk::Box, gtk::Widget,
-        @implements gio::ActionMap, gio::ActionGroup, gtk::ConstraintTarget, gtk::Accessible, gtk::Buildable, gtk::Native, gtk::Root, gtk::Actionable;
+    pub struct Launcher(ObjectSubclass<imp::Launcher>)
+        @extends gtk::Widget,
+        @implements gtk::ConstraintTarget, gtk::Accessible, gtk::Buildable, gtk::Native, gtk::Root, gtk::Actionable;
 }
 
-impl LauncherWidget {
+impl Launcher {
     pub fn new() -> Self {
         glib::Object::builder::<Self>().build()
+    }
+
+    pub fn close(&self) {
+        self.imp().dialog.borrow().close();
+    }
+
+    pub fn open(&self) {
+        let mut info: Vec<AppInfo> = AppInfo::all()
+            .into_iter()
+            .filter(|a| a.should_show())
+            .collect();
+        self.imp()
+            .dialog
+            .borrow()
+            .popup(Position::Align(Align::Center, Align::Center)); // TODO hard coded
+        self.imp().search.set_text("");
+
+        // TODO this should be a listener for when the dialog is open
+        let search = self.imp().search.clone();
+        glib::timeout_add_local(Duration::from_millis(200), move || {
+            search.grab_focus();
+            ControlFlow::Break
+        });
+
+        // Reload info
+        let list_store = self.imp().list_store.get().unwrap();
+        info.sort_by_key(|a| a.name());
+        list_store.remove_all();
+        list_store.extend_from_slice(&info);
     }
 }

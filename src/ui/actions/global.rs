@@ -108,3 +108,14 @@ pub mod command {
         });
     }
 }
+
+pub mod launcher {
+    use crate::ui::launcher::Launcher;
+
+    use super::*;
+
+    pub fn open(_: &Application, _: &SimpleAction, _: Option<&Variant>) {
+        // TODO: reuse a launcher.
+        Launcher::new().open();
+    }
+}

@@ -22,5 +22,6 @@ pub(crate) fn all_app() -> Vec<ActionEntry<adw::Application>> {
     vec![
         action!(global, command.run, Some(VariantTy::STRING)),
         action!(global, command.ask, Some(VariantTy::STRING)),
+        action!(global, launcher.open, None),
     ]
 }
