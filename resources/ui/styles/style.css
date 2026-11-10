@@ -260,7 +260,7 @@ listview.flat {
 }
 
 /* Floating sheets */
-floating-sheet.shell {
+shell-sheet.floating, shell-sheet.bottom {
     background-color: var(--dialog-bg-color);
     border-radius: 24px;    
     outline: 1px solid var(--border-color);
@@ -269,6 +269,12 @@ floating-sheet.shell {
     box-shadow: 0 0 14px 2px RGB(0 0 6 / 3%),
                 0 0 5px 2px RGB(0 0 6 / 10%),
                 0 0 0 1px RGB(0 0 0 / 5%);
+}
+
+shell-sheet.bottom {
+    border-bottom-left-radius: 0;
+    border-bottom-right-radius: 0;
+    margin-bottom: -1px;
 }
 
 /* Debug classes */

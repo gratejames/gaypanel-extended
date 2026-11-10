@@ -1,5 +1,3 @@
-use std::sync::{Arc, Mutex};
-
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use glib::Properties;
@@ -19,24 +17,24 @@ mod imp {
     use super::*;
 
     #[derive(Debug, Default, Properties)]
-    #[properties(wrapper_type = super::FloatingSheet)]
-    pub struct FloatingSheet {
+    #[properties(wrapper_type = super::ShellSheet)]
+    pub struct ShellSheet {
         pub(super) content: RefCell<Option<Widget>>,
     }
 
     #[glib::object_subclass]
-    impl ObjectSubclass for FloatingSheet {
-        const NAME: &'static str = "ShellFloatingSheet";
-        type Type = super::FloatingSheet;
+    impl ObjectSubclass for ShellSheet {
+        const NAME: &'static str = "ShellSheet";
+        type Type = super::ShellSheet;
         type ParentType = gtk::Widget;
 
         fn class_init(klass: &mut Self::Class) {
-            klass.set_css_name("floating-sheet");
+            klass.set_css_name("shell-sheet");
         }
     }
 
     #[glib::derived_properties]
-    impl ObjectImpl for FloatingSheet {
+    impl ObjectImpl for ShellSheet {
         fn signals() -> &'static [Signal] {
             static SIGNALS: OnceLock<Vec<Signal>> = OnceLock::new();
             SIGNALS.get_or_init(|| vec![Signal::builder("resized").build()])
@@ -47,22 +45,21 @@ mod imp {
                 let obj = self.obj();
                 obj.set_overflow(Overflow::Hidden);
                 obj.set_layout_manager(Some(BinLayout::new()));
-                obj.add_css_class("shell");
                 obj.set_halign(Align::Start);
                 obj.set_valign(Align::Start);
             }
         }
     }
-    impl WidgetImpl for FloatingSheet {}
+    impl WidgetImpl for ShellSheet {}
 }
 
 glib::wrapper! {
-pub struct FloatingSheet(ObjectSubclass<imp::FloatingSheet>)
+pub struct ShellSheet(ObjectSubclass<imp::ShellSheet>)
     @extends gtk::Widget,
     @implements gtk::Accessible, gtk::Buildable, gtk::ConstraintTarget;
 }
 
-impl FloatingSheet {
+impl ShellSheet {
     pub fn new() -> Self {
         glib::Object::builder::<Self>().build()
     }
