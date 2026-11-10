@@ -18,10 +18,14 @@ mod imp {
 
     use super::*;
 
-    #[derive(Debug, Default, Properties, CompositeTemplate)]
+    #[derive(Debug, Properties, CompositeTemplate)]
     #[template(file = "resources/ui/widgets/launcher.blp")]
     #[properties(wrapper_type = super::LauncherWidget)]
     pub struct LauncherWidget {
+        #[property(get, set, builder(Align::Start))]
+        pub p_valign: RefCell<Align>,
+        #[property(get, set, builder(Align::Center))]
+        pub p_halign: RefCell<Align>,
         #[property(get, set)]
         pub popover: RefCell<dialog::ShellDialog>,
         #[property(set=Self::set_icon_name)]
@@ -34,6 +38,21 @@ mod imp {
         pub search: TemplateChild<SearchEntry>,
         #[template_child]
         pub button: TemplateChild<Button>,
+    }
+
+    impl Default for LauncherWidget {
+        fn default() -> Self {
+            Self {
+                p_valign: RefCell::new(Align::Start),
+                p_halign: RefCell::new(Align::Center),
+                popover: Default::default(),
+                icon_name: Default::default(),
+                label: Default::default(),
+                list_view: Default::default(),
+                search: Default::default(),
+                button: Default::default(),
+            }
+        }
     }
 
     #[glib::object_subclass]
@@ -163,6 +182,7 @@ mod imp {
             // Set up popover
             let popover = self.popover.clone();
             let search = self.search.clone();
+            let this = self.obj().clone();
             self.button.connect_clicked(move |_| {
                 let mut info: Vec<AppInfo> = AppInfo::all()
                     .into_iter()
@@ -170,7 +190,8 @@ mod imp {
                     .collect();
                 popover
                     .borrow()
-                    .popup(Position::Align(Align::Center, Align::Start));
+                    .popup(Position::Align(this.p_halign(), this.p_valign()));
+                search.set_text("");
                 search.grab_focus();
 
                 // Reload info
