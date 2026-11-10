@@ -1,7 +1,9 @@
 use adw::subclass::prelude::*;
-use adw::{BottomSheet, Dialog, prelude::*};
+use adw::{BottomSheet, prelude::*};
 use gtk::{Align, Widget, glib};
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
+
+mod dialog_bin;
 
 mod imp {
 
@@ -12,6 +14,8 @@ mod imp {
         Widget,
         glib::{clone, property::PropertySet},
     };
+
+    use crate::ui::dialog::dialog_bin::DialogBin;
 
     use super::*;
 
@@ -24,13 +28,12 @@ mod imp {
         pub content_width: RefCell<i32>,
         #[property(get, set)]
         pub content_height: RefCell<i32>,
-        #[property(get, set)]
-        pub(super) force_sheet: RefCell<bool>,
 
         pub(super) fading: RefCell<TimedAnimation>,
         // Much like adw::Dialog, ShellDialog holds two kinds of internal sheets.
         // ShellDialog *also* holds a window which the sheets present to.
-        pub(super) window: OnceCell<adw::Window>,
+        pub(super) window: OnceCell<adw::Window>, // <- Layer shell window to act as a cover
+        pub(super) bin: OnceCell<DialogBin>,      // <- All content goes here
         pub(super) bottom_sheet: OnceCell<BottomSheet>,
     }
 
@@ -60,32 +63,24 @@ mod imp {
             }
             self.window.set(window.clone()).unwrap();
             // Set up sheets
-            self.bottom_sheet
-                .set(
-                    BottomSheet::builder()
-                        .show_drag_handle(false)
-                        .full_width(false)
-                        .build(),
-                )
-                .unwrap();
-            let this = self.obj().clone();
-            self.bottom_sheet
-                .get()
-                .unwrap()
-                .connect_open_notify(move |bs| {
+            let bs = BottomSheet::builder()
+                .show_drag_handle(false)
+                .full_width(true)
+                .build();
+            bs.connect_open_notify(clone!(
+                #[strong(rename_to=this)]
+                self.obj(),
+                move |bs| {
                     if !bs.is_open() {
                         this.close();
                     }
-                });
-            // Set up breakpoints
-            // let bp = adw::Breakpoint::new(BreakpointCondition::new_length(
-            //     adw::BreakpointConditionLengthType::MaxWidth,
-            //     600., // TODO: hard coded...
-            //     adw::LengthUnit::Sp,
-            // ));
-            // bp.add_setter(&self.obj().clone(), "force-sheet", Some(&true.into()));
-            // window.add_breakpoint(bp);
-            // self.obj().connect_force_sheet_notify(|_| println!("wah??"));
+                }
+            ));
+            self.bottom_sheet.set(bs).unwrap();
+            // Set up bins
+            let bin = DialogBin::new();
+            window.set_content(Some(&bin));
+            self.bin.set(bin).unwrap();
             // Set up fade in/out animation
             let animation = TimedAnimation::new(
                 &window,
@@ -120,6 +115,7 @@ glib::wrapper! {
     pub struct ShellDialog(ObjectSubclass<imp::ShellDialog>);
 }
 
+#[derive(Clone, Debug)]
 pub enum Position {
     XY(i32, i32),
     Align(Align, Align),
@@ -146,12 +142,14 @@ impl ShellDialog {
         window.present();
         content.unparent();
         // Presents a dialog or a sheet depending on the available window size
-        println!("{}", self.force_sheet());
-        if self.content_width() > window.width() {
-            self.sheet(&content, &window);
-        } else {
-            self.float(&content, &window, position);
-        }
+        let this = self.clone();
+        self.imp().bin.get().unwrap().with_size(move |bin| {
+            if this.content_width() + 100 >= bin.width() {
+                this.sheet(&content);
+            } else {
+                this.float(&content, position.clone());
+            }
+        });
         // Plays a fade in animation
         self.imp().fading.borrow().set_reverse(false);
         self.imp().fading.borrow().play();
@@ -187,28 +185,17 @@ impl ShellDialog {
     }
 
     /// Creates an inner bottom sheet widget to present and reparents the content widget to it
-    fn sheet(&self, content: &gtk::Widget, window: &adw::Window) {
+    fn sheet(&self, content: &gtk::Widget) {
         let sheet = self.imp().bottom_sheet.get().unwrap().clone();
-        window.set_content(Some(&sheet));
+        self.imp().bin.get().unwrap().set_content(&sheet);
+        content.set_width_request(0);
+        content.set_height_request(self.content_height());
         sheet.set_sheet(Some(content));
-        content.set_width_request(self.content_width());
-        content.set_height_request(self.content_width());
         sheet.set_open(true);
     }
 
     /// Creates a floating sheet and uses that to present the content
-    fn float(&self, content: &gtk::Widget, window: &adw::Window, position: Position) {
-        /*
-        let child = Dialog::builder()
-            .child(content)
-            .presentation_mode(adw::DialogPresentationMode::Floating)
-            .content_width(self.content_width())
-            .content_height(self.content_height())
-            .build();
-        let this = self.clone();
-        child.present(Some(window));
-        child.connect_closed(move |_| {
-            this.close();
-        });*/
+    fn float(&self, content: &gtk::Widget, position: Position) {
+        todo!();
     }
 }
