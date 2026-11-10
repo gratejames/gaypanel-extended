@@ -4,6 +4,7 @@ use gtk::{Align, Widget, glib};
 use gtk4_layer_shell::{Edge, Layer, LayerShell};
 
 mod dialog_bin;
+mod floating_sheet;
 
 mod imp {
 
@@ -12,10 +13,11 @@ mod imp {
     use adw::{CallbackAnimationTarget, TimedAnimation};
     use gtk::{
         Widget,
-        glib::{clone, property::PropertySet},
+        glib::{Propagation, clone, property::PropertySet},
     };
+    use spikeadw::revealer::{Revealer, TransitionType};
 
-    use crate::ui::dialog::dialog_bin::DialogBin;
+    use crate::ui::dialog::{dialog_bin::DialogBin, floating_sheet::FloatingSheet};
 
     use super::*;
 
@@ -35,6 +37,8 @@ mod imp {
         pub(super) window: OnceCell<adw::Window>, // <- Layer shell window to act as a cover
         pub(super) bin: OnceCell<DialogBin>,      // <- All content goes here
         pub(super) bottom_sheet: OnceCell<BottomSheet>,
+        pub(super) floating_sheet: OnceCell<FloatingSheet>,
+        pub(super) fs_revealer: OnceCell<Revealer>,
     }
 
     #[glib::object_subclass]
@@ -58,6 +62,14 @@ mod imp {
             window.set_keyboard_mode(gtk4_layer_shell::KeyboardMode::Exclusive);
             window.auto_exclusive_zone_enable();
             window.set_opacity(0.);
+            window.connect_close_request(clone!(
+                #[strong(rename_to=this)]
+                self.obj(),
+                move |_| {
+                    this.close();
+                    Propagation::Stop
+                }
+            ));
             for edge in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
                 window.set_anchor(edge, true);
             }
@@ -67,6 +79,18 @@ mod imp {
                 .show_drag_handle(false)
                 .full_width(true)
                 .build();
+            let fs = FloatingSheet::new();
+            let fs_revealer = Revealer::new();
+            fs_revealer.set_reveals_child(false);
+            fs_revealer.set_transitions_in(&[
+                TransitionType::Crossfade(200),
+                TransitionType::SlideUp(200),
+            ]);
+            fs_revealer.set_transitions_out(&[
+                TransitionType::Crossfade(200),
+                TransitionType::SlideDown(200),
+            ]);
+            fs_revealer.set_child(&fs);
             bs.connect_open_notify(clone!(
                 #[strong(rename_to=this)]
                 self.obj(),
@@ -77,6 +101,8 @@ mod imp {
                 }
             ));
             self.bottom_sheet.set(bs).unwrap();
+            self.floating_sheet.set(fs).unwrap();
+            self.fs_revealer.set(fs_revealer).unwrap();
             // Set up bins
             let bin = DialogBin::new();
             window.set_content(Some(&bin));
@@ -157,6 +183,11 @@ impl ShellDialog {
 
     pub fn close(&self) {
         let fading = self.imp().fading.borrow();
+        self.imp()
+            .fs_revealer
+            .get()
+            .unwrap()
+            .set_reveals_child(false);
         fading.set_reverse(true);
         fading.play();
     }
@@ -196,6 +227,19 @@ impl ShellDialog {
 
     /// Creates a floating sheet and uses that to present the content
     fn float(&self, content: &gtk::Widget, position: Position) {
-        todo!();
+        let sheet = self.imp().floating_sheet.get().unwrap().clone();
+        let rv = self.imp().fs_revealer.get().unwrap().clone();
+        match position {
+            Position::Align(h, v) => {
+                sheet.set_halign(h);
+                sheet.set_valign(v);
+            }
+            _ => (),
+        }
+        self.imp().bin.get().unwrap().set_content(&rv);
+        content.set_width_request(self.content_width());
+        content.set_height_request(self.content_height());
+        sheet.set_content(content);
+        rv.set_reveals_child(true);
     }
 }

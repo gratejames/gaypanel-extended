@@ -4,7 +4,6 @@ use adw::prelude::*;
 use adw::subclass::prelude::*;
 use glib::Properties;
 use gtk::{
-    Align,
     glib::{
         self, closure_local,
         object::{Cast, IsA},
@@ -77,8 +76,8 @@ impl DialogBin {
             old.unparent();
         }
         content.set_parent(self);
-        content.set_halign(Align::Fill);
-        content.set_valign(Align::Fill);
+        // content.set_halign(Align::Fill);
+        // content.set_valign(Align::Fill);
     }
 
     pub fn with_size<F>(&self, f: F)
