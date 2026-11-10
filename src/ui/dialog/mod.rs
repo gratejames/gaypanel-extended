@@ -56,7 +56,7 @@ mod imp {
                 }
             ));
             // Create and initialise a fullscreen layer shell window.
-            // It should take up only the rDemaining space on the screen not occupied by a panel.
+            // It should take up only the remaining space on the screen not occupied by a panel.
             let window = adw::Window::new();
             window.add_css_class("dialog-container");
             window.add_css_class("no-dim");

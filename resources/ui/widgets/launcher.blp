@@ -8,25 +8,37 @@ template $LauncherWidget: Box {
 
     popover: $ShellDialog {
         content-width: 600;
-        content-height: 800;
+
         content: Adw.ToolbarView view {
             [top]
-            Adw.HeaderBar {
-                [title]
-                Entry search {
-                    margin-start: 10;
-                    margin-end: 10;
-                    primary-icon-name: "system-search-symbolic";
-                    placeholder-text: _("Type to search…");
-                }
+            SearchEntry search {
+                styles [
+                    "flat",
+                    "header",
+                    "title-1",
+                ]
+
+                halign: fill;
+                hexpand: true;
+                placeholder-text: _("Type to search…");
             }
 
+            top-bar-style: raised_border;
             content: ScrolledWindow {
-                ListView list_view {
-                    styles [
-                        "rich-list",
-                        "flat",
-                    ]
+                propagate-natural-height: true;
+                max-content-height: 400;
+
+                Adw.ClampScrollable {
+                    maximum-size: 600;
+                    tightening-threshold: 400;
+
+                    ListView list_view {
+                        styles [
+                            "rich-list",
+                            "flat",
+                            "padded"
+                        ]
+                    }
                 }
             };
         };

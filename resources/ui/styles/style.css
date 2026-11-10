@@ -277,6 +277,24 @@ shell-sheet.bottom {
     margin-bottom: -1px;
 }
 
+/* Header entries */
+entry.header {
+    padding: 12pt 20pt;
+    outline: none;
+}
+
+entry.header image:first-child {
+    margin-right: 8pt;
+}
+
+entry.header image {
+    -gtk-icon-size: 18pt;
+}
+
+listview.padded {
+    padding: 12pt 0;
+}
+
 /* Debug classes */
 .debug {
     background: alpha(green, 0.3);

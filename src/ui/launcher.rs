@@ -8,8 +8,8 @@ mod imp {
 
     use adw::ActionRow;
     use gtk::{
-        Align, Button, ClosureExpression, Expression, FilterListModel, Image, ListBox, ListItem,
-        NoSelection, SignalListItemFactory, StringFilter,
+        Align, Button, ClosureExpression, Expression, FilterListModel, IconSize, Image, ListBox,
+        ListItem, NoSelection, SearchEntry, SignalListItemFactory, StringFilter,
         gio::{AppInfo, AppLaunchContext, ListStore},
         glib::{SignalHandlerId, closure},
     };
@@ -31,7 +31,7 @@ mod imp {
         #[template_child]
         pub list_view: TemplateChild<gtk::ListView>,
         #[template_child]
-        pub search: TemplateChild<gtk::Entry>,
+        pub search: TemplateChild<SearchEntry>,
         #[template_child]
         pub button: TemplateChild<Button>,
     }
@@ -86,6 +86,7 @@ mod imp {
                 let list_item = list_item
                     .downcast_ref::<ListItem>()
                     .expect("Needs to be ListItem");
+                image.set_icon_size(IconSize::Large);
                 list_box.append(&row);
                 row.add_suffix(&button);
                 row.add_prefix(&image);
