@@ -93,6 +93,7 @@ mod imp {
             let rv = Revealer::new();
             let bin = DialogBin::new();
             rv.add_controller(click);
+            rv.add_controller(esc);
             rv.set_reveals_child(false);
             rv.set_transitions_in(&[
                 TransitionType::Crossfade(200),
