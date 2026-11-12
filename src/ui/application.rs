@@ -1,5 +1,5 @@
 use super::*;
-use crate::{args, panel_server::PanelServer};
+use crate::{args, panel_server::PanelServer, ui::launcher::Launcher};
 
 use inotify::WatchMask;
 
@@ -72,6 +72,11 @@ pub(crate) fn new(args: crate::args::GaypanelArgs) -> adw::Application {
         // PLEASE don't ask me why we need this now (see issues/12)
         let dummy = adw::ApplicationWindow::new(app);
         dummy.set_title(Some("dummy"));
+
+        // Set custom data for global widgets
+        unsafe {
+            app.set_data("launcher", Launcher::new());
+        }
     });
     application.add_action_entries(actions::all_app());
     application

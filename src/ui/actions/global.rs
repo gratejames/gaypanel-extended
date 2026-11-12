@@ -114,8 +114,12 @@ pub mod launcher {
 
     use super::*;
 
-    pub fn open(_: &Application, _: &SimpleAction, _: Option<&Variant>) {
-        // TODO: reuse a launcher.
-        Launcher::new().open();
+    pub fn open(app: &Application, _: &SimpleAction, _: Option<&Variant>) {
+        let Some(launcher) = (unsafe { app.data::<Launcher>("launcher").map(|l| l.as_ref()) })
+        else {
+            println!("[warn] app.launcher not found");
+            return;
+        };
+        launcher.open();
     }
 }
