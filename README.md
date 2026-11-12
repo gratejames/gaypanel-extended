@@ -122,3 +122,17 @@ Thanks for contributing!! The two main ways you can help out are by creating iss
 # Disclaimer
 
 By using or contributing to this software, you agree that *trans rights are human rights*, *ACAB*, and that *hate has no place here*.
+
+# Another Disclaimer
+
+hey! thank you for reading this. i write software like this out of my free time for myself and my close friends. i am a disabled trans person and i am running on negative spoons. please understand that i don't have the energy to respond to everything, or sometimes, anything, i have my own ideas and direction for this, and i am trying my best.
+
+considering that i am banned from online payment processors because their facial recognition software breaks for trans people, if you like this software, the best thing you can do is
+
+ - learn how it works and contribute (if you're a dev)
+ - report bugs (i get overwhelmed from high volumes of issues so please be patient)
+ - just reading and understanding this means a lot to me
+
+thank you
+
+~ spike
