@@ -16,7 +16,7 @@ use dialog_bin::DialogBin;
 
 mod imp {
 
-    use gtk::glib::object::ObjectRef;
+    use gtk::{EventControllerKey, gdk::Key, glib::object::ObjectRef};
 
     use super::*;
 
@@ -47,14 +47,24 @@ mod imp {
     impl ObjectImpl for ShellDialog {
         fn constructed(&self) {
             self.parent_constructed();
-            // Clicking outside the sheet should hide it.
+            // Clicking outside the sheet, as well as hitting the escape key, should hide it.
             let click = GestureClick::new();
+            let esc = EventControllerKey::new();
             click.set_propagation_phase(gtk::PropagationPhase::Target);
             click.connect_released(clone!(
                 #[strong(rename_to=this)]
                 self.obj(),
                 move |_, _, _, _| {
                     this.close();
+                }
+            ));
+            esc.connect_key_released(clone!(
+                #[strong(rename_to=this)]
+                self.obj(),
+                move |_, key, _, _| {
+                    if key == Key::Escape {
+                        this.close();
+                    }
                 }
             ));
             // Create and initialise a fullscreen layer shell window.
