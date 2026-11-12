@@ -27,8 +27,11 @@ mod imp {
         #[template_child]
         pub(super) list_view: TemplateChild<gtk::ListView>,
         #[template_child]
+        pub(super) stack: TemplateChild<gtk::Stack>,
+        #[template_child]
         pub(super) search: TemplateChild<SearchEntry>,
         pub(super) list_store: OnceCell<ListStore>,
+        pub(super) launch_context: OnceCell<AppLaunchContext>,
     }
 
     #[glib::object_subclass]
@@ -49,6 +52,16 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for Launcher {
         fn constructed(&self) {
+            let ctx = AppLaunchContext::new();
+            let this = self.obj().clone();
+            let stack = self.stack.clone();
+            ctx.connect_launched(move |_, _, _| {
+                stack.set_visible_child_name("loading");
+            });
+            ctx.connect_launched(move |_, _, _| {
+                this.close();
+            });
+            self.launch_context.set(ctx).unwrap();
             self.list_store.set(self.init_list()).unwrap();
         }
     }
@@ -74,6 +87,7 @@ mod imp {
             );
             let filter = StringFilter::new(Some(expression));
             let filter_model = FilterListModel::new(Some(list_store.clone()), Some(filter.clone()));
+            let selection_model = NoSelection::new(Some(filter_model));
             factory.connect_setup(move |_, list_item| {
                 let button = Button::builder()
                     .icon_name("go-next-symbolic")
@@ -99,59 +113,63 @@ mod imp {
                 list_item.set_child(Some(&list_box));
                 list_item.set_activatable(false);
             });
-            factory.connect_bind(                move |_, list_item| {
-                    let list_item = list_item
-                        .downcast_ref::<ListItem>()
-                        .expect("Needs to be ListItem");
-                    let info = list_item
-                        .item()
-                        .and_downcast::<AppInfo>()
-                        .unwrap();
-                    let row = list_item
-                        .child()
-                        .and_downcast::<ListBox>()
-                        .unwrap()
-                        .row_at_index(0)
-                        .and_downcast::<ActionRow>()
-                        .unwrap();
+            factory.connect_bind(move |_, list_item| {
+                let list_item = list_item
+                    .downcast_ref::<ListItem>()
+                    .expect("Needs to be ListItem");
+                let info = list_item.item().and_downcast::<AppInfo>().unwrap();
+                let row = list_item
+                    .child()
+                    .and_downcast::<ListBox>()
+                    .unwrap()
+                    .row_at_index(0)
+                    .and_downcast::<ActionRow>()
+                    .unwrap();
 
-                    let button = row.activatable_widget().and_downcast::<Button>().unwrap();
+                let button = row.activatable_widget().and_downcast::<Button>().unwrap();
 
-                    // Set title/subtitle
-                    row.set_title(&info.name());
-                    if let Some(description) = info.description() {
-                        row.set_subtitle(&description);
-                    }
-
-                    // Set icons
-                    let image = unsafe {
-                        row.data::<Image>("image").unwrap().as_ref()
-                    };
-                    if let Some(icon) = info.icon() {
-                        image.set_from_gicon(&icon);
-                    } else {
-                        image.set_icon_name(Some("application-x-executable"));
-                    }
-
-                    // Connect activated
-                    let this = this.clone();
-                    let clicked = button.connect_clicked(move |_| {
-                        info.launch(&[], AppLaunchContext::NONE)
-                            .expect("Application could not launch. Perhaps this should be shown as a notification of sorts...");
-                        this.close();
-                    });
-                    unsafe {
-                        if let Some(clicked) = button.data::<SignalHandlerId>("onclick") {
-                            button.disconnect(clicked.read());
-                        }
-                        button.set_data("onclick", clicked);
-                    }
-
-                    // Recalculate row size
-                    row.size_request();
+                // Set title/subtitle
+                row.set_title(&info.name());
+                if let Some(description) = info.description() {
+                    row.set_subtitle(&description);
                 }
-            );
 
+                // Set icons
+                let image = unsafe { row.data::<Image>("image").unwrap().as_ref() };
+                if let Some(icon) = info.icon() {
+                    image.set_from_gicon(&icon);
+                } else {
+                    image.set_icon_name(Some("application-x-executable"));
+                }
+
+                // Connect activated
+                let this = this.clone();
+                let clicked = button.connect_clicked(move |_| {
+                    let _ = info.launch(&[], this.imp().launch_context.get());
+                });
+                unsafe {
+                    if let Some(clicked) = button.data::<SignalHandlerId>("onclick") {
+                        button.disconnect(clicked.read());
+                    }
+                    button.set_data("onclick", clicked);
+                }
+
+                // Recalculate row size
+                row.size_request();
+            });
+
+            self.search.connect_activate(clone!(
+                #[strong(rename_to=launch_context)]
+                self.launch_context,
+                #[strong(rename_to=list_view)]
+                self.list_view,
+                move |_| {
+                    if let Some(info) = list_view.model().unwrap().item(0).and_downcast::<AppInfo>()
+                    {
+                        let _ = info.launch(&[], launch_context.get());
+                    }
+                }
+            ));
             self.search.connect_changed(move |s| {
                 if !s.text().is_empty() {
                     filter.set_search(Some(&s.text()));
@@ -159,9 +177,19 @@ mod imp {
                     filter.set_search(None);
                 }
             });
+            selection_model.connect_items_changed(clone!(
+                #[strong(rename_to=stack)]
+                self.stack,
+                move |m, _, _, _| {
+                    if m.n_items() == 0 {
+                        stack.set_visible_child_name("empty");
+                    } else if stack.visible_child_name().unwrap_or_default() == "empty" {
+                        stack.set_visible_child_name("list");
+                    }
+                }
+            ));
 
-            self.list_view
-                .set_model(Some(&NoSelection::new(Some(filter_model))));
+            self.list_view.set_model(Some(&selection_model));
             self.list_view.set_factory(Some(&factory));
             self.list_view.remove_css_class("view");
             list_store
@@ -181,6 +209,7 @@ impl Launcher {
     }
 
     pub fn close(&self) {
+        self.imp().stack.set_visible_child_name("list");
         self.imp().dialog.borrow().close();
     }
 
@@ -201,6 +230,8 @@ impl Launcher {
             search.grab_focus();
             ControlFlow::Break
         });
+
+        self.imp().stack.set_visible_child_name("list");
 
         // Reload info
         let list_store = self.imp().list_store.get().unwrap();

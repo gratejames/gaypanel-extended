@@ -21,21 +21,50 @@ template $LauncherWidget: Widget {
 
             top-bar-style: raised_border;
 
-            content: ScrolledWindow {
-                propagate-natural-height: true;
-                max-content-height: 400;
+            content: Stack stack {
+                transition-type: crossfade;
+                transition-duration: 300;
+                interpolate-size: true;
+                vhomogeneous: false;
 
-                Adw.ClampScrollable {
-                    maximum-size: 600;
-                    tightening-threshold: 400;
+                StackPage { 
+                    name: "empty";
 
-                    ListView list_view {
-                        styles [
-                            "rich-list",
-                            "flat",
-                            "padded",
-                        ]
-                    }
+                    child: Adw.StatusPage {
+                    icon-name: "system-search-symbolic";
+                        title: _("Nothing Found");
+                        description: _("That search query doesn’t exist on this system.");
+                    };
+                }
+
+                StackPage { 
+                    name: "loading";
+
+                    child: Adw.StatusPage {
+                        paintable: Adw.SpinnerPaintable {};
+                        title: _("Loading…");
+                    };
+                }
+
+                StackPage {
+                    name: "list";
+                    child: ScrolledWindow {
+                        propagate-natural-height: true;
+                        max-content-height: 400;
+
+                        Adw.ClampScrollable {
+                            maximum-size: 600;
+                            tightening-threshold: 400;
+
+                            ListView list_view {
+                                styles [
+                                    "rich-list",
+                                    "flat",
+                                    "padded",
+                                ]
+                            }
+                        }
+                    };
                 }
             };
         };
