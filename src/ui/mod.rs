@@ -14,47 +14,23 @@ pub mod window;
 pub mod workspaces;
 
 #[macro_export]
-macro_rules! setup_popover {
+macro_rules! dialog_init {
     ($self: expr) => {
-        let popover = $self.popover.borrow();
-        popover.set_parent(&$self.obj().clone());
-        // Connect popover close
-        popover.connect_hide(|popover| {
-            popover.remove_css_class("open");
+        let dialog = $self.dialog.borrow().clone();
+        let window = $self
+            .obj()
+            .root()
+            .and_downcast::<crate::ui::window::GayPanel>()
+            .unwrap();
+        dialog.init(
+            &window
+                .application()
+                .and_downcast::<adw::Application>()
+                .unwrap(),
+        );
+        $self.button.connect_clicked(move |_| {
+            dialog.toggle(dialog::Position::Align(Align::End, Align::Start));
         });
-        popover.connect_show(|popover| {
-            popover.add_css_class("open");
-        });
-        // Connect close animation
-        // Setup close action
-        let action_group = gtk::gio::SimpleActionGroup::new();
-        action_group.add_action_entries([gtk::gio::ActionEntry::builder("close")
-            .parameter_type(None)
-            .activate(clone!(
-                #[strong]
-                popover,
-                move |_, _, _| { popover.popdown() }
-            ))
-            .build()]);
-        popover.insert_action_group("popover", Some(&action_group));
-        // Connect clicked -> popup
-        $self.button.connect_clicked(gtk::glib::clone!(
-            #[strong(rename_to = obj)]
-            $self.obj(),
-            #[strong(rename_to=popover)]
-            $self.popover,
-            move |_| {
-                popover
-                    .borrow()
-                    .set_pointing_to(Some(&gtk::gdk::Rectangle::new(
-                        0,
-                        0,
-                        obj.width(),
-                        obj.height(),
-                    )));
-                popover.borrow().popup();
-            }
-        ));
     };
 }
 

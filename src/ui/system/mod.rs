@@ -9,7 +9,7 @@ use glib::{ControlFlow, SourceId, closure_local};
 use gtk::{Button, Image, Label, Revealer, Scale, ToggleButton, gio::MenuModel};
 
 use crate::{
-    first, last, setup_css, setup_popover,
+    dialog_init, first, last, setup_css,
     system::{
         self, battery::BatteryStats, bluetooth::BluetoothStats, network::NetworkStats,
         ppd::PowerProfile,

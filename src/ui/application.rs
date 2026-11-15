@@ -75,7 +75,7 @@ pub(crate) fn new(args: crate::args::GaypanelArgs) -> adw::Application {
 
         // Set custom data for global widgets
         unsafe {
-            app.set_data("launcher", Launcher::new());
+            app.set_data("launcher", Launcher::new(app));
         }
     });
     application.add_action_entries(actions::all_app());

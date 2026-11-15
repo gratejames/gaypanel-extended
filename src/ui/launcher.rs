@@ -206,8 +206,10 @@ glib::wrapper! {
 }
 
 impl Launcher {
-    pub fn new() -> Self {
-        glib::Object::builder::<Self>().build()
+    pub fn new(app: &adw::Application) -> Self {
+        let l = glib::Object::builder::<Self>().build();
+        l.imp().dialog.borrow().init(app);
+        l
     }
 
     pub fn close(&self) {

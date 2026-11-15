@@ -8,7 +8,7 @@ use super::*;
 pub struct ControlCenter {
     // Properties
     #[property(get, set)]
-    pub popover: RefCell<ShellDialog>,
+    pub dialog: RefCell<ShellDialog>,
     #[property(get, set)]
     pub show_battery_percentage: RefCell<bool>,
     #[property(get, set)]
@@ -348,11 +348,6 @@ impl ObjectImpl for ControlCenter {
         self.init_sound_scroll();
         init_indicator_revealer!(self.indicator_brightness);
 
-        let dialog = self.popover.borrow().clone();
-        self.button.connect_clicked(move |_| {
-            dialog.toggle(dialog::Position::Align(Align::End, Align::Start));
-        });
-
         // Connect popover hide
         // self.popover.borrow().connect_hide(clone!(
         //     #[strong(rename_to=power_button)]
@@ -470,5 +465,10 @@ impl ObjectImpl for ControlCenter {
         }
     }
 }
-impl WidgetImpl for ControlCenter {}
+impl WidgetImpl for ControlCenter {
+    fn realize(&self) {
+        self.parent_realize();
+        dialog_init!(self);
+    }
+}
 impl BoxImpl for ControlCenter {}

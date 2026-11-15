@@ -13,7 +13,7 @@ mod imp {
     use gtk::{Align, glib::clone};
 
     use crate::{
-        setup_css,
+        dialog_init, setup_css,
         ui::dialog::{self, ShellDialog},
     };
 
@@ -26,7 +26,7 @@ mod imp {
         #[property(get, set)]
         pub format: RefCell<String>,
         #[property(get, set)]
-        pub popover: RefCell<ShellDialog>,
+        pub dialog: RefCell<ShellDialog>,
         #[template_child]
         pub calendar: TemplateChild<gtk::Calendar>,
         #[template_child]
@@ -67,14 +67,9 @@ mod imp {
                     }
                 ),
             );
-            // Set up popover
-            let dialog = self.popover.borrow().clone();
-            self.button.connect_clicked(move |_| {
-                dialog.toggle(dialog::Position::Align(Align::End, Align::Start));
-            });
             // Tweak calendar widget
             let calendar = self.calendar.clone();
-            self.popover.borrow().connect_show(move |_| {
+            self.dialog.borrow().connect_show(move |_| {
                 if let Some(grid) = calendar.last_child().and_downcast_ref::<gtk::Grid>() {
                     // Iterate through children...
                     let mut child_opt = grid.first_child();
@@ -105,7 +100,12 @@ mod imp {
             }
         }
     }
-    impl WidgetImpl for ClockWidget {}
+    impl WidgetImpl for ClockWidget {
+        fn realize(&self) {
+            self.parent_realize();
+            dialog_init!(self);
+        }
+    }
     impl BoxImpl for ClockWidget {}
 }
 

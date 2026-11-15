@@ -30,8 +30,8 @@ mod imp {
         #[property(get, set)]
         pub content_height: RefCell<i32>,
 
-        pub(super) window: OnceCell<adw::Window>, // <- Layer shell window to act as a cover
-        pub(super) bin: OnceCell<DialogBin>,      // <- All content goes here
+        pub(super) window: OnceCell<adw::ApplicationWindow>, // <- Layer shell window to act as a cover
+        pub(super) bin: OnceCell<DialogBin>,                 // <- All content goes here
         pub(super) sheet: OnceCell<sheet::ShellSheet>,
         pub(super) revealer: OnceCell<Revealer>,
     }
@@ -69,25 +69,6 @@ mod imp {
             ));
             // Create and initialise a fullscreen layer shell window.
             // It should take up only the remaining space on the screen not occupied by a panel.
-            let window = adw::Window::new();
-            window.add_css_class("dialog-container");
-            window.add_css_class("no-dim");
-            window.init_layer_shell();
-            window.set_layer(Layer::Overlay);
-            window.set_keyboard_mode(gtk4_layer_shell::KeyboardMode::Exclusive);
-            window.auto_exclusive_zone_enable();
-            window.connect_close_request(clone!(
-                #[strong(rename_to=this)]
-                self.obj(),
-                move |_| {
-                    this.close();
-                    Propagation::Stop
-                }
-            ));
-            for edge in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
-                window.set_anchor(edge, true);
-            }
-            self.window.set(window.clone()).unwrap();
             // Set up sheet/bin
             let sheet = sheet::ShellSheet::new();
             let rv = Revealer::new();
@@ -108,13 +89,13 @@ mod imp {
                 self.obj(),
                 move |r| {
                     if !r.reveals_child() {
-                        this.force_close();
+                        let window = this.imp().window.get().unwrap();
+                        window.set_visible(false);
                     }
                 }
             ));
             rv.set_child(&sheet);
             bin.set_content(&rv);
-            window.set_content(Some(&bin));
             self.sheet.set(sheet.clone()).unwrap();
             self.revealer.set(rv).unwrap();
             self.bin.set(bin).unwrap();
@@ -147,6 +128,12 @@ impl Default for ShellDialog {
 }
 
 impl ShellDialog {
+    /// Initialises a ShellDialog. Must be called. Without it, its inner window cannot be created.
+    pub fn init(&self, app: &adw::Application) {
+        println!("aaaa");
+        self.init_window(app);
+    }
+
     /// Toggles popping up/down a ShellDialog
     pub fn toggle(&self, position: Position) {
         if self.imp().revealer.get().unwrap().reveals_child() {
@@ -203,12 +190,39 @@ impl ShellDialog {
             });
     }
 
-    fn window(&self) -> adw::Window {
+    fn window(&self) -> adw::ApplicationWindow {
         self.imp()
             .window
             .get()
             .expect("ShellDialog window retrieved before being initialized")
             .clone()
+    }
+
+    fn init_window(&self, app: &adw::Application) {
+        println!(
+            "initialised
+            "
+        );
+        let window = adw::ApplicationWindow::new(app);
+        window.add_css_class("dialog-container");
+        window.add_css_class("no-dim");
+        window.init_layer_shell();
+        window.set_layer(Layer::Overlay);
+        window.set_keyboard_mode(gtk4_layer_shell::KeyboardMode::Exclusive);
+        window.auto_exclusive_zone_enable();
+        window.connect_close_request(clone!(
+            #[strong(rename_to=this)]
+            self,
+            move |_| {
+                this.close();
+                Propagation::Stop
+            }
+        ));
+        for edge in [Edge::Left, Edge::Right, Edge::Top, Edge::Bottom] {
+            window.set_anchor(edge, true);
+        }
+        window.set_content(Some(&self.imp().bin.get().unwrap().clone()));
+        self.imp().window.set(window.clone()).unwrap();
     }
 
     /// Creates an inner bottom sheet widget to present and reparents the content widget to it
