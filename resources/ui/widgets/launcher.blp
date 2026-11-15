@@ -23,7 +23,7 @@ template $LauncherWidget: Widget {
 
             content: Stack stack {
                 transition-type: crossfade;
-                transition-duration: 300;
+                transition-duration: 100;
                 interpolate-size: true;
                 vhomogeneous: false;
 
@@ -60,8 +60,10 @@ template $LauncherWidget: Widget {
                                 styles [
                                     "rich-list",
                                     "flat",
-                                    "padded",
+                                    "padded"
                                 ]
+
+                                single-click-activate: true;
                             }
                         }
                     };

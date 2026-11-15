@@ -180,8 +180,10 @@ mod imp {
             selection_model.connect_items_changed(clone!(
                 #[strong(rename_to=stack)]
                 self.stack,
+                #[strong(rename_to=search)]
+                self.search,
                 move |m, _, _, _| {
-                    if m.n_items() == 0 {
+                    if m.n_items() == 0 && !search.text().is_empty() {
                         stack.set_visible_child_name("empty");
                     } else if stack.visible_child_name().unwrap_or_default() == "empty" {
                         stack.set_visible_child_name("list");

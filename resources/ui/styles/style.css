@@ -291,6 +291,7 @@ entry.header image {
     -gtk-icon-size: 18pt;
 }
 
+/* Launcher styling */
 listview.padded {
     padding: 12pt 0;
 }
@@ -300,3 +301,4 @@ listview.padded {
     background: alpha(green, 0.3);
     border: 2px solid purple;
 }
+
