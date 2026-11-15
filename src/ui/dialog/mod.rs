@@ -147,6 +147,15 @@ impl Default for ShellDialog {
 }
 
 impl ShellDialog {
+    /// Toggles popping up/down a ShellDialog
+    pub fn toggle(&self, position: Position) {
+        if self.imp().revealer.get().unwrap().reveals_child() {
+            self.close();
+        } else {
+            self.popup(position);
+        }
+    }
+
     pub fn popup(&self, position: Position) {
         let window = self.window();
         let Some(content) = self.content() else {
@@ -176,6 +185,22 @@ impl ShellDialog {
 
     pub fn force_close(&self) {
         self.window().set_visible(false);
+    }
+
+    pub fn connect_show<F>(&self, f: F)
+    where
+        F: Fn(&Self) + 'static,
+    {
+        let this = self.clone();
+        self.imp()
+            .revealer
+            .get()
+            .unwrap()
+            .connect_child_revealed(move |r| {
+                if r.reveals_child() {
+                    f(&this);
+                }
+            });
     }
 
     fn window(&self) -> adw::Window {

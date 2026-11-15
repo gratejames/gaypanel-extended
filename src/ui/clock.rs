@@ -10,9 +10,12 @@ const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 mod imp {
     use std::cell::RefCell;
 
-    use gtk::glib::clone;
+    use gtk::{Align, glib::clone};
 
-    use crate::{setup_css, setup_popover};
+    use crate::{
+        setup_css,
+        ui::dialog::{self, ShellDialog},
+    };
 
     use super::*;
 
@@ -23,7 +26,9 @@ mod imp {
         #[property(get, set)]
         pub format: RefCell<String>,
         #[property(get, set)]
-        pub popover: RefCell<gtk::Popover>,
+        pub popover: RefCell<ShellDialog>,
+        #[template_child]
+        pub calendar: TemplateChild<gtk::Calendar>,
         #[template_child]
         pub button: TemplateChild<gtk::Button>,
     }
@@ -63,12 +68,14 @@ mod imp {
                 ),
             );
             // Set up popover
-            setup_popover!(self);
+            let dialog = self.popover.borrow().clone();
+            self.button.connect_clicked(move |_| {
+                dialog.toggle(dialog::Position::Align(Align::End, Align::Start));
+            });
             // Tweak calendar widget
-            self.popover.borrow().connect_show(|popover| {
-                if let Some(calendar) = popover.child().and_downcast_ref::<gtk::Calendar>()
-                    && let Some(grid) = calendar.last_child().and_downcast_ref::<gtk::Grid>()
-                {
+            let calendar = self.calendar.clone();
+            self.popover.borrow().connect_show(move |_| {
+                if let Some(grid) = calendar.last_child().and_downcast_ref::<gtk::Grid>() {
                     // Iterate through children...
                     let mut child_opt = grid.first_child();
                     while let Some(child) = child_opt {

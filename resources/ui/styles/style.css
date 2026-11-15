@@ -63,6 +63,10 @@ button.thin-pill {
 }
 
 /* Quick settings */
+.controls-dialog, .clock-dialog {
+    padding: 18px;
+}
+
 .quick-settings button {
     font-size: 14px;
     min-height: 42px;
@@ -120,23 +124,13 @@ flowboxchild {
     min-width: 100px;
 }
 
-/* Popover styling */
-popover.window.open > contents {
-    animation: popover_open 0.2s ease;
-}
-
-popover.window > contents {
-    border: 1px solid var(--border-color);
-    background: var(--dialog-bg-color);
-    padding: 18px;
-    border-radius: 24px;
-}
-
-popover.window {
-    margin: 16px;
-}
 
 /* Calendar styling */
+calendar {
+    border: unset;
+    background: unset;
+}
+
 calendar label {
     font-weight: bold;
     font-size: 11pt;
@@ -262,10 +256,10 @@ listview.flat {
 /* Floating sheets */
 shell-sheet.floating, shell-sheet.bottom {
     background-color: var(--dialog-bg-color);
-    border-radius: 24px;    
+    border-radius: 24pt;
     outline: 1px solid var(--border-color);
     outline-offset: -1px;
-    margin: 16pt;
+    margin: 12pt;
     box-shadow: 0 0 14px 2px RGB(0 0 6 / 3%),
                 0 0 5px 2px RGB(0 0 6 / 10%),
                 0 0 0 1px RGB(0 0 0 / 5%);

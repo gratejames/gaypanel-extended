@@ -1,3 +1,5 @@
+use gtk::Align;
+
 use super::*;
 
 #[derive(Debug, Default, Properties, CompositeTemplate)]
@@ -6,7 +8,7 @@ use super::*;
 pub struct ControlCenter {
     // Properties
     #[property(get, set)]
-    pub popover: RefCell<gtk::Popover>,
+    pub popover: RefCell<ShellDialog>,
     #[property(get, set)]
     pub show_battery_percentage: RefCell<bool>,
     #[property(get, set)]
@@ -345,18 +347,23 @@ impl ObjectImpl for ControlCenter {
         self.init_listeners();
         self.init_sound_scroll();
         init_indicator_revealer!(self.indicator_brightness);
-        setup_popover!(self);
+
+        let dialog = self.popover.borrow().clone();
+        self.button.connect_clicked(move |_| {
+            dialog.toggle(dialog::Position::Align(Align::End, Align::Start));
+        });
+
         // Connect popover hide
-        self.popover.borrow().connect_hide(clone!(
-            #[strong(rename_to=power_button)]
-            self.popover_power,
-            #[strong(rename_to=power_revealer)]
-            self.power_menu_revealer,
-            move |_popover| {
-                power_button.set_active(false);
-                power_revealer.set_reveal_child(false);
-            }
-        ));
+        // self.popover.borrow().connect_hide(clone!(
+        //     #[strong(rename_to=power_button)]
+        //     self.popover_power,
+        //     #[strong(rename_to=power_revealer)]
+        //     self.power_menu_revealer,
+        //     move |_popover| {
+        //         power_button.set_active(false);
+        //         power_revealer.set_reveal_child(false);
+        //     }
+        // ));
     }
 
     fn dispatch_properties_changed(&self, p: &[glib::ParamSpec]) {

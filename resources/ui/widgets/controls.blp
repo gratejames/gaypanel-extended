@@ -13,16 +13,14 @@ template $SystemControlsWidget: Box {
         item ("Lock", "loginctl lock-session")
     };
 
-    popover: Popover {
-        styles[
-            "controls",
-            "window"
-        ]
-        has-arrow: false;
+    popover: $ShellDialog {
+        content-width: 400;
 
-        width-request: 400;
+        content: Box {
+            styles[
+                "controls-dialog",
+            ]
 
-        Box {
             spacing: 10;
             orientation: vertical;
             // First row: Battery/power
@@ -252,7 +250,7 @@ template $SystemControlsWidget: Box {
                     }
                 }
             }
-        }
+        };
     };
 
     Button button {
