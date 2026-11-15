@@ -1,4 +1,8 @@
-use std::{collections::HashMap, fmt::Debug, sync::Arc};
+use std::{
+    collections::HashMap,
+    fmt::Debug,
+    sync::{Arc, LazyLock},
+};
 
 use system_tray::{
     client::{ActivateRequest, Client, UpdateEvent},
@@ -9,24 +13,23 @@ use tokio::sync::Mutex;
 use tokio::sync::broadcast::{self, Receiver, Sender};
 
 use crate::RUNTIME;
-use lazy_static::lazy_static;
 
-lazy_static! {
-    static ref BUS: Sender<Event> = {
-        let (tx, rx) = broadcast::channel(32);
-        drop(rx);
-        tx
-    };
-    static ref ACTIONS: (
-        async_channel::Sender<Action>,
-        async_channel::Receiver<Action>
-    ) = async_channel::unbounded::<Action>();
-    // Cache
-    static ref CACHE : Mutex<Vec<StatusItem>> = Mutex::new(vec![]);
-    // Stores some global information that should really just be in menu/item structs. Bwah
-    pub static ref address_table: Mutex<HashMap<String, String>> = Mutex::new(HashMap::default());
-    pub static ref menu_path_table: Mutex<HashMap<String, String>> = Mutex::new(HashMap::default());
-}
+static BUS: LazyLock<Sender<Event>> = LazyLock::new(|| {
+    let (tx, rx) = broadcast::channel(32);
+    drop(rx);
+    tx
+});
+static ACTIONS: LazyLock<(
+    async_channel::Sender<Action>,
+    async_channel::Receiver<Action>,
+)> = LazyLock::new(|| async_channel::unbounded::<Action>());
+// Cache
+static CACHE: LazyLock<Mutex<Vec<StatusItem>>> = LazyLock::new(|| Mutex::new(vec![]));
+// Stores some global information that should really just be in menu/item structs. Bwah
+pub static ADDRESS_TABLE: LazyLock<Mutex<HashMap<String, String>>> =
+    LazyLock::new(|| Mutex::new(HashMap::default()));
+pub static MENU_TABLE: LazyLock<Mutex<HashMap<String, String>>> =
+    LazyLock::new(|| Mutex::new(HashMap::default()));
 
 type StatusItem = (StatusNotifierItem, Option<TrayMenu>);
 
@@ -76,7 +79,7 @@ pub fn init() {
 
                     match event {
                         UpdateEvent::MenuConnect(path) => {
-                            menu_path_table.lock().await.insert(item.0.id.clone(), path);
+                            MENU_TABLE.lock().await.insert(item.0.id.clone(), path);
                         }
                         _ => {
                             let _ = BUS.send(Event::Update(item));
@@ -85,7 +88,7 @@ pub fn init() {
                 }
                 system_tray::client::Event::Add(address, _) => {
                     let item = items.get(&address).unwrap().clone();
-                    address_table
+                    ADDRESS_TABLE
                         .lock()
                         .await
                         .insert(item.0.id.clone(), address);
@@ -118,12 +121,12 @@ pub fn tx() -> async_channel::Sender<Action> {
 }
 
 pub async fn lookup_address(id: &String) -> Option<String> {
-    let addresses = address_table.lock().await;
+    let addresses = ADDRESS_TABLE.lock().await;
     addresses.get(id).cloned()
 }
 
 pub async fn lookup_menu_path(id: &String) -> Option<String> {
-    let paths = menu_path_table.lock().await;
+    let paths = MENU_TABLE.lock().await;
     paths.get(id).cloned()
 }
 

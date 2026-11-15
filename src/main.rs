@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use adw::prelude::*;
 use arg::Args;
 
@@ -10,12 +12,9 @@ mod system;
 mod ui;
 mod wayland;
 
-use lazy_static::lazy_static;
 use tokio::runtime::Runtime;
 
-lazy_static! {
-    pub static ref RUNTIME: Runtime = Runtime::new().unwrap();
-}
+pub static RUNTIME: LazyLock<Runtime> = LazyLock::new(|| Runtime::new().unwrap());
 
 fn main() {
     // Parse arguments

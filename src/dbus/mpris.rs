@@ -1,3 +1,5 @@
+use std::sync::LazyLock;
+
 use doobs_mpris::{
     Enumerator, MediaPlayer, Player,
     types::{
@@ -12,23 +14,20 @@ use tokio::sync::{
 };
 use zbus::names::OwnedBusName;
 
-use lazy_static::lazy_static;
-
 use crate::RUNTIME;
 
-lazy_static! {
-    static ref BUS: Sender<Event> = {
-        let (tx, rx) = broadcast::channel(32);
-        drop(rx);
-        tx
-    };
-    static ref ACTIONS: (
-        async_channel::Sender<Action>,
-        async_channel::Receiver<Action>
-    ) = async_channel::unbounded::<Action>();
-    // Caches the active player
-    static ref ACTIVE: Mutex<Option<Player>> = Default::default();
-}
+static BUS: LazyLock<Sender<Event>> = LazyLock::new(|| {
+    let (tx, rx) = broadcast::channel(32);
+    drop(rx);
+    tx
+});
+static ACTIONS: LazyLock<(
+    async_channel::Sender<Action>,
+    async_channel::Receiver<Action>,
+)> = LazyLock::new(|| async_channel::unbounded::<Action>());
+
+// Caches the active player
+static ACTIVE: LazyLock<Mutex<Option<Player>>> = LazyLock::new(|| Default::default());
 
 #[derive(Clone)]
 pub enum Event {
