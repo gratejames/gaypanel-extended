@@ -8,26 +8,32 @@ license = "GPL-3.0-only"
 edition = "2024"
 
 [dependencies]
+arg = "0.4.5"
+regex = { version = "1.13.1", features = ["unicode"], default-features = false }
+chrono = { version = "0.4.45", features = ["clock"], default-features = false }
+# gtk
+gtk = { version = "^0.11", package = "gtk4", features = ["v4_20", "blueprint"] }
+gtk4-layer-shell = "^0.8"
+adw = { version = "^0.9", package = "libadwaita", features = ["v1_6", "v1_8"] }
+spikeadw = { git = "https://codeberg.org/pastthepixels/spikeadw", version = "0.1.0" }
+# all the async runtimes
+futures = "0.3.32"
+tokio = { version = "1.50.0", features = ["rt-multi-thread", "fs"], default-features = false }
+async-channel = "2.5.0"
+reqwest = { version = "0.13.4", features = ["native-tls", "http2", "blocking"], default-features = false }
+# backend (wayland)
 smithay_client_toolkit = { git = "https://github.com/pastthepixels/client-toolkit", package = "smithay-client-toolkit", rev = "bfbcdb18f6c9ab9d1ad799586b7f9f8474ba73c6" }
 wayland-client = "0.31.14"
 wayland-protocols = "0.32.12"
-adw = { version = "^0.9", package = "libadwaita", features = ["v1_6", "v1_8"] }
-alsa = "0.11.0"
-async-channel = "2.5.0"
-battery = "0.7.8"
-bluer = { version = "0.17.4", features = ["bluetoothd"] }
-chrono = "0.4.44"
-futures = "0.3.32"
-gtk = { version = "^0.11", package = "gtk4", features = ["v4_20", "blueprint"] }
-gtk4-layer-shell = "^0.8"
-inotify = "0.11.1"
+# backend (dbus)
+zbus = "5.14.0"
+system-tray = "0.8.9"
+doobs-mpris = "0.2.0"
 nmrs = "3.3.0"
 ppd = "0.1.7"
-regex = "1.12.3"
-tokio = { version = "1.50.0", features = ["rt-multi-thread", "fs"] }
-zbus = "5.14.0"
-reqwest = { version = "0.13.4", features = ["native-tls", "http2", "blocking"], default-features = false }
-arg = "0.4.5"
-doobs-mpris = "0.2.0"
-spikeadw = { git = "https://codeberg.org/pastthepixels/spikeadw", version = "0.1.0" }
-system-tray = "0.8.9"
+# backend (etc)
+bluer = { version = "0.17.4", features = ["bluetoothd"] }
+inotify = "0.11.1"
+battery = "0.7.8"
+alsa = "0.11.0"
+
