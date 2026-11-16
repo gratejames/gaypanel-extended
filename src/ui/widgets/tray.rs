@@ -134,7 +134,10 @@ mod imp {
             } else {
                 let icon = gtk::IconTheme::default().lookup_icon(
                     &item.icon_name.unwrap_or_default(),
-                    &["application-x-executable-symbolic"],
+                    &[
+                        &format!("{}-symbolic", item.id),
+                        "application-x-executable-symbolic",
+                    ],
                     16,
                     1,
                     gtk::TextDirection::None,
