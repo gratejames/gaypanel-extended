@@ -66,13 +66,17 @@ mod imp {
             rv.add_controller(click);
             rv.add_controller(esc);
             rv.set_reveals_child(false);
+            rv.set_scale_from(0.95);
+            rv.set_margin_from(-24.);
             rv.set_transitions_in(&[
                 TransitionType::Crossfade(200),
                 TransitionType::SlideDown(200),
+                TransitionType::Scale(200),
             ]);
             rv.set_transitions_out(&[
                 TransitionType::Crossfade(200),
                 TransitionType::SlideDown(200),
+                TransitionType::Scale(200),
             ]);
             rv.connect_child_revealed(clone!(
                 #[strong(rename_to=this)]
