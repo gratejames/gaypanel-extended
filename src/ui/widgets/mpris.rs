@@ -11,10 +11,8 @@ mod imp {
     use doobs_mpris::types::Metadata;
     use gtk::glib::clone;
     use spikeadw::marquee;
-    use tokio::sync::mpsc;
 
     use crate::{
-        RUNTIME,
         dbus::mpris::{self, Action, Event},
         setup_css,
     };
@@ -64,29 +62,25 @@ mod imp {
             // TODO this must be async
             if let Some(uri) = metadata.art_url() {
                 let uri = uri.to_string();
-                let (tx, mut rx) = mpsc::channel(1);
-                RUNTIME.spawn(async move {
-                    if uri.starts_with("file://") {
-                        // Load files with tokio::fs
-                        if let Ok(image_bytes) = tokio::fs::read(uri.replace("file://", "")).await {
-                            tx.send(Some(image_bytes)).await.unwrap();
-                        }
-                    } else if let Ok(rq) = reqwest::get(uri).await
-                        && let Ok(image_bytes) = rq.bytes().await
-                    {
-                        // Load URLs with reqwest
-                        tx.send(Some(image_bytes.to_vec())).await.unwrap();
-                    } else {
-                        tx.send(None).await.unwrap();
-                    }
-                });
                 glib::spawn_future_local(clone!(
                     #[strong(rename_to=cover)]
                     self.cover,
                     async move {
-                        if let Some(Some(image_bytes)) = rx.recv().await
+                        let image_data = gtk::gio::spawn_blocking(move || {
+                            if uri.starts_with("file://") {
+                                std::fs::read(uri.replace("file://", "")).ok()
+                            } else if let Ok(rq) = reqwest::blocking::get(uri) {
+                                rq.bytes().and_then(|b| Ok(b.to_vec())).ok()
+                            } else {
+                                None
+                            }
+                        })
+                        .await
+                        .ok()
+                        .flatten();
+                        if let Some(bytes) = image_data
                             && let Ok(texture) =
-                                gtk::gdk::Texture::from_bytes(&glib::Bytes::from(&image_bytes))
+                                gtk::gdk::Texture::from_bytes(&glib::Bytes::from(&bytes))
                         {
                             cover.set_paintable(Some(&texture));
                         } else {

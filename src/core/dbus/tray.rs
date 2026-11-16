@@ -12,7 +12,7 @@ use system_tray::{
 use tokio::sync::Mutex;
 use tokio::sync::broadcast::{self, Receiver, Sender};
 
-use crate::RUNTIME;
+use crate::core::RUNTIME;
 
 static BUS: LazyLock<Sender<Event>> = LazyLock::new(|| {
     let (tx, rx) = broadcast::channel(32);

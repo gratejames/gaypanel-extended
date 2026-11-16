@@ -14,7 +14,7 @@ use tokio::sync::{
 };
 use zbus::names::OwnedBusName;
 
-use crate::RUNTIME;
+use crate::core::RUNTIME;
 
 static BUS: LazyLock<Sender<Event>> = LazyLock::new(|| {
     let (tx, rx) = broadcast::channel(32);

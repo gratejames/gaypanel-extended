@@ -6,7 +6,8 @@ macro_rules! warn {
         gtk::glib::g_log!(
             crate::log::LOG_DOMAIN,
             gtk::glib::LogLevel::Warning,
-            $format
+            $format,
+            $($arg),*
         )
     };
 }
@@ -14,7 +15,7 @@ macro_rules! warn {
 #[macro_export]
 macro_rules! error {
     ($format:literal $(,$arg:expr)* $(,)?) => {
-        gtk::glib::g_log!(crate::log::LOG_DOMAIN, gtk::glib::LogLevel::Error, $format)
+        gtk::glib::g_log!(crate::log::LOG_DOMAIN, gtk::glib::LogLevel::Error, $format, $($arg),*)
     };
 }
 
@@ -24,7 +25,8 @@ macro_rules! info {
         gtk::glib::g_log!(
             crate::log::LOG_DOMAIN,
             gtk::glib::LogLevel::Message,
-            $format
+            $format,
+            $($arg),*
         )
     };
 }

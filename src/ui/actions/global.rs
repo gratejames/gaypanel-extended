@@ -7,8 +7,6 @@ pub mod command {
 
     use adw::{CallbackAnimationTarget, TimedAnimation};
 
-    use crate::RUNTIME;
-
     use super::*;
 
     /// Runs a command. Only use this for commands you know are safe; otherwise use command.ask
@@ -93,17 +91,22 @@ pub mod command {
     }
 
     fn run_inner(command: String) {
-        // TODO find some way to print when there's an error here
-        RUNTIME.spawn(async move {
-            let _ = tokio::process::Command::new("bash")
+        gtk::gio::spawn_blocking(move || {
+            let result = std::process::Command::new("bash")
                 .arg("-c")
-                .arg(command)
+                .arg(command.clone())
                 .stdin(Stdio::null())
                 .stdout(Stdio::null())
                 .spawn()
                 .unwrap()
-                .wait()
-                .await;
+                .wait();
+            if let Err(e) = result {
+                warn!(
+                    "Command existed with status {}: {}",
+                    e.raw_os_error().unwrap_or_default(),
+                    command
+                );
+            }
         });
     }
 }

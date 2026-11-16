@@ -1,6 +1,6 @@
 use futures::StreamExt;
 
-use crate::{RUNTIME, bus, system::SystemModule};
+use crate::{bus, core::RUNTIME, system::SystemModule};
 
 #[derive(Clone)]
 pub struct BluetoothStats {

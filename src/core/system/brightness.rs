@@ -5,7 +5,7 @@ use inotify::{Inotify, WatchMask};
 
 use zbus::Connection;
 
-use crate::{RUNTIME, bus, system::SystemModule};
+use crate::{bus, core::RUNTIME, system::SystemModule};
 
 pub struct BrightnessModule;
 

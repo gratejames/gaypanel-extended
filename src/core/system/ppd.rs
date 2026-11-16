@@ -2,7 +2,7 @@ use futures::StreamExt;
 use ppd::{PpdProxy, PpdProxyBlocking};
 use zbus::Connection;
 
-use crate::{RUNTIME, bus, system::SystemModule};
+use crate::{bus, core::RUNTIME, system::SystemModule};
 
 #[derive(Copy, Clone, Debug)]
 pub enum PowerProfile {

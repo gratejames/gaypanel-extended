@@ -1,7 +1,7 @@
 use futures::StreamExt;
 use nmrs::{ActiveConnection, ActiveConnectionState, NetworkManager, NetworkSnapshot};
 
-use crate::{RUNTIME, bus, system::SystemModule};
+use crate::{bus, core::RUNTIME, system::SystemModule};
 
 #[derive(Clone, Default)]
 pub struct NetworkStats {
