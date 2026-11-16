@@ -1,26 +1,29 @@
 use adw::prelude::*;
 use adw::subclass::prelude::*;
-use gtk::{CssProvider, gdk::Display, glib::clone};
+use gtk::{
+    Align, CssProvider, GestureClick, Widget,
+    gdk::Display,
+    glib::{self, Propagation, clone},
+};
+use gtk4_layer_shell::{Edge, Layer, LayerShell};
+use spikeadw::revealer::*;
+use std::cell::{OnceCell, RefCell};
 
 pub mod actions;
 pub mod application;
-pub mod clock;
 pub mod dialog;
-pub mod launcher;
-pub mod mpris;
-pub mod system;
-pub mod tray;
-pub mod window;
-pub mod workspaces;
+pub mod panel;
+pub mod widgets;
 
 #[macro_export]
 macro_rules! dialog_init {
     ($self: expr) => {
+        use crate::ui::*;
         let dialog = $self.dialog.borrow().clone();
         let window = $self
             .obj()
             .root()
-            .and_downcast::<crate::ui::window::GayPanel>()
+            .and_downcast::<panel::panel::Panel>()
             .unwrap();
         dialog.init(
             &window
@@ -29,7 +32,7 @@ macro_rules! dialog_init {
                 .unwrap(),
         );
         $self.button.connect_clicked(move |_| {
-            dialog.toggle(dialog::Position::Align(Align::End, Align::Start));
+            dialog.toggle(dialog::base::Position::Align(Align::End, Align::Start));
         });
     };
 }

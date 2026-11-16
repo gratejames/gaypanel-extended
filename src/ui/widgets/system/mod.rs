@@ -4,7 +4,7 @@ use gtk::{CompositeTemplate, TemplateChild, gio};
 use std::cell::RefCell;
 
 use super::*;
-use crate::ui::dialog::ShellDialog;
+use crate::ui::dialog::base::ShellDialog;
 use glib::{ControlFlow, SourceId, closure_local};
 use gtk::{Button, Image, Label, Revealer, Scale, ToggleButton, gio::MenuModel};
 

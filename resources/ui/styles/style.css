@@ -1,14 +1,3 @@
-@keyframes popover_open {
-    from {
-        opacity: 0;
-        transform: translateY(-10px) scale(0.95);
-    }
-    to {
-        opacity: 1;
-        transform: translateY(0px) scale(1);
-    }
-}
-
 @keyframes spin {
     from {
         transform: rotate(0deg);
@@ -27,7 +16,7 @@
 
 /* Make the panel black, with a bold font */
 @media (prefers-color-scheme: light) {
-    .panel {
+    panel {
         border-bottom: 1px solid var(--border-color);
     }
 }
@@ -39,7 +28,7 @@
     }
 }
 
-.panel {
+panel {
     font-weight: bold;
     font-size: 14px;
     background-color: var(--panel-bg-color);

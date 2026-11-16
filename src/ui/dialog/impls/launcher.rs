@@ -1,7 +1,5 @@
-use crate::ui::dialog::ShellDialog;
-
 use super::*;
-use crate::ui::dialog::Position;
+use crate::ui::dialog::base::Position;
 use std::{
     cell::{OnceCell, RefCell},
     time::Duration,
@@ -16,6 +14,8 @@ use gtk::{
 };
 
 mod imp {
+    use crate::ui::dialog::base::ShellDialog;
+
     use super::*;
 
     #[derive(Debug, Default, Properties, CompositeTemplate)]

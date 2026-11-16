@@ -1,5 +1,5 @@
 use super::*;
-use crate::{args, panel_server::PanelServer, ui::launcher::Launcher};
+use crate::{args, ui::dialog::impls::launcher::Launcher, ui::panel::server::PanelServer};
 
 use inotify::WatchMask;
 

@@ -14,7 +14,7 @@ use gtk::{
 use gtk4_layer_shell::LayerShell;
 use regex::Regex;
 
-use crate::ui::window::GayPanel;
+use crate::ui::panel::panel::Panel;
 
 type CursedVec = Arc<RwLock<Vec<String>>>;
 
@@ -174,13 +174,13 @@ impl PanelServer {
     ) {
         // Only on empty `panels`
         if panels.is_empty() {
-            let window = GayPanel::new(application);
+            let window = Panel::new(application);
             window.present();
         } else {
             monitors.iter().for_each(move |m| {
                 panels.iter().for_each(|p| {
                     if p.0 == "all" || p.0 == m.0 {
-                        let window = GayPanel::from_builder(application, p.1.clone());
+                        let window = Panel::from_builder(application, p.1.clone());
                         window
                             .dynamic_cast_ref::<adw::ApplicationWindow>()
                             .unwrap()
@@ -194,7 +194,7 @@ impl PanelServer {
             // so we're just making a single panel not assigned to any window.
             panels.iter().for_each(|p| {
                 if p.0 == "primary" {
-                    let window = GayPanel::from_builder(application, p.1.clone());
+                    let window = Panel::from_builder(application, p.1.clone());
                     window.present();
                 }
             });

@@ -10,12 +10,9 @@ const UPDATE_FREQ: u32 = 1; // Every second. Cause it's... a clock...
 mod imp {
     use std::cell::RefCell;
 
-    use gtk::{Align, glib::clone};
+    use gtk::glib::clone;
 
-    use crate::{
-        dialog_init, setup_css,
-        ui::dialog::{self, ShellDialog},
-    };
+    use crate::{dialog_init, setup_css, ui::dialog::base::ShellDialog};
 
     use super::*;
 

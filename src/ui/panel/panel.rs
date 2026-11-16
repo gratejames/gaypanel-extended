@@ -17,8 +17,8 @@ mod imp {
 
     #[derive(Debug, Default, Properties, CompositeTemplate)]
     #[template(file = "resources/ui/panel.blp")]
-    #[properties(wrapper_type = super::GayPanel)]
-    pub struct GayPanel {
+    #[properties(wrapper_type = super::Panel)]
+    pub struct Panel {
         #[property(get, set)]
         pub anchor_direction: RefCell<String>,
         #[property(get, set)]
@@ -26,19 +26,16 @@ mod imp {
     }
 
     #[glib::object_subclass]
-    impl ObjectSubclass for GayPanel {
-        const NAME: &'static str = "GayPanel";
-        type Type = super::GayPanel;
+    impl ObjectSubclass for Panel {
+        const NAME: &'static str = "ShellPanel";
+        type Type = super::Panel;
         type ParentType = adw::ApplicationWindow;
 
         fn class_init(klass: &mut Self::Class) {
+            klass.set_css_name("panel");
             spikeadw::static_types();
-            dialog::ShellDialog::static_type();
-            clock::ClockWidget::static_type();
-            system::ControlCenter::static_type();
-            workspaces::WorkspacesWidget::static_type();
-            mpris::MprisWidget::static_type();
-            tray::SystemTrayWidget::static_type();
+            dialog::bind();
+            widgets::bind();
             Self::bind_template(klass);
         }
 
@@ -48,30 +45,30 @@ mod imp {
     }
 
     #[glib::derived_properties]
-    impl ObjectImpl for GayPanel {}
-    impl WidgetImpl for GayPanel {}
-    impl WindowImpl for GayPanel {}
-    impl ApplicationWindowImpl for GayPanel {}
-    impl AdwApplicationWindowImpl for GayPanel {}
+    impl ObjectImpl for Panel {}
+    impl WidgetImpl for Panel {}
+    impl WindowImpl for Panel {}
+    impl ApplicationWindowImpl for Panel {}
+    impl AdwApplicationWindowImpl for Panel {}
 }
 
 glib::wrapper! {
-    pub struct GayPanel(ObjectSubclass<imp::GayPanel>)
+    pub struct Panel(ObjectSubclass<imp::Panel>)
         @extends adw::ApplicationWindow, gtk::Window, gtk::Widget,
         @implements gio::ActionMap, gio::ActionGroup, gtk::ConstraintTarget, gtk::Accessible, gtk::Buildable, gtk::Native, gtk::Root, gtk::ShortcutManager, gtk::ApplicationWindow;
 }
 
-impl GayPanel {
+impl Panel {
     pub fn new(app: &Application) -> Self {
         let window = glib::Object::builder::<Self>()
             .property("application", app)
             .build();
-        GayPanel::init_layer_shell(&window);
+        Panel::init_layer_shell(&window);
         window
     }
 
     pub fn from_builder(app: &Application, file_path: PathBuf) -> Self {
-        GayPanel::static_type();
+        Panel::static_type();
         let template = {
             let compiler = Command::new("blueprint-compiler")
                 .args(["compile", file_path.to_str().unwrap()])
@@ -83,19 +80,19 @@ impl GayPanel {
         let window = builder
             .objects()
             .iter()
-            .find(|obj| obj.is::<GayPanel>())
+            .find(|obj| obj.is::<Panel>())
             .expect(&format!(
                 "Couldn't find a panel in {}",
                 file_path.to_str().unwrap()
             ))
             .clone()
-            .downcast::<GayPanel>()
+            .downcast::<Panel>()
             .unwrap();
         window.set_property("application", app);
-        GayPanel::init_layer_shell(&window);
+        Panel::init_layer_shell(&window);
         window
     }
-    fn init_layer_shell(window: &GayPanel) {
+    fn init_layer_shell(window: &Panel) {
         window.init_layer_shell();
         window.set_layer(Layer::Top);
         window.auto_exclusive_zone_enable();

@@ -6,7 +6,6 @@ pub mod command {
     use std::process::Stdio;
 
     use adw::{CallbackAnimationTarget, TimedAnimation};
-    use gtk4_layer_shell::*;
 
     use crate::RUNTIME;
 
@@ -110,7 +109,7 @@ pub mod command {
 }
 
 pub mod launcher {
-    use crate::ui::launcher::Launcher;
+    use crate::ui::dialog::impls::launcher::Launcher;
 
     use super::*;
 

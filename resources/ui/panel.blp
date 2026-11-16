@@ -2,15 +2,11 @@ using Gtk 4.0;
 using Adw 1;
 
 /* The panel itself. Assumed to always be horizontal because I don't have the time to design vertical variants of every widget :( */
-template $GayPanel: Adw.ApplicationWindow {
-    styles[
-        "panel",
-    ]
-
+template $ShellPanel: Adw.ApplicationWindow {
     height-request: 0;
     anchor-direction: top;
     monitor: "primary"; // primary: always show on the default monitor (aka do nothing lmao), all: displays a copy on all monitors
-    title: _("Gaypanel");
+    title: _("Panel");
 
     CenterBox {
         margin-start: 4;
