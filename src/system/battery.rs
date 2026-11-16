@@ -1,7 +1,5 @@
 use std::time::Duration;
 
-use gtk::gio;
-
 use crate::{bus, system::SystemModule};
 
 #[derive(Clone)]
