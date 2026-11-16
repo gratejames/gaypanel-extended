@@ -11,7 +11,7 @@ mod imp {
     use gtk::glib::clone;
     use smithay_client_toolkit::workspace_manager::WorkspaceInfo;
 
-    use crate::wayland;
+    use crate::core::wayland;
 
     use super::*;
 

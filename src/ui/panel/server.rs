@@ -91,7 +91,7 @@ impl PanelServer {
         if let Some(state) = state.borrow().wayland.clone() {
             state.store(false, std::sync::atomic::Ordering::Relaxed);
         }
-        match crate::wayland::init() {
+        match crate::core::wayland::init() {
             Ok(state_wayland) => {
                 state.borrow_mut().wayland = Some(state_wayland);
             }

@@ -3,14 +3,15 @@ use std::sync::LazyLock;
 use adw::prelude::*;
 use arg::Args;
 
-use crate::system::SystemModule;
+use crate::core::{
+    dbus,
+    system::{self, SystemModule},
+};
 
 mod args;
-mod dbus;
+mod core;
 mod log;
-mod system;
 mod ui;
-mod wayland;
 
 use tokio::runtime::Runtime;
 
