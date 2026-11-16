@@ -130,7 +130,6 @@ impl Default for ShellDialog {
 impl ShellDialog {
     /// Initialises a ShellDialog. Must be called. Without it, its inner window cannot be created.
     pub fn init(&self, app: &adw::Application) {
-        println!("aaaa");
         self.init_window(app);
     }
 
@@ -199,10 +198,6 @@ impl ShellDialog {
     }
 
     fn init_window(&self, app: &adw::Application) {
-        println!(
-            "initialised
-            "
-        );
         let window = adw::ApplicationWindow::new(app);
         window.add_css_class("dialog-container");
         window.add_css_class("no-dim");
