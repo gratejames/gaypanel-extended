@@ -6,7 +6,7 @@ use alsa::{
 
 use std::error::Error;
 
-use crate::{bus, system::SystemModule};
+use crate::{bus, system::SystemModule, warn};
 
 /// Gets the default mixer. Throws an error if it doesn't exist (this means you probably don't have ALSA installed)
 macro_rules! mixer {
@@ -151,7 +151,7 @@ impl SystemModule for VolumeModule {
 
     fn set(val: Self::ReturnType) {
         match Self::try_set(val) {
-            Err(e) => println!("[warn] Could not set sound stats: {e}"),
+            Err(e) => warn!("Could not set sound stats: {e}"),
             _ => (),
         }
     }

@@ -1,5 +1,3 @@
-use gtk::Align;
-
 use super::*;
 
 #[derive(Debug, Default, Properties, CompositeTemplate)]
@@ -271,9 +269,11 @@ impl ControlCenter {
             ($m: ident::$n: ident, $u: ident) => {{
                 let this = self.obj().clone();
                 glib::spawn_future_local(async move {
-                    this.imp().$u(system::$m::$n::get_async().await.expect(
-                        "[warn] SystemControlsWidget failed while fetching initial system stats",
-                    ));
+                    if let Some(stats) = system::$m::$n::get_async().await {
+                        this.imp().$u(stats);
+                    } else {
+                        warn!("SystemControlsWidget failed while fetching initial system stats");
+                    }
                 });
             }};
         }

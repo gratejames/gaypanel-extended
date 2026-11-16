@@ -136,7 +136,7 @@ impl ShellDialog {
             return;
         };
         if window.is_visible() {
-            println!("[warn] ShellDialog popup() called on an already open dialog");
+            warn!("ShellDialog popup() called on an already open dialog");
             return;
         }
         // Unparents the content widget and opens the window

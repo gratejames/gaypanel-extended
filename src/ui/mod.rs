@@ -9,6 +9,8 @@ use gtk4_layer_shell::{Edge, Layer, LayerShell};
 use spikeadw::revealer::*;
 use std::cell::{OnceCell, RefCell};
 
+use crate::warn;
+
 pub mod actions;
 pub mod application;
 pub mod dialog;

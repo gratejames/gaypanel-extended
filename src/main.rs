@@ -7,6 +7,7 @@ use crate::system::SystemModule;
 
 mod args;
 mod dbus;
+mod log;
 mod system;
 mod ui;
 mod wayland;
