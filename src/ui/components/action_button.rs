@@ -17,8 +17,8 @@ mod imp {
     /// but contains a title and subtitle, and prefixes/suffixes. It can also be *toggled*.
     pub struct ActionButton {
         #[property(name = "title", type = String, get = Self::get_title, set = Self::set_title)]
-        #[property(name = "subtitle", type = Option<String>, get = Self::get_subtitle, set = Self::set_subtitle)]
-        #[property(name = "icon-name", type = Option<String>, get = Self::get_icon_name, set = Self::set_icon_name)]
+        #[property(name = "subtitle", type = String, nullable, get = Self::get_subtitle, set = Self::set_subtitle)]
+        #[property(name = "icon-name", type = String, nullable, get = Self::get_icon_name, set = Self::set_icon_name)]
         #[property(name = "active", type = bool, get = Self::get_active, set = Self::set_active)]
         #[property(get, set, default_value = true)]
         pub toggleable: RefCell<bool>,
@@ -74,33 +74,29 @@ mod imp {
             self.title_label.label().into()
         }
 
-        fn set_title(&self, label: String) {
+        fn set_title(&self, label: &str) {
             self.title_label.set_visible(!label.is_empty());
             self.title_label.set_label(&label);
         }
 
-        fn get_subtitle(&self) -> Option<String> {
-            match self.subtitle_label.label().as_str() {
-                "" => None,
-                l => Some(l.into()),
-            }
+        fn get_subtitle(&self) -> String {
+            self.subtitle_label.label().to_string()
         }
 
-        fn set_subtitle(&self, label: Option<String>) {
+        fn set_subtitle(&self, label: Option<&str>) {
             let label = label.unwrap_or_default();
             self.subtitle_label.set_visible(!label.is_empty());
             self.subtitle_label.set_label(&label);
         }
 
-        fn get_icon_name(&self) -> Option<String> {
-            if self.image.is_visible() {
-                self.image.icon_name().and_then(|s| Some(s.to_string()))
-            } else {
-                None
-            }
+        fn get_icon_name(&self) -> String {
+            self.image
+                .icon_name()
+                .and_then(|s| Some(s.to_string()))
+                .unwrap_or_default()
         }
 
-        fn set_icon_name(&self, icon_name: Option<String>) {
+        fn set_icon_name(&self, icon_name: Option<&str>) {
             self.image.set_visible(icon_name.is_some());
             self.image.set_icon_name(icon_name.as_deref());
         }

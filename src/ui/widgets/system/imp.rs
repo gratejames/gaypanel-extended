@@ -1,3 +1,5 @@
+use crate::ui::components::action_button::ActionButton;
+
 use super::*;
 
 #[derive(Debug, Default, Properties, CompositeTemplate)]
@@ -43,11 +45,11 @@ pub struct ControlCenter {
     #[template_child]
     pub popover_brightness: TemplateChild<gtk::Box>,
     #[template_child]
-    pub popover_networks: TemplateChild<gtk::ToggleButton>,
+    pub popover_networks: TemplateChild<ActionButton>,
     #[template_child]
-    pub popover_bluetooth: TemplateChild<gtk::ToggleButton>,
+    pub popover_bluetooth: TemplateChild<ActionButton>,
     #[template_child]
-    pub popover_ppd: TemplateChild<gtk::Button>,
+    pub popover_ppd: TemplateChild<ActionButton>,
     #[template_child]
     pub popover_power: TemplateChild<gtk::ToggleButton>,
     #[template_child]
@@ -129,7 +131,6 @@ impl ControlCenter {
 
     /// Update bluetooth indicator
     fn update_bluetooth(&self, bluetooth: BluetoothStats) {
-        let popover_box = first!(self.popover_bluetooth, gtk::Box).clone();
         let popover_bluetooth = self.popover_bluetooth.clone();
         let indicator_bluetooth = self.indicator_bluetooth.clone();
         let is_paired = !bluetooth.paired_with.is_empty();
@@ -143,16 +144,15 @@ impl ControlCenter {
         indicator_bluetooth.set_visible(bluetooth.on);
         indicator_bluetooth.set_icon_name(Some(icon));
         popover_bluetooth.set_active(bluetooth.on);
-        first!(popover_box, Image).set_icon_name(Some(icon));
-        last!(last!(popover_box, gtk::Box), gtk::Label).set_visible(is_paired);
+        popover_bluetooth.set_icon_name(Some(icon));
         if is_paired {
-            last!(last!(popover_box, gtk::Box), Label).set_label(
-                &if bluetooth.paired_with.len() > 1 {
-                    format!("{} devices", bluetooth.paired_with.len())
-                } else {
-                    bluetooth.paired_with[0].clone()
-                },
-            );
+            popover_bluetooth.set_subtitle(Some(if bluetooth.paired_with.len() > 1 {
+                format!("{} devices", bluetooth.paired_with.len())
+            } else {
+                bluetooth.paired_with[0].clone()
+            }));
+        } else {
+            popover_bluetooth.set_subtitle(None::<&str>);
         }
     }
 
@@ -160,18 +160,16 @@ impl ControlCenter {
     fn update_network(&self, network: NetworkStats) {
         let indicator = self.indicator_networks.clone();
         let popover_networks = self.popover_networks.clone();
-        let popover_networks_box = first!(popover_networks, gtk::Box).clone();
         indicator.set_visible(network.wifi_on | network.eth_connected);
         popover_networks.set_active(network.wifi_on | network.eth_connected);
-        last!(last!(popover_networks_box, gtk::Box), Label).set_visible(false); // Hide secondary label
+        popover_networks.set_subtitle(None::<&str>);
         let icon = if network.eth_connected {
-            first!(last!(popover_networks_box, gtk::Box), Label).set_label("Wired");
+            popover_networks.set_title("Wired");
             "network-wired-symbolic"
         } else if network.has_wireless || network.wifi_on {
             if network.wifi_connected {
-                first!(last!(popover_networks_box, gtk::Box), Label).set_label("Wi-Fi");
-                last!(last!(popover_networks_box, gtk::Box), Label).set_label(&network.wifi_ssid);
-                last!(last!(popover_networks_box, gtk::Box), Label).set_visible(true);
+                popover_networks.set_title("Wi-Fi");
+                popover_networks.set_subtitle(Some(network.wifi_ssid));
                 if network.wifi_strength <= 0.25 {
                     "network-wireless-signal-weak-symbolic"
                 } else if network.wifi_strength <= 0.5 {
@@ -190,7 +188,7 @@ impl ControlCenter {
             "network-wired-disconnected-symbolic"
         };
         indicator.set_icon_name(Some(icon));
-        first!(popover_networks_box, Image).set_icon_name(Some(icon));
+        popover_networks.set_icon_name(Some(icon));
     }
 
     fn update_brightness(&self, brightness: f64) {
@@ -212,16 +210,14 @@ impl ControlCenter {
     }
 
     fn update_ppd(&self, profile: Option<PowerProfile>) {
-        let popover_box = first!(self.popover_ppd, gtk::Box).clone();
         if let Some(ppd) = profile {
             let (icon, name) = match ppd {
                 PowerProfile::Battery => ("power-profile-power-saver-symbolic", "Battery"),
                 PowerProfile::Balanced => ("power-profile-balanced-symbolic", "Balanced"),
                 PowerProfile::Performance => ("power-profile-performance-symbolic", "Performance"),
             };
-            first!(popover_box, Image).set_icon_name(Some(icon));
-            last!(last!(popover_box, gtk::Box), Label).set_visible(true);
-            last!(last!(popover_box, gtk::Box), Label).set_label(name);
+            self.popover_ppd.set_icon_name(Some(icon));
+            self.popover_ppd.set_subtitle(Some(name));
             self.popover_ppd.set_visible(true);
         } else {
             self.popover_ppd.set_visible(false);
@@ -443,18 +439,11 @@ impl ObjectImpl for ControlCenter {
                                 }
                             }
                             // Create a quick settings commandbutton
-                            let button = Button::new();
-                            let container = gtk::Box::new(gtk::Orientation::Horizontal, 12);
-                            container.append(&Image::from_icon_name(&icon_name));
-                            container.append(
-                                &Label::builder()
-                                    .halign(gtk::Align::Start)
-                                    .label(label)
-                                    .build(),
-                            );
+                            let button = ActionButton::new();
+                            button.set_icon_name(Some(icon_name));
+                            button.set_title(label);
                             button.set_action_name(Some("app.command.run"));
                             button.set_action_target(Some(action));
-                            button.set_child(Some(&container));
                             button.add_css_class("pill");
                             self.quick_settings_box.append(&button);
                         }

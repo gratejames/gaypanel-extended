@@ -1,3 +1,5 @@
+use crate::ui::components::action_button::ActionButton;
+
 use super::*;
 
 /// Connects events from each popover widget to actually modify their corresponding system modules.
@@ -10,11 +12,10 @@ pub(super) fn all(c: &imp::ControlCenter) {
     connect::brightness(c.popover_brightness.clone());
 }
 
-fn bluetooth(popover_bluetooth: ToggleButton) {
-    let blue_box = first!(popover_bluetooth, gtk::Box).clone();
+fn bluetooth(popover_bluetooth: ActionButton) {
     popover_bluetooth.connect_clicked(move |button| {
-        let active = button.is_active();
-        first!(blue_box, gtk::Image).set_icon_name(Some("content-loading-symbolic"));
+        let active = button.active();
+        button.set_icon_name(Some("content-loading-symbolic"));
         gio::spawn_blocking(move || {
             system::bluetooth::BluetoothModule::set(BluetoothStats {
                 on: active,
@@ -24,12 +25,11 @@ fn bluetooth(popover_bluetooth: ToggleButton) {
     });
 }
 
-fn networks(popover_networks: ToggleButton) {
-    let net_box = first!(popover_networks, gtk::Box).clone();
+fn networks(popover_networks: ActionButton) {
     popover_networks.connect_clicked(move |button| {
         let button = button.clone();
-        let active = button.is_active();
-        first!(net_box, gtk::Image).set_icon_name(Some("content-loading-symbolic"));
+        let active = button.active();
+        button.set_icon_name(Some("content-loading-symbolic"));
         glib::MainContext::default().spawn_local(async move {
             let stats = system::network::NetworkModule::get_async().await.unwrap();
             if stats.has_wireless && !stats.eth_connected {
@@ -45,9 +45,8 @@ fn networks(popover_networks: ToggleButton) {
     });
 }
 
-fn ppd(popover_ppd: Button) {
-    let ppd_box = first!(popover_ppd, gtk::Box).clone();
-    popover_ppd.connect_clicked(move |_| {
+fn ppd(popover_ppd: ActionButton) {
+    popover_ppd.connect_clicked(move |btn| {
         if let Some(ppd) = system::ppd::PpdModule::get() {
             let profile = match ppd {
                 PowerProfile::Battery => PowerProfile::Balanced,
@@ -55,7 +54,7 @@ fn ppd(popover_ppd: Button) {
                 PowerProfile::Performance => PowerProfile::Battery,
             };
             system::ppd::PpdModule::set(profile);
-            first!(ppd_box, gtk::Image).set_icon_name(Some("content-loading-symbolic"));
+            btn.set_icon_name(Some("content-loading-symbolic"));
         }
     });
 }

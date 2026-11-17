@@ -4,7 +4,9 @@ template $SystemControlsWidget: Box {
     show_battery_percentage: false;
     highlight_updates: true;
     indicator_spacing: 12;
+
     quick_settings: menu {};
+
     power_menu: menu {
         item ("Shutdown", "loginctl poweroff | systemctl poweroff") // Tries to run elogind command and falls back to systemd
         item ("Restart", "loginctl reboot | systemctl reboot")
@@ -17,7 +19,7 @@ template $SystemControlsWidget: Box {
         content-width: 400;
 
         content: Box {
-            styles[
+            styles [
                 "controls-dialog",
             ]
 
@@ -27,8 +29,8 @@ template $SystemControlsWidget: Box {
             CenterBox {
                 [start]
                 Button {
-                    styles[
-                        "thin-pill"
+                    styles [
+                        "thin-pill",
                     ]
 
                     Box popover_battery {
@@ -46,7 +48,7 @@ template $SystemControlsWidget: Box {
 
                 [end]
                 ToggleButton popover_power {
-                    styles[
+                    styles [
                         "circular",
                     ]
 
@@ -59,12 +61,12 @@ template $SystemControlsWidget: Box {
                 transition-type: fade_slide_down;
 
                 Box {
-                    styles[
-                        "power-menu"
+                    styles [
+                        "power-menu",
                     ]
+
                     orientation: vertical;
                     spacing: 12;
-                
                     // Hard coded icon/title...
                     Box {
                         spacing: 16;
@@ -73,11 +75,12 @@ template $SystemControlsWidget: Box {
                             icon-name: "system-shutdown-symbolic";
                             pixel-size: 24;
                         }
-                    
+
                         Label {
-                            styles[
-                                "title-2"
+                            styles [
+                                "title-2",
                             ]
+
                             label: _("Power menu");
                             halign: start;
                         }
@@ -135,7 +138,7 @@ template $SystemControlsWidget: Box {
 
             // Buttons
             FlowBox quick_settings_box {
-                styles[
+                styles [
                     "quick-settings",
                 ]
 
@@ -143,110 +146,41 @@ template $SystemControlsWidget: Box {
                 row-spacing: 8;
                 max-children-per-line: 2;
                 min-children-per-line: 2;
-
                 // TODO mayyybe make this a template lol there's a few things i have to copy over for the rest of the buttons
                 FlowBoxChild {
-                    ToggleButton popover_networks {
-                        styles[
-                            "pill"
+                    $ActionButton popover_networks {
+                        styles [
+                            "pill",
                         ]
 
-                        Box {
-                            spacing: 12;
-
-                            Image {
-                                icon-name: "network-wireless";
-                                icon-size: normal;
-                            }
-
-                            Box {
-                                orientation: vertical;
-                                valign: center;
-
-                                Label {
-                                    halign: start;
-                                    label: "Networks";
-                                }
-
-                                Label {
-                                    styles[
-                                        "subtitle",
-                                    ]
-                                    halign: start;
-                                    label: "Network name";
-                                }
-                            }
-                        }
+                        icon-name: "network-wireless";
+                        title: "Networks";
+                        subtitle: "Network name";
                     }
                 }
 
                 FlowBoxChild {
-                    ToggleButton popover_bluetooth {
-                        styles[
-                            "pill"
+                    $ActionButton popover_bluetooth {
+                        styles [
+                            "pill",
                         ]
 
-                        Box {
-                            spacing: 12;
-
-                            Image {
-                                icon-name: "bluetooth-disabled";
-                                icon-size: normal;
-                            }
-
-                            Box {
-                                orientation: vertical;
-                                valign: center;
-
-                                Label {
-                                    halign: start;
-                                    label: "Bluetooth";
-                                }
-
-                                Label {
-                                    styles[
-                                        "subtitle",
-                                    ]
-                                    halign: start;
-                                    label: "Device Name";
-                                }
-                            }
-                        }
+                        icon-name: "bluetooth-disabled";
+                        title: "Bluetooth";
+                        subtitle: "Device Name";
                     }
                 }
 
                 FlowBoxChild {
-                    Button popover_ppd {
-                        styles[
-                            "pill"
+                    $ActionButton popover_ppd {
+                        styles [
+                            "pill",
                         ]
 
-                        Box {
-                            spacing: 12;
-
-                            Image {
-                                icon-name: "power-profile-balanced";
-                                icon-size: normal;
-                            }
-
-                            Box {
-                                orientation: vertical;
-                                valign: center;
-
-                                Label {
-                                    halign: start;
-                                    label: "Power Mode";
-                                }
-
-                                Label {
-                                    styles[
-                                        "subtitle",
-                                    ]
-                                    halign: start;
-                                    label: "Balanced";
-                                }
-                            }
-                        }
+                        icon-name: "power-profile-balanced";
+                        title: "Power Mode";
+                        subtitle: "Balanced";
+                        toggleable: false;
                     }
                 }
             }
@@ -254,22 +188,22 @@ template $SystemControlsWidget: Box {
     };
 
     Button button {
-        styles[
+        styles [
             "widget",
             "system-controls",
         ]
 
         Box {
             spacing: 12;
-            
             // Brightness
             $Revealer indicator_brightness {
                 shrink_to_fit: true;
 
                 Box {
                     spacing: 4;
-                    styles[
-                        "important"
+
+                    styles [
+                        "important",
                     ]
 
                     Image {
