@@ -79,7 +79,8 @@ mod imp {
                 closure!(|object: glib::Object| {
                     if let Some(info) = object.downcast_ref::<AppInfo>() {
                         let name = info.name().to_string().clone();
-                        Some(name)
+                        let desc = info.description().unwrap_or_default().to_string().clone();
+                        Some(format!("{name}{desc}"))
                     } else {
                         Some(String::new())
                     }
