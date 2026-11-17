@@ -36,6 +36,7 @@ mod imp {
             spikeadw::static_types();
             dialog::bind();
             widgets::bind();
+            components::bind();
             Self::bind_template(klass);
         }
 

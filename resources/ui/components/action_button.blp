@@ -1,0 +1,60 @@
+using Gtk 4.0;
+
+template $ActionButton: Button {
+    styles [
+        "action",
+    ]
+
+    toggleable: true;
+
+    Box header {
+        styles [
+            "header",
+        ]
+
+        spacing: 12;
+
+        Box prefixes {
+            styles [
+                "prefixes",
+            ]
+
+            visible: false;
+        }
+
+        Image image {
+            icon-size: normal;
+            visible: false;
+        }
+
+        Box title_box {
+            styles [
+                "title",
+            ]
+
+            orientation: vertical;
+            valign: center;
+            halign: fill;
+            hexpand: true;
+
+            Label title {
+                styles [
+                    "title",
+                ]
+
+                halign: start;
+            }
+
+            Label subtitle {
+                styles [
+                    "subtitle",
+                ]
+
+                halign: start;
+                visible: false;
+            }
+        }
+
+        Box suffixes {}
+    }
+}

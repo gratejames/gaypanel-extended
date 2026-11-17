@@ -13,6 +13,7 @@ use crate::warn;
 
 pub mod actions;
 pub mod application;
+pub mod components;
 pub mod dialog;
 pub mod panel;
 pub mod widgets;

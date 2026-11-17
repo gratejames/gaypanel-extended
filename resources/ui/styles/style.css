@@ -51,25 +51,28 @@ button.thin-pill {
     padding: 2px 10px;
 }
 
-/* Quick settings */
-.controls-dialog, .clock-dialog {
-    padding: 18px;
-}
-
-.quick-settings button {
+/* Action buttons */
+button.action {
     font-size: 14px;
     min-height: 42px;
     padding: 2px 16px;
     min-width: 144px;
 }
 
-.quick-settings button .subtitle {
-    font-size: 10px;
+button.action label.subtitle {
+    font-size: smaller;
+    font-weight: normal;
+    opacity: var(--dim-opacity);
 }
 
-.quick-settings button:checked {
+button.action:checked {
     background: var(--accent-bg-color);
     color: var(--accent-fg-color);
+}
+
+/* Quick settings */
+.controls-dialog, .clock-dialog {
+    padding: 18px;
 }
 
 button.system-controls > box .important {
