@@ -254,8 +254,6 @@ impl ControlCenter {
                     while let Ok(stats) = rx.recv().await {
                         this.imp().$u(stats);
                     }
-                    println!("Something is wrong");
-                    unreachable!();
                 });
             }};
         }

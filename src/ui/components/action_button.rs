@@ -61,7 +61,6 @@ mod imp {
 
     impl ButtonImpl for ActionButton {
         fn clicked(&self) {
-            println!("{}", self.toggleable.borrow());
             if *self.toggleable.borrow() {
                 self.obj().set_active(!self.obj().active());
             }
