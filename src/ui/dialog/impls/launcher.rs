@@ -16,7 +16,7 @@ use gtk::{
 mod imp {
     use gtk::{SortListModel, StringSorter};
 
-    use crate::ui::dialog::base::ShellDialog;
+    use crate::ui::{components::action_button::ActionButton, dialog::base::ShellDialog};
 
     use super::*;
 
@@ -82,28 +82,17 @@ mod imp {
                 let this = self.obj().clone();
                 let factory = SignalListItemFactory::new();
                 factory.connect_setup(move |_, list_item| {
-                    let button = Button::builder()
-                        .icon_name("go-next-symbolic")
-                        .valign(Align::Center)
-                        .css_classes(["flat"])
-                        .build();
-                    let image = Image::from_icon_name("application-x-executable");
-                    let row = ActionRow::builder()
-                        .use_markup(false)
-                        .activatable_widget(&button)
-                        .build();
-                    let list_box = ListBox::builder().css_classes(["boxed-list"]).build();
+                    let button = ActionButton::new();
                     let list_item = list_item
                         .downcast_ref::<ListItem>()
                         .expect("Needs to be ListItem");
-                    image.set_icon_size(IconSize::Large);
-                    list_box.append(&row);
-                    row.add_suffix(&button);
-                    row.add_prefix(&image);
-                    unsafe {
-                        row.set_data("image", image);
-                    }
-                    list_item.set_child(Some(&list_box));
+                    button.add_css_class("card");
+                    button.add_css_class("padded");
+                    button.set_toggleable(false);
+                    button.add_suffix(&Image::from_icon_name("window-new-symbolic"));
+                    button.imp().image.set_visible(true);
+                    button.imp().image.set_icon_size(IconSize::Large);
+                    list_item.set_child(Some(&button));
                     list_item.set_activatable(false);
                 });
                 factory.connect_bind(move |_, list_item| {
@@ -111,28 +100,24 @@ mod imp {
                         .downcast_ref::<ListItem>()
                         .expect("Needs to be ListItem");
                     let info = list_item.item().and_downcast::<AppInfo>().unwrap();
-                    let row = list_item
-                        .child()
-                        .and_downcast::<ListBox>()
-                        .unwrap()
-                        .row_at_index(0)
-                        .and_downcast::<ActionRow>()
-                        .unwrap();
-
-                    let button = row.activatable_widget().and_downcast::<Button>().unwrap();
+                    let button = list_item.child().and_downcast::<ActionButton>().unwrap();
 
                     // Set title/subtitle
-                    row.set_title(&info.name());
+                    button.set_title(info.name());
                     if let Some(description) = info.description() {
-                        row.set_subtitle(&description);
+                        button.set_subtitle(Some(description));
+                    } else {
+                        button.set_subtitle(None::<&str>);
                     }
 
                     // Set icons
-                    let image = unsafe { row.data::<Image>("image").unwrap().as_ref() };
                     if let Some(icon) = info.icon() {
-                        image.set_from_gicon(&icon);
+                        button.imp().image.set_from_gicon(&icon);
                     } else {
-                        image.set_icon_name(Some("application-x-executable"));
+                        button
+                            .imp()
+                            .image
+                            .set_icon_name(Some("application-x-executable"));
                     }
 
                     // Connect activated
@@ -148,7 +133,7 @@ mod imp {
                     }
 
                     // Recalculate row size
-                    row.size_request();
+                    button.size_request();
                 });
                 factory
             };

@@ -23,15 +23,15 @@ mod imp {
         #[property(get, set, default_value = true)]
         pub toggleable: RefCell<bool>,
         #[template_child]
-        prefixes: TemplateChild<gtk::Box>,
+        pub(super) prefixes: TemplateChild<gtk::Box>,
         #[template_child]
-        image: TemplateChild<gtk::Image>,
+        pub image: TemplateChild<gtk::Image>,
         #[template_child(id = "title")]
-        title_label: TemplateChild<gtk::Label>,
+        pub(super) title_label: TemplateChild<gtk::Label>,
         #[template_child(id = "subtitle")]
-        subtitle_label: TemplateChild<gtk::Label>,
+        pub(super) subtitle_label: TemplateChild<gtk::Label>,
         #[template_child]
-        suffixes: TemplateChild<gtk::Box>,
+        pub(super) suffixes: TemplateChild<gtk::Box>,
     }
 
     #[glib::object_subclass]
@@ -124,5 +124,15 @@ glib::wrapper! {
 impl ActionButton {
     pub fn new() -> Self {
         glib::Object::builder::<Self>().build()
+    }
+
+    pub fn add_prefix(&self, widget: &impl IsA<gtk::Widget>) {
+        self.imp().prefixes.append(widget);
+        self.imp().prefixes.set_visible(true);
+    }
+
+    pub fn add_suffix(&self, widget: &impl IsA<gtk::Widget>) {
+        self.imp().suffixes.append(widget);
+        self.imp().suffixes.set_visible(true);
     }
 }

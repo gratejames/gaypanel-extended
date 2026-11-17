@@ -55,8 +55,12 @@ button.thin-pill {
 button.action {
     font-size: 14px;
     min-height: 42px;
-    padding: 2px 16px;
     min-width: 144px;
+    padding: 6pt 18pt;
+}
+
+button.action.pill {
+    padding: 2px 16px;
 }
 
 button.action label.subtitle {
