@@ -1,4 +1,3 @@
-use crate::dbus::tray::Action;
 use adw::prelude::*;
 use adw::subclass::prelude::*;
 use glib::Properties;
@@ -12,8 +11,6 @@ use std::cell::RefCell;
 use system_tray::menu::MenuItem;
 use system_tray::{item::StatusNotifierItem, menu::TrayMenu};
 
-use crate::dbus::{self, tray::Event};
-
 use gtk::{
     gio::{ActionEntry, SimpleActionGroup},
     glib::VariantTy,
@@ -23,9 +20,15 @@ mod imp {
 
     use gtk::{Align, IconLookupFlags, Image, gdk::MemoryTexture, glib::Bytes};
 
-    use crate::setup_css_box;
+    use crate::{
+        core::{Module, dbus::Tray},
+        setup_css_box,
+    };
 
     use super::*;
+
+    type Event = <Tray as Module>::Event;
+    type Action = <Tray as Module>::Action;
 
     #[derive(Debug, Default, Properties, CompositeTemplate)]
     #[template(file = "resources/ui/widgets/system_tray.blp")]
@@ -34,13 +37,11 @@ mod imp {
         #[property(get, set)]
         pub allow_bitmaps: RefCell<bool>,
         buttons: RefCell<Vec<gtk::MenuButton>>,
-        // For sending actions
-        tx: RefCell<Option<async_channel::Sender<Action>>>,
     }
 
     impl SystemTrayWidget {
         /// Handles a dbus tray event.
-        async fn handle(&self, event: dbus::tray::Event) {
+        async fn handle(&self, event: Event) {
             match event {
                 Event::Add((item, menu)) => {
                     if let Some(button) = self.find_button(item.id.clone()) {
@@ -84,31 +85,24 @@ mod imp {
             let group = SimpleActionGroup::new();
             group.add_action_entries([ActionEntry::builder("activate")
                 .parameter_type(Some(VariantTy::TUPLE))
-                .activate(clone!(
-                    #[strong(rename_to=this)]
-                    self.obj(),
-                    move |_, _, p| {
-                        if let Ok(tx) = this.imp().tx.try_borrow()
-                            && let Some(tx) = tx.clone()
-                            && let Some(param) = p
-                            && let Ok(Some(address)) = param.try_child_get::<String>(0)
-                            && let Ok(Some(menu_path)) = param.try_child_get::<String>(1)
-                            && let Ok(Some(submenu_id)) = param.try_child_get::<i32>(2)
-                        {
-                            glib::spawn_future(async move {
-                                tx.send(Action::Activate(
-                                    system_tray::client::ActivateRequest::MenuItem {
-                                        address,
-                                        menu_path,
-                                        submenu_id,
-                                    },
-                                ))
-                                .await
-                                .unwrap();
-                            });
-                        }
+                .activate(move |_, _, p| {
+                    if let Some(param) = p
+                        && let Ok(Some(address)) = param.try_child_get::<String>(0)
+                        && let Ok(Some(menu_path)) = param.try_child_get::<String>(1)
+                        && let Ok(Some(submenu_id)) = param.try_child_get::<i32>(2)
+                    {
+                        glib::spawn_future(async move {
+                            Tray::act(Action::Activate(
+                                system_tray::client::ActivateRequest::MenuItem {
+                                    address,
+                                    menu_path,
+                                    submenu_id,
+                                },
+                            ))
+                            .await;
+                        });
                     }
-                ))
+                })
                 .build()]);
             self.obj().insert_action_group("tray", Some(&group));
         }
@@ -152,8 +146,8 @@ mod imp {
         pub async fn update_menu(&self, popover: &gtk::MenuButton, tray_menu: TrayMenu) {
             let id = popover.widget_name().to_string();
             let (Some(address), Some(path)) = (
-                dbus::tray::lookup_address(&id).await,
-                dbus::tray::lookup_menu_path(&id).await,
+                Tray::lookup_address(&id).await,
+                Tray::lookup_menu_path(&id).await,
             ) else {
                 return;
             };
@@ -188,16 +182,15 @@ mod imp {
     #[glib::derived_properties]
     impl ObjectImpl for SystemTrayWidget {
         fn constructed(&self) {
-            let mut rx = dbus::tray::rx();
+            let mut rx = Tray::rx();
             self.parent_constructed();
             self.init_actions();
-            self.tx.replace(Some(dbus::tray::tx()));
             glib::spawn_future_local(clone!(
                 #[strong(rename_to=this)]
                 self.obj(),
                 async move {
                     // First receive event backlog
-                    for event in dbus::tray::cache().await {
+                    for event in Tray::state().await {
                         this.imp().handle(event).await;
                     }
                     // Then listen for new events

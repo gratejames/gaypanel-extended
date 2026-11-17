@@ -13,11 +13,14 @@ mod imp {
     use spikeadw::marquee;
 
     use crate::{
-        dbus::mpris::{self, Action, Event},
+        core::{Module, dbus::Mpris},
         setup_css,
     };
 
     use super::*;
+
+    type Event = <Mpris as Module>::Event;
+    type Action = <Mpris as Module>::Action;
 
     #[derive(Debug, Default, Properties, CompositeTemplate)]
     #[template(file = "resources/ui/widgets/mpris.blp")]
@@ -110,13 +113,12 @@ mod imp {
         }
 
         fn init_backend(&self) {
-            let mut listen_rx = mpris::rx();
-            let action_tx = mpris::tx();
+            let mut listen_rx = Mpris::rx();
             glib::spawn_future_local(clone!(
                 #[strong(rename_to=this)]
                 self.obj(),
                 async move {
-                    for item in mpris::cache().await {
+                    for item in Mpris::state().await {
                         this.imp().handle_event(item);
                     }
                     loop {
@@ -130,9 +132,8 @@ mod imp {
             ));
             // Connect button
             self.button.connect_clicked(move |_| {
-                let tx = action_tx.clone();
                 glib::spawn_future_local(async move {
-                    tx.send(Action::PlayPause).await.unwrap();
+                    Mpris::act(Action::PlayPause).await;
                 });
             });
         }

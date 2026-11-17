@@ -1,5 +1,3 @@
-use std::sync::LazyLock;
-
 use doobs_mpris::{
     Enumerator, MediaPlayer, Player,
     types::{
@@ -8,23 +6,14 @@ use doobs_mpris::{
     },
 };
 use futures::{future::abortable, join, prelude::*};
-use tokio::sync::{
-    Mutex,
-    broadcast::{self, Receiver, Sender},
-};
+use std::sync::LazyLock;
+use tokio::sync::{Mutex, broadcast::Sender};
 use zbus::names::OwnedBusName;
 
-use crate::core::RUNTIME;
-
-static BUS: LazyLock<Sender<Event>> = LazyLock::new(|| {
-    let (tx, rx) = broadcast::channel(32);
-    drop(rx);
-    tx
-});
-static ACTIONS: LazyLock<(
-    async_channel::Sender<Action>,
-    async_channel::Receiver<Action>,
-)> = LazyLock::new(|| async_channel::unbounded::<Action>());
+use crate::{
+    core::{ActionsReceiver, Bus},
+    module,
+};
 
 // Caches the active player
 static ACTIVE: LazyLock<Mutex<Option<Player>>> = LazyLock::new(|| Default::default());
@@ -44,14 +33,21 @@ pub enum Action {
     PlayPause,
 }
 
-pub fn init() {
-    RUNTIME.spawn(async move {
+pub struct Mpris;
+
+module!(Mpris {
+    event: Event,
+    action: Action
+});
+
+impl Mpris {
+    async fn _init(bus: &Bus<Event>, arx: ActionsReceiver<Action>) {
         if let Ok(connection) = zbus::Connection::session().await
             && let Ok(enumerator) = Enumerator::new(&connection).await
             && let Ok(mut stream) = enumerator.receive_changes().await
         {
             let mut async_handle =
-                check_listen(&connection, &enumerator, ACTIONS.1.clone(), BUS.clone()).await;
+                check_listen(&connection, &enumerator, arx.clone(), bus.clone()).await;
             while stream.next().await.is_some() {
                 if let Some(handle) = async_handle {
                     handle.0.abort();
@@ -59,18 +55,26 @@ pub fn init() {
                     let _ = BUS.send(Event::Destroyed);
                 }
                 async_handle =
-                    check_listen(&connection, &enumerator, ACTIONS.1.clone(), BUS.clone()).await;
+                    check_listen(&connection, &enumerator, arx.clone(), bus.clone()).await;
             }
         }
-    });
-}
+    }
 
-pub fn rx() -> Receiver<Event> {
-    BUS.subscribe()
-}
-
-pub fn tx() -> async_channel::Sender<Action> {
-    ACTIONS.0.clone()
+    async fn _state() -> Vec<Event> {
+        let mut events = vec![];
+        if let Some(ref player) = *ACTIVE.lock().await {
+            events.push(Event::Created);
+            events.push(match player.playback_status().await {
+                Ok(PlaybackStatus::Paused) => Event::Pause,
+                Ok(PlaybackStatus::Playing) => Event::Play,
+                _ => Event::Stop,
+            });
+            if let Ok(metadata) = player.metadata().await {
+                events.push(Event::Metadata(metadata));
+            }
+        }
+        events
+    }
 }
 
 /// Checks for an active player and then listens to it (or not)
@@ -163,21 +167,4 @@ async fn listen_player(player: Player, listen_tx: Sender<Event>) {
             _ => break,
         };
     }
-}
-
-/// Returns a cache of events from the active player
-pub async fn cache() -> Vec<Event> {
-    let mut events = vec![];
-    if let Some(ref player) = *ACTIVE.lock().await {
-        events.push(Event::Created);
-        events.push(match player.playback_status().await {
-            Ok(PlaybackStatus::Paused) => Event::Pause,
-            Ok(PlaybackStatus::Playing) => Event::Play,
-            _ => Event::Stop,
-        });
-        if let Ok(metadata) = player.metadata().await {
-            events.push(Event::Metadata(metadata));
-        }
-    }
-    events
 }

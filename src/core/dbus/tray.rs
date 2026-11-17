@@ -10,19 +10,12 @@ use system_tray::{
     menu::TrayMenu,
 };
 use tokio::sync::Mutex;
-use tokio::sync::broadcast::{self, Receiver, Sender};
 
-use crate::core::RUNTIME;
+use crate::{
+    core::{ActionsReceiver, Bus},
+    module,
+};
 
-static BUS: LazyLock<Sender<Event>> = LazyLock::new(|| {
-    let (tx, rx) = broadcast::channel(32);
-    drop(rx);
-    tx
-});
-static ACTIONS: LazyLock<(
-    async_channel::Sender<Action>,
-    async_channel::Receiver<Action>,
-)> = LazyLock::new(|| async_channel::unbounded::<Action>());
 // Cache
 static CACHE: LazyLock<Mutex<Vec<StatusItem>>> = LazyLock::new(|| Mutex::new(vec![]));
 // Stores some global information that should really just be in menu/item structs. Bwah
@@ -45,14 +38,21 @@ pub enum Action {
     Activate(ActivateRequest),
 }
 
-pub fn init() {
-    RUNTIME.spawn(async move {
+pub struct Tray;
+
+module!(Tray {
+    event: Event,
+    action: Action
+});
+
+impl Tray {
+    async fn _init(bus: &Bus<Event>, arx: ActionsReceiver<Action>) {
         let client = Arc::new(Client::new().await.unwrap());
 
         {
             let client = client.clone();
             tokio::spawn(async move {
-                while let Ok(ev) = ACTIONS.1.recv().await {
+                while let Ok(ev) = arx.recv().await {
                     match ev {
                         Action::Activate(req) => client.activate(req).await.unwrap(),
                     }
@@ -82,7 +82,7 @@ pub fn init() {
                             MENU_TABLE.lock().await.insert(item.0.id.clone(), path);
                         }
                         _ => {
-                            let _ = BUS.send(Event::Update(item));
+                            let _ = bus.send(Event::Update(item));
                         }
                     }
                 }
@@ -93,7 +93,7 @@ pub fn init() {
                         .await
                         .insert(item.0.id.clone(), address);
                     CACHE.lock().await.push(item.clone()); // Add to cache
-                    let _ = BUS.send(Event::Add(item));
+                    let _ = bus.send(Event::Add(item));
                 }
                 system_tray::client::Event::Remove(address) => {
                     let id = prev_items.get(&address).unwrap().0.id.clone();
@@ -104,37 +104,29 @@ pub fn init() {
                         cache.remove(position);
                     }
                     // Queue event
-                    let _ = BUS.send(Event::Remove(id));
+                    let _ = bus.send(Event::Remove(id));
                 }
             }
             prev_items = items;
         }
-    });
-}
+    }
 
-pub fn rx() -> Receiver<Event> {
-    BUS.subscribe()
-}
+    async fn _state() -> Vec<Event> {
+        CACHE
+            .lock()
+            .await
+            .iter()
+            .map(|item| Event::Add(item.clone()))
+            .collect()
+    }
 
-pub fn tx() -> async_channel::Sender<Action> {
-    ACTIONS.0.clone()
-}
+    pub async fn lookup_address(id: &String) -> Option<String> {
+        let addresses = ADDRESS_TABLE.lock().await;
+        addresses.get(id).cloned()
+    }
 
-pub async fn lookup_address(id: &String) -> Option<String> {
-    let addresses = ADDRESS_TABLE.lock().await;
-    addresses.get(id).cloned()
-}
-
-pub async fn lookup_menu_path(id: &String) -> Option<String> {
-    let paths = MENU_TABLE.lock().await;
-    paths.get(id).cloned()
-}
-
-pub async fn cache() -> Vec<Event> {
-    CACHE
-        .lock()
-        .await
-        .iter()
-        .map(|item| Event::Add(item.clone()))
-        .collect()
+    pub async fn lookup_menu_path(id: &String) -> Option<String> {
+        let paths = MENU_TABLE.lock().await;
+        paths.get(id).cloned()
+    }
 }

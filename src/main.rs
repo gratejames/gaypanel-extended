@@ -34,8 +34,7 @@ fn main() {
         system::network::NetworkModule::init();
         system::brightness::BrightnessModule::init();
         system::sound::VolumeModule::init();
-        dbus::tray::init();
-        dbus::mpris::init();
+        dbus::init();
     });
     // Run
     application.run_with_args(&[""]);
