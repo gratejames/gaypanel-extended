@@ -65,6 +65,7 @@ mod imp {
             });
             self.launch_context.set(ctx).unwrap();
             self.list_store.set(self.init_list()).unwrap();
+            self.obj().reload();
         }
     }
 
@@ -152,10 +153,16 @@ mod imp {
                 }),
             );
 
+            // SortListModel to sort results alphabetically
+            let sort_model = SortListModel::new(
+                Some(list_store.clone()),
+                Some(StringSorter::new(Some(expression.clone()))),
+            );
+
             // FilterListModel for searching
             let filter_model = {
                 let filter = StringFilter::new(Some(expression.clone()));
-                let model = FilterListModel::new(Some(list_store.clone()), Some(filter.clone()));
+                let model = FilterListModel::new(Some(sort_model.clone()), Some(filter.clone()));
 
                 self.search.connect_changed(move |s| {
                     if !s.text().is_empty() {
@@ -167,15 +174,9 @@ mod imp {
                 model
             };
 
-            // SortListModel to sort results alphabetically
-            let sort_model = SortListModel::new(
-                Some(filter_model.clone()),
-                Some(StringSorter::new(Some(expression))),
-            );
-
             // ..and, finally, the selection model, which is a NoSelection, because we actually don't
             // want users to select anything. (rows should be activatable but not selectable)
-            let selection_model = NoSelection::new(Some(sort_model));
+            let selection_model = NoSelection::new(Some(filter_model));
 
             // One of the things I love the most about application launchers is hitting "enter" after my
             // search to just *launch whatever shows up*. So. I am doing that.
@@ -249,8 +250,10 @@ impl Launcher {
         });
 
         self.imp().stack.set_visible_child_name("list");
+    }
 
-        // Reload info
+    /// (Re)loads the list of applications.
+    pub fn reload(&self) {
         let list_store = self.imp().list_store.get().unwrap();
         list_store.remove_all();
         list_store.extend_from_slice(
