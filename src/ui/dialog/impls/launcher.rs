@@ -14,7 +14,7 @@ use gtk::{
 };
 
 mod imp {
-    use gtk::{SortListModel, StringSorter};
+    use gtk::{SortListModel, StringSorter, gio::AppInfoMonitor};
 
     use crate::ui::{components::action_button::ActionButton, dialog::base::ShellDialog};
 
@@ -65,6 +65,11 @@ mod imp {
             });
             self.launch_context.set(ctx).unwrap();
             self.list_store.set(self.init_list()).unwrap();
+            // (Re)loading info
+            let this = self.obj().clone();
+            AppInfoMonitor::get().connect_changed(move |_| {
+                this.reload();
+            });
             self.obj().reload();
         }
     }
