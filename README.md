@@ -92,7 +92,7 @@ You can then use the included overlay or directly install the package.
 </details>
 
 ### Compiling
-With all of these installed and the repository cloned, you can run `cargo run --release` to run it or `cargo build --release` to build it.
+With all dependencies installed and the repository cloned, you can run `cargo run --release` to run it or `cargo build --release` to build it. On musl libc systems, you should use the Rust package that comes with your distribution, or build with the environment variable `RUSTFLAGS="-C target-feature=-crt-static"`, due to a bug in the compiler.
 
 On Nix, you should be able to use `nix run` and `nix build`, or use the development shell (`nix develop`) and use the instructions mentioned above.
 
