@@ -6,14 +6,11 @@ use std::cell::RefCell;
 use super::*;
 use crate::ui::dialog::base::ShellDialog;
 use glib::{ControlFlow, SourceId, closure_local};
-use gtk::{Button, Image, Label, Revealer, Scale, ToggleButton, gio::MenuModel};
+use gtk::{Button, Image, Label, Scale, ToggleButton, gio::MenuModel};
 
 use crate::{
     dialog_init, first, last, setup_css,
-    system::{
-        self, battery::BatteryStats, bluetooth::BluetoothStats, network::NetworkStats,
-        ppd::PowerProfile,
-    },
+    system::{self, battery::BatteryStats, bluetooth::BluetoothStats, network, ppd::PowerProfile},
     system::{SystemModule, sound::VolumeStats},
 };
 

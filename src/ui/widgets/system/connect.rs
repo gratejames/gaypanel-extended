@@ -1,4 +1,7 @@
-use crate::ui::components::action_button::ActionButton;
+use crate::{
+    core::{Module, system::network},
+    ui::components::action_button::ActionButton,
+};
 
 use super::*;
 
@@ -31,16 +34,7 @@ fn networks(popover_networks: ActionButton) {
         let active = button.active();
         button.set_icon_name(Some("content-loading-symbolic"));
         glib::MainContext::default().spawn_local(async move {
-            let stats = system::network::NetworkModule::get_async().await.unwrap();
-            if stats.has_wireless && !stats.eth_connected {
-                system::network::NetworkModule::set_async(NetworkStats {
-                    wifi_on: active, // TODO toggle ethernet if not has_wireless/ethernet off
-                    ..Default::default()
-                })
-                .await;
-            } else {
-                button.set_active(!active);
-            }
+            network::Networks::act(network::Action::Radio(active)).await;
         });
     });
 }
@@ -59,7 +53,7 @@ fn ppd(popover_ppd: ActionButton) {
     });
 }
 
-fn power(popover_power: ToggleButton, power_menu_revealer: Revealer) {
+fn power(popover_power: ToggleButton, power_menu_revealer: gtk::Revealer) {
     popover_power.connect_clicked(clone!(
         #[strong]
         power_menu_revealer,
