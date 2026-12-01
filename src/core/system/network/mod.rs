@@ -17,11 +17,6 @@ static STATE: LazyLock<Mutex<Option<NetworkSnapshot>>> = LazyLock::new(|| Mutex:
 pub enum Event {
     Devices(Vec<Device>),
     Networks(Vec<Network>),
-    /// Returns the state of (all) radio devices. They
-    /// may be enabled or disabled, or nonexistent, in
-    /// which case you would receive Event::Radio(none).
-    Radio(Option<bool>),
-    Unhandled,
 }
 
 #[derive(Clone, Debug)]

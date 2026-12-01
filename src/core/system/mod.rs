@@ -42,3 +42,13 @@ pub trait SystemModule {
     }
     async fn set_async(_: Self::ReturnType) {}
 }
+
+use crate::core::{Module, RUNTIME};
+
+pub use network::Networks;
+
+pub fn init() {
+    RUNTIME.spawn(async {
+        Networks::init().await;
+    });
+}

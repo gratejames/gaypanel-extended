@@ -11,6 +11,8 @@ impl Networks {
             }
         };
 
+        *STATE.lock().await = manager.snapshot().await.ok();
+
         // Spawn event listener
         let ev = {
             let manager = manager.clone();
@@ -29,7 +31,9 @@ impl Networks {
                     *STATE.lock().await = snapshot.as_ref().ok().cloned();
                     match Networks::handle(snapshot, nm_event).await {
                         Ok(e) => {
-                            let _ = bus.send(e);
+                            for e in e {
+                                let _ = bus.send(e);
+                            }
                         }
                         Err(e) => warn!("NetworkManager bakend failed to connect over D-Bus: {e}"),
                     }
@@ -47,52 +51,38 @@ impl Networks {
             }
         });
 
-        ev.await;
-        ac.await;
+        let _ = ev.await;
+        let _ = ac.await;
         error!("NetworkManager backend failed unexpectedly");
     }
 
     pub(super) async fn _state() -> Vec<Event> {
-        let Some(snapshot) = STATE.lock().await.clone() else {
+        let snapshot = if let Some(s) = STATE.lock().await.clone() {
+            s
+        } else if let Ok(nm) = NetworkManager::new().await
+            && let Ok(s) = nm.snapshot().await
+        {
+            s
+        } else {
             return vec![];
         };
         vec![
             Event::Devices(Networks::devices(&snapshot)),
             Event::Networks(Networks::networks(&snapshot)),
-            Event::Radio(if snapshot.wifi.present {
-                Some(snapshot.wifi.enabled && snapshot.wifi.hardware_enabled)
-            } else {
-                None
-            }),
         ]
     }
 
     /// Handles a NetworkManager event.
     async fn handle(
         snapshot: nmrs::Result<NetworkSnapshot>,
-        event: nmrs::Result<NetworkEvent>,
-    ) -> nmrs::Result<Event> {
+        _event: nmrs::Result<NetworkEvent>,
+    ) -> nmrs::Result<Vec<Event>> {
         let snapshot = snapshot?;
-        Ok(match event? {
-            // When devices/device states change
-            NetworkEvent::DeviceChanged { interface: _ } => {
-                Event::Devices(Networks::devices(&snapshot))
-            }
-            // When access points change (aka visible radio networks),
-            // *or* connection strength for some access point changes,
-            // *or* when a network is activated/deactivated
-            NetworkEvent::AccessPointsChanged
-            | NetworkEvent::ActiveConnectionsChanged
-            | NetworkEvent::ConnectivityChanged => Event::Networks(Networks::networks(&snapshot)),
-            // When radio devices are enabled/disabled,
-            // *or* they become available/unavailable.
-            NetworkEvent::WirelessEnabledChanged => Event::Radio(if snapshot.wifi.present {
-                Some(snapshot.wifi.enabled && snapshot.wifi.hardware_enabled)
-            } else {
-                None
-            }),
-            _ => Event::Unhandled,
-        })
+        // TODO i'm not handling events because when i try it gets fucked. this is a Problem
+        Ok(vec![
+            Event::Devices(Networks::devices(&snapshot)),
+            Event::Networks(Networks::networks(&snapshot)),
+        ])
     }
 
     /// Lists all devices, and converts from nmrs types to our more generic types.
@@ -113,10 +103,14 @@ impl Networks {
                     state: match d.0 {
                         nmrs::DeviceState::Unavailable => DeviceState::Disabled,
                         nmrs::DeviceState::Disconnected => DeviceState::Enabled,
-                        nmrs::DeviceState::Prepare | nmrs::DeviceState::Deactivating => {
-                            DeviceState::Loading
-                        }
                         nmrs::DeviceState::Activated => DeviceState::Active,
+                        nmrs::DeviceState::Prepare
+                        | nmrs::DeviceState::Config
+                        | nmrs::DeviceState::NeedAuth
+                        | nmrs::DeviceState::IpConfig
+                        | nmrs::DeviceState::IpCheck
+                        | nmrs::DeviceState::Secondaries
+                        | nmrs::DeviceState::Deactivating => DeviceState::Loading,
                         _ => return None,
                     },
                     radio: d.2,

@@ -1,4 +1,4 @@
-use crate::ui::components::action_button::ActionButton;
+use crate::{core::Module, ui::components::action_button::ActionButton};
 
 use super::*;
 
@@ -157,38 +157,94 @@ impl ControlCenter {
     }
 
     /// Update network indicator
-    fn update_network(&self, network: NetworkStats) {
+    fn update_network(&self, event: network::Event) {
         let indicator = self.indicator_networks.clone();
-        let popover_networks = self.popover_networks.clone();
-        indicator.set_visible(network.wifi_on | network.eth_connected);
-        popover_networks.set_active(network.wifi_on | network.eth_connected);
-        popover_networks.set_subtitle(None::<&str>);
-        let icon = if network.eth_connected {
-            popover_networks.set_title("Wired");
-            "network-wired-symbolic"
-        } else if network.has_wireless || network.wifi_on {
-            if network.wifi_connected {
-                popover_networks.set_title("Wi-Fi");
-                popover_networks.set_subtitle(Some(network.wifi_ssid));
-                if network.wifi_strength <= 0.25 {
-                    "network-wireless-signal-weak-symbolic"
-                } else if network.wifi_strength <= 0.5 {
-                    "network-wireless-signal-ok-symbolic"
-                } else if network.wifi_strength <= 0.75 {
-                    "network-wireless-signal-good-symbolic"
-                } else {
-                    "network-wireless-signal-excellent-symbolic"
+        let button = self.popover_networks.clone();
+        let mut icon = None;
+        match event {
+            network::Event::Devices(devs) => {
+                let mut active = false;
+                let is_empty = devs.is_empty();
+                for d in devs {
+                    match d.state {
+                        network::types::DeviceState::Active => {
+                            active = true;
+                            icon = if d.radio {
+                                Some("network-wireless-connected-symbolic")
+                            } else {
+                                Some("network-wired-symbolic")
+                            }
+                        }
+                        network::types::DeviceState::Loading => {
+                            icon = if d.radio {
+                                Some("network-wireless-acquiring-symbolic")
+                            } else {
+                                Some("network-wired-acquiring-symbolic")
+                            };
+                            active = true;
+                        }
+                        network::types::DeviceState::Enabled => {
+                            icon = if d.radio {
+                                Some("network-wireless-offline-symbolic")
+                            } else {
+                                Some("network-wired-disconnected-symbolic")
+                            };
+                            button.set_subtitle(None::<&str>);
+                        }
+                        network::types::DeviceState::Disabled => {
+                            if icon.is_none() {
+                                icon = if d.radio {
+                                    Some("network-wireless-disabled-symbolic")
+                                } else {
+                                    Some("network-wired-disconnected-symbolic")
+                                };
+                                button.set_subtitle(None::<&str>);
+                            }
+                        }
+                    }
                 }
-            } else if network.wifi_on {
-                "network-wireless-offline-symbolic"
-            } else {
-                "network-wireless-disabled-symbolic"
+                if is_empty {
+                    button.set_title("Networks");
+                }
+                indicator.set_visible(!is_empty);
+                button.set_active(active);
             }
-        } else {
-            "network-wired-disconnected-symbolic"
-        };
-        indicator.set_icon_name(Some(icon));
-        popover_networks.set_icon_name(Some(icon));
+            network::Event::Networks(nets) => {
+                for net in nets {
+                    if let network::types::NetworkIdentity::Known { active: true, .. } = net.ident {
+                        let name = match net.kind {
+                            network::types::NetworkKind::Wireless { ssid, strength, .. } => {
+                                button.set_title("Wi-Fi");
+                                icon = strength.map(|s| {
+                                    if s <= 25 {
+                                        "network-wireless-signal-weak-symbolic"
+                                    } else if s <= 50 {
+                                        "network-wireless-signal-ok-symbolic"
+                                    } else if s <= 75 {
+                                        "network-wireless-signal-good-symbolic"
+                                    } else {
+                                        "network-wireless-signal-excellent-symbolic"
+                                    }
+                                });
+                                ssid
+                            }
+                            network::types::NetworkKind::Wired { id } => {
+                                button.set_title("Wired");
+                                id
+                            }
+                        };
+                        button.set_subtitle(Some(name.as_str()));
+                        button.set_active(true);
+                    }
+                }
+            }
+            _ => (),
+        }
+
+        if icon.is_some() {
+            button.set_icon_name(icon);
+            indicator.set_icon_name(icon);
+        }
     }
 
     fn update_brightness(&self, brightness: f64) {
@@ -288,8 +344,16 @@ impl ControlCenter {
         listen!(battery::BatteryModule, update_battery);
 
         // Networks
-        init!(network::NetworkModule, update_network);
-        listen!(network::NetworkModule, update_network);
+        let this = self.obj().clone();
+        let mut rx = network::Networks::rx();
+        glib::spawn_future_local(async move {
+            for e in network::Networks::state().await {
+                this.imp().update_network(e);
+            }
+            while let Ok(event) = rx.recv().await {
+                this.imp().update_network(event);
+            }
+        });
 
         // Bluetooth
         if let Some(blue) = system::bluetooth::BluetoothModule::get() {
