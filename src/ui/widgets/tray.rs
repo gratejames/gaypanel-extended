@@ -109,12 +109,15 @@ mod imp {
 
         /// Updates a label's information given tray info.
         pub fn update_label(&self, label: &gtk::MenuButton, item: StatusNotifierItem) {
-            let image = if let Some(pixmap) = item.icon_pixmap
-                && self.obj().allow_bitmaps()
+            let image = if self.obj().allow_bitmaps()
+                && let Some(pixmap) = item.icon_pixmap.and_then(|mut p| {
+                    p.sort_by(|a, b| (b.width * b.height).cmp(&(a.width * a.height)));
+                    Some(p)
+                }) // sorts by size, largest first
+                && let Some(icon) = pixmap.first()
             {
                 // https://specifications.freedesktop.org/status-notifier-item/latest/icon-pixmap.html
                 // 32-bit ARGB
-                let icon = pixmap.first().unwrap(); // get the first icon cause I don't fucking care
                 let texture = MemoryTexture::new(
                     icon.width,
                     icon.height,
@@ -130,12 +133,16 @@ mod imp {
                     &item.icon_name.unwrap_or_default(),
                     &[
                         &format!("{}-symbolic", item.id),
+                        // fallback if:
+                        // - there are no bitmap icons provided, or using them is disabled by the user
+                        // - the icon cannot be found
+                        // - searching for a symbolic variant of the icon turns up nothing
                         "application-x-executable-symbolic",
                     ],
                     16,
                     1,
                     gtk::TextDirection::None,
-                    IconLookupFlags::NONE,
+                    IconLookupFlags::PRELOAD,
                 );
                 Image::from_paintable(Some(&icon))
             };
