@@ -6,7 +6,6 @@ use doobs_mpris::{
     },
 };
 use futures::{future::abortable, join, prelude::*};
-use std::sync::LazyLock;
 use tokio::sync::{Mutex, broadcast::Sender};
 use zbus::names::OwnedBusName;
 

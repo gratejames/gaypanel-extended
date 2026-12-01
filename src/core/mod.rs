@@ -34,6 +34,7 @@ pub trait Module {
 macro_rules! module {
     ($m:ident { event: $e:ident, action: $a:ident }) => {
         use tokio::sync::broadcast::{self};
+        use std::sync::LazyLock;
 
         use crate::core::Module;
 

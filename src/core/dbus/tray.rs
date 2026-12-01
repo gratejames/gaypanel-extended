@@ -1,8 +1,4 @@
-use std::{
-    collections::HashMap,
-    fmt::Debug,
-    sync::{Arc, LazyLock},
-};
+use std::{collections::HashMap, fmt::Debug, sync::Arc};
 
 use system_tray::{
     client::{ActivateRequest, Client, UpdateEvent},
