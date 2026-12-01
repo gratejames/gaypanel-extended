@@ -146,8 +146,8 @@ template $SystemControlsWidget: Box {
                 row-spacing: 8;
                 max-children-per-line: 2;
                 min-children-per-line: 2;
-                // TODO mayyybe make this a template lol there's a few things i have to copy over for the rest of the buttons
                 FlowBoxChild {
+                    visible: bind popover_networks.visible;
                     $ActionButton popover_networks {
                         styles [
                             "pill",
@@ -160,6 +160,7 @@ template $SystemControlsWidget: Box {
                 }
 
                 FlowBoxChild {
+                    visible: bind popover_bluetooth.visible;
                     $ActionButton popover_bluetooth {
                         styles [
                             "pill",
@@ -172,6 +173,7 @@ template $SystemControlsWidget: Box {
                 }
 
                 FlowBoxChild {
+                    visible: bind popover_ppd.visible;
                     $ActionButton popover_ppd {
                         styles [
                             "pill",
