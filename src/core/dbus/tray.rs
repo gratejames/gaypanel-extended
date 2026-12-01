@@ -9,7 +9,7 @@ use tokio::sync::Mutex;
 
 use crate::{
     core::{ActionsReceiver, Bus},
-    module,
+    module, warn,
 };
 
 // Cache
@@ -92,15 +92,20 @@ impl Tray {
                     let _ = bus.send(Event::Add(item));
                 }
                 system_tray::client::Event::Remove(address) => {
-                    let id = prev_items.get(&address).unwrap().0.id.clone();
-                    // Remove from cache
-                    if let mut cache = CACHE.lock().await
-                        && let Some(position) = cache.iter().position(|item| item.0.id == id)
+                    if let Some(item) = prev_items.get(&address)
+                        && let id = item.0.id.clone()
                     {
-                        cache.remove(position);
+                        // Remove from cache
+                        if let mut cache = CACHE.lock().await
+                            && let Some(position) = cache.iter().position(|item| item.0.id == id)
+                        {
+                            cache.remove(position);
+                        }
+                        // Queue event
+                        let _ = bus.send(Event::Remove(id));
+                    } else {
+                        warn!("Attempt to remove a nonexistent tray item!");
                     }
-                    // Queue event
-                    let _ = bus.send(Event::Remove(id));
                 }
             }
             prev_items = items;
