@@ -75,7 +75,7 @@ mod imp {
 
         fn set_title(&self, label: &str) {
             self.title_label.set_visible(!label.is_empty());
-            self.title_label.set_label(&label);
+            self.title_label.set_label(label);
         }
 
         fn get_subtitle(&self) -> String {
@@ -85,19 +85,18 @@ mod imp {
         fn set_subtitle(&self, label: Option<&str>) {
             let label = label.unwrap_or_default();
             self.subtitle_label.set_visible(!label.is_empty());
-            self.subtitle_label.set_label(&label);
+            self.subtitle_label.set_label(label);
         }
 
         fn get_icon_name(&self) -> String {
             self.image
-                .icon_name()
-                .and_then(|s| Some(s.to_string()))
+                .icon_name().map(|s| s.to_string())
                 .unwrap_or_default()
         }
 
         fn set_icon_name(&self, icon_name: Option<&str>) {
             self.image.set_visible(icon_name.is_some());
-            self.image.set_icon_name(icon_name.as_deref());
+            self.image.set_icon_name(icon_name);
         }
 
         fn get_active(&self) -> bool {

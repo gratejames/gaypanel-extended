@@ -21,7 +21,7 @@ pub mod widgets;
 #[macro_export]
 macro_rules! dialog_init {
     ($self: expr) => {
-        use crate::ui::*;
+        use $crate::ui::*;
         let dialog = $self.dialog.borrow().clone();
         let window = $self
             .obj()
@@ -58,7 +58,7 @@ macro_rules! setup_css {
 #[macro_export]
 macro_rules! setup_css_box {
     ($self: expr) => {
-        use crate::children;
+        use $crate::children;
         for child in children!($self.obj()) {
             for class in ["pill", "flat"] {
                 if $self.obj().has_css_class(class) {

@@ -82,10 +82,8 @@ impl Panel {
             .objects()
             .iter()
             .find(|obj| obj.is::<Panel>())
-            .expect(&format!(
-                "Couldn't find a panel in {}",
-                file_path.to_str().unwrap()
-            ))
+            .unwrap_or_else(|| panic!("Couldn't find a panel in {}",
+                file_path.to_str().unwrap()))
             .clone()
             .downcast::<Panel>()
             .unwrap();

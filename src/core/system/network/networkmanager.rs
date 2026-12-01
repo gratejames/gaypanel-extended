@@ -126,7 +126,7 @@ impl Networks {
             .saved_connections
             .iter()
             .filter(|n| n.connection_type.contains("ethernet"))
-            .map(|n| Network::from_saved(n.clone(), Networks::is_active(&snap, &n.uuid), None));
+            .map(|n| Network::from_saved(n.clone(), Networks::is_active(snap, &n.uuid), None));
         let radio = snap
             .access_points
             .iter()
@@ -139,7 +139,7 @@ impl Networks {
                     {
                         &n.ssid == ssid
                             && match band.clone() {
-                                Some(s) if s == "a".to_string() => n.frequency_mhz > 5000,
+                                Some(s) if s == "a" => n.frequency_mhz > 5000,
                                 Some(_) => n.frequency_mhz <= 5000,
                                 _ => true,
                             }
@@ -149,7 +149,7 @@ impl Networks {
                 }) {
                     Network::from_saved(
                         conn.clone(),
-                        Networks::is_active(&snap, &conn.uuid),
+                        Networks::is_active(snap, &conn.uuid),
                         Some(n.clone()),
                     )
                 } else {

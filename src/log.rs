@@ -1,10 +1,10 @@
-pub static LOG_DOMAIN: &'static str = "Shell";
+pub static LOG_DOMAIN: &str = "Shell";
 
 #[macro_export]
 macro_rules! warn {
     ($format:literal $(,$arg:expr)* $(,)?) => {
         gtk::glib::g_log!(
-            crate::log::LOG_DOMAIN,
+            $crate::log::LOG_DOMAIN,
             gtk::glib::LogLevel::Warning,
             $format,
             $($arg),*
@@ -15,7 +15,7 @@ macro_rules! warn {
 #[macro_export]
 macro_rules! error {
     ($format:literal $(,$arg:expr)* $(,)?) => {
-        gtk::glib::g_log!(crate::log::LOG_DOMAIN, gtk::glib::LogLevel::Error, $format, $($arg),*)
+        gtk::glib::g_log!($crate::log::LOG_DOMAIN, gtk::glib::LogLevel::Error, $format, $($arg),*)
     };
 }
 
@@ -23,7 +23,7 @@ macro_rules! error {
 macro_rules! info {
     ($format:literal $(,$arg:expr)* $(,)?) => {
         gtk::glib::g_log!(
-            crate::log::LOG_DOMAIN,
+            $crate::log::LOG_DOMAIN,
             gtk::glib::LogLevel::Message,
             $format,
             $($arg),*

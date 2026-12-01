@@ -150,10 +150,7 @@ impl SystemModule for VolumeModule {
     }
 
     fn set(val: Self::ReturnType) {
-        match Self::try_set(val) {
-            Err(e) => warn!("Could not set sound stats: {e}"),
-            _ => (),
-        }
+        if let Err(e) = Self::try_set(val) { warn!("Could not set sound stats: {e}") }
     }
 
     fn init() {

@@ -5,10 +5,9 @@ use std::{
     time::Duration,
 };
 
-use adw::ActionRow;
 use gtk::{
-    Align, Button, ClosureExpression, CompositeTemplate, Expression, FilterListModel, IconSize,
-    Image, ListBox, ListItem, NoSelection, SearchEntry, SignalListItemFactory, StringFilter,
+    Align, ClosureExpression, CompositeTemplate, Expression, FilterListModel, IconSize,
+    Image, ListItem, NoSelection, SearchEntry, SignalListItemFactory, StringFilter,
     gio::{AppInfo, AppLaunchContext, ListStore},
     glib::{self, ControlFlow, Properties, SignalHandlerId, closure},
 };

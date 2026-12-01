@@ -36,7 +36,7 @@ macro_rules! module {
         use tokio::sync::broadcast::{self};
         use std::sync::LazyLock;
 
-        use crate::core::Module;
+        use $crate::core::Module;
 
         // pub struct $m {}
 

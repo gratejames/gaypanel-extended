@@ -15,7 +15,7 @@ use crate::{
 };
 
 // Caches the active player
-static ACTIVE: LazyLock<Mutex<Option<Player>>> = LazyLock::new(|| Default::default());
+static ACTIVE: LazyLock<Mutex<Option<Player>>> = LazyLock::new(Default::default);
 
 #[derive(Clone)]
 pub enum Event {

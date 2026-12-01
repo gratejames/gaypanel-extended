@@ -73,7 +73,7 @@ mod imp {
                             if uri.starts_with("file://") {
                                 std::fs::read(uri.replace("file://", "")).ok()
                             } else if let Ok(rq) = reqwest::blocking::get(uri) {
-                                rq.bytes().and_then(|b| Ok(b.to_vec())).ok()
+                                rq.bytes().map(|b| b.to_vec()).ok()
                             } else {
                                 None
                             }

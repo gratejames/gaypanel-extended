@@ -96,8 +96,8 @@ mod imp {
         }
     }
 
-    impl Into<ObjectRef> for ShellDialog {
-        fn into(self) -> ObjectRef {
+    impl From<ShellDialog> for ObjectRef {
+        fn from(val: ShellDialog) -> Self {
             todo!()
         }
     }

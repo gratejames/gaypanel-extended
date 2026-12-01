@@ -114,7 +114,7 @@ mod imp {
             {
                 // https://specifications.freedesktop.org/status-notifier-item/latest/icon-pixmap.html
                 // 32-bit ARGB
-                let icon = pixmap.get(0).unwrap(); // get the first icon cause I don't fucking care
+                let icon = pixmap.first().unwrap(); // get the first icon cause I don't fucking care
                 let texture = MemoryTexture::new(
                     icon.width,
                     icon.height,
