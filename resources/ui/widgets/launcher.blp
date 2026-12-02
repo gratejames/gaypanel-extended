@@ -3,7 +3,7 @@ using Adw 1;
 
 template $LauncherWidget: Widget {
     dialog: $ShellDialog {
-        content-width: 600;
+        content-width: 650;
 
         content: Adw.ToolbarView view {
             [top]
@@ -27,7 +27,7 @@ template $LauncherWidget: Widget {
                 interpolate-size: true;
                 vhomogeneous: false;
 
-                StackPage { 
+                StackPage {
                     name: "empty";
 
                     child: Adw.StatusPage {
@@ -37,7 +37,7 @@ template $LauncherWidget: Widget {
                     };
                 }
 
-                StackPage { 
+                StackPage {
                     name: "loading";
 
                     child: Adw.StatusPage {
@@ -51,20 +51,16 @@ template $LauncherWidget: Widget {
                     child: ScrolledWindow {
                         propagate-natural-height: true;
                         max-content-height: 400;
+                        max-content-width: 600;
 
-                        Adw.ClampScrollable {
-                            maximum-size: 600;
-                            tightening-threshold: 400;
+                        ListView list_view {
+                            styles [
+                                "rich-list",
+                                "flat",
+                                "padded"
+                            ]
 
-                            ListView list_view {
-                                styles [
-                                    "rich-list",
-                                    "flat",
-                                    "padded"
-                                ]
-
-                                single-click-activate: true;
-                            }
+                            single-click-activate: true;
                         }
                     };
                 }
