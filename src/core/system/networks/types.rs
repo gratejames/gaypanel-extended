@@ -1,4 +1,17 @@
 #[derive(Clone, Debug)]
+pub enum Event {
+    Devices(Vec<Device>),
+    Networks(Vec<Network>),
+}
+
+#[derive(Clone, Debug)]
+pub enum Action {
+    Scan,
+    /// Sets (all) radio devices to be enabled/disabled
+    Radio(bool),
+}
+
+#[derive(Clone, Debug)]
 pub enum DeviceState {
     Disabled,
     Enabled,

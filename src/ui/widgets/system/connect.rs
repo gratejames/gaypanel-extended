@@ -1,5 +1,5 @@
 use crate::{
-    core::{Module, system::network},
+    core::{Module, system::networks},
     ui::components::action_button::ActionButton,
 };
 
@@ -34,7 +34,7 @@ fn networks(popover_networks: ActionButton) {
         let active = button.active();
         button.set_icon_name(Some("content-loading-symbolic"));
         glib::MainContext::default().spawn_local(async move {
-            network::Networks::act(network::Action::Radio(active)).await;
+            networks::Networks::act(networks::Action::Radio(active)).await;
         });
     });
 }

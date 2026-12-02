@@ -3,7 +3,7 @@ use tokio::sync::broadcast::{Receiver, Sender};
 pub mod battery;
 pub mod bluetooth;
 pub mod brightness;
-pub mod network;
+pub mod networks;
 pub mod ppd;
 pub mod sound;
 
@@ -45,10 +45,14 @@ pub trait SystemModule {
 
 use crate::core::{Module, RUNTIME};
 
-pub use network::Networks;
+pub use networks::Networks;
+pub use bluetooth::Bluetooth;
 
 pub fn init() {
     RUNTIME.spawn(async {
         Networks::init().await;
+    });
+    RUNTIME.spawn(async {
+        Bluetooth::init().await;
     });
 }

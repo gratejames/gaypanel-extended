@@ -9,22 +9,11 @@ use crate::{
 
 pub mod types;
 
+pub use types::Action;
+pub use types::Event;
 use types::{Device, DeviceState, Network};
 
 static STATE: LazyLock<Mutex<Option<NetworkSnapshot>>> = LazyLock::new(|| Mutex::new(None));
-
-#[derive(Clone, Debug)]
-pub enum Event {
-    Devices(Vec<Device>),
-    Networks(Vec<Network>),
-}
-
-#[derive(Clone, Debug)]
-pub enum Action {
-    Scan,
-    /// Sets (all) radio devices to be enabled/disabled
-    Radio(bool),
-}
 
 pub struct Networks;
 

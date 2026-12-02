@@ -157,17 +157,17 @@ impl ControlCenter {
     }
 
     /// Update network indicator
-    fn update_network(&self, event: network::Event) {
+    fn update_network(&self, event: networks::Event) {
         let indicator = self.indicator_networks.clone();
         let button = self.popover_networks.clone();
         let mut icon = None;
         match event {
-            network::Event::Devices(devs) => {
+            networks::Event::Devices(devs) => {
                 let mut active = false;
                 let is_empty = devs.is_empty();
                 for d in devs {
                     match d.state {
-                        network::types::DeviceState::Active => {
+                        networks::types::DeviceState::Active => {
                             active = true;
                             icon = if d.radio {
                                 Some("network-wireless-connected-symbolic")
@@ -175,7 +175,7 @@ impl ControlCenter {
                                 Some("network-wired-symbolic")
                             }
                         }
-                        network::types::DeviceState::Loading => {
+                        networks::types::DeviceState::Loading => {
                             icon = if d.radio {
                                 Some("network-wireless-acquiring-symbolic")
                             } else {
@@ -183,7 +183,7 @@ impl ControlCenter {
                             };
                             active = true;
                         }
-                        network::types::DeviceState::Enabled => {
+                        networks::types::DeviceState::Enabled => {
                             icon = if d.radio {
                                 Some("network-wireless-offline-symbolic")
                             } else {
@@ -191,7 +191,7 @@ impl ControlCenter {
                             };
                             button.set_subtitle(None::<&str>);
                         }
-                        network::types::DeviceState::Disabled => {
+                        networks::types::DeviceState::Disabled => {
                             if icon.is_none() {
                                 icon = if d.radio {
                                     Some("network-wireless-disabled-symbolic")
@@ -209,11 +209,11 @@ impl ControlCenter {
                 indicator.set_visible(!is_empty);
                 button.set_active(active);
             }
-            network::Event::Networks(nets) => {
+            networks::Event::Networks(nets) => {
                 for net in nets {
-                    if let network::types::NetworkIdentity::Known { active: true, .. } = net.ident {
+                    if let networks::types::NetworkIdentity::Known { active: true, .. } = net.ident {
                         let name = match net.kind {
-                            network::types::NetworkKind::Wireless { ssid, strength, .. } => {
+                            networks::types::NetworkKind::Wireless { ssid, strength, .. } => {
                                 button.set_title("Wi-Fi");
                                 icon = strength.map(|s| {
                                     if s <= 25 {
@@ -228,7 +228,7 @@ impl ControlCenter {
                                 });
                                 ssid
                             }
-                            network::types::NetworkKind::Wired { id } => {
+                            networks::types::NetworkKind::Wired { id } => {
                                 button.set_title("Wired");
                                 id
                             }
@@ -345,9 +345,9 @@ impl ControlCenter {
 
         // Networks
         let this = self.obj().clone();
-        let mut rx = network::Networks::rx();
+        let mut rx = networks::Networks::rx();
         glib::spawn_future_local(async move {
-            for e in network::Networks::state().await {
+            for e in networks::Networks::state().await {
                 this.imp().update_network(e);
             }
             while let Ok(event) = rx.recv().await {
