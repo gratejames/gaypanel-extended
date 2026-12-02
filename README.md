@@ -121,7 +121,11 @@ Thanks for contributing!! The two main ways you can help out are by creating iss
 
 # Disclaimer
 
-By using or contributing to this software, you agree that *trans rights are human rights*, *ACAB*, and that *hate has no place here*.
+- By using or contributing to this software, you agree that *trans rights are human rights*, *ACAB*, and that *hate has no place here*.
+- "I love this software but [can you spend a lot of effort and time](https://xkcd.com/1425/), without compensation, on this feature I want?"
+  - **No.**
+- This software is writen by and for a community. Treat all contributors with patience and respect.
+
 
 # Another Disclaimer
 
