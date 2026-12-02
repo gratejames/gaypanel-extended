@@ -1,5 +1,6 @@
 use bluer::{Adapter, Device, Session, SessionEvent};
 use futures::StreamExt;
+use tokio::sync::Mutex;
 
 use crate::{
     core::{ActionsReceiver, Bus},
@@ -11,6 +12,8 @@ pub use types::Action;
 pub use types::Event;
 
 pub struct Bluetooth;
+
+static STATE: LazyLock<Mutex<Vec<Event>>> = LazyLock::new(|| Mutex::new(vec![]));
 
 module!(Bluetooth {
     event: Event,
@@ -61,7 +64,7 @@ impl Bluetooth {
     }
 
     async fn _state() -> Vec<Event> {
-        todo!();
+        STATE.lock().await.clone()
     }
 
     /// Handles a session event, wherein adapters are added/removed.
@@ -80,16 +83,22 @@ impl Bluetooth {
                         }
                     });
                 }
-                let _ = bus.send(Event::Adapter {
-                    id,
-                    event: types::AdapterEvent::Added,
-                });
+                send(
+                    bus,
+                    Event::Adapter {
+                        id,
+                        event: types::AdapterEvent::Added,
+                    },
+                );
             }
             bluer::SessionEvent::AdapterRemoved(id) => {
-                let _ = bus.send(Event::Adapter {
-                    id,
-                    event: types::AdapterEvent::Removed,
-                });
+                send(
+                    bus,
+                    Event::Adapter {
+                        id,
+                        event: types::AdapterEvent::Removed,
+                    },
+                );
             }
         }
     }
@@ -112,24 +121,33 @@ impl Bluetooth {
                         }
                     });
                 }
-                let _ = bus.send(Event::Device {
-                    id: address.to_string(),
-                    event: types::DeviceEvent::Added(id),
-                });
+                send(
+                    bus,
+                    Event::Device {
+                        id: address.to_string(),
+                        event: types::DeviceEvent::Added(id),
+                    },
+                );
             }
             bluer::AdapterEvent::DeviceRemoved(address) => {
-                let _ = bus.send(Event::Device {
-                    id: address.to_string(),
-                    event: types::DeviceEvent::Removed(id),
-                });
+                send(
+                    bus,
+                    Event::Device {
+                        id: address.to_string(),
+                        event: types::DeviceEvent::Removed(id),
+                    },
+                );
             }
             bluer::AdapterEvent::PropertyChanged(adapter_property) => {
                 match adapter_property {
                     bluer::AdapterProperty::Powered(p) => {
-                        let _ = bus.send(Event::Adapter {
-                            id,
-                            event: types::AdapterEvent::Power(p),
-                        });
+                        send(
+                            bus,
+                            Event::Adapter {
+                                id,
+                                event: types::AdapterEvent::Power(p),
+                            },
+                        );
                     }
                     //bluer::AdapterProperty::Discovering(_) => todo!(),
                     _ => {}
@@ -144,30 +162,69 @@ impl Bluetooth {
         let bluer::DeviceEvent::PropertyChanged(property) = event;
         match property {
             bluer::DeviceProperty::Name(name) => {
-                let _ = bus.send(Event::Device {
-                    id,
-                    event: types::DeviceEvent::Named(name),
-                });
+                send(
+                    bus,
+                    Event::Device {
+                        id,
+                        event: types::DeviceEvent::Named(name),
+                    },
+                );
             }
             bluer::DeviceProperty::Paired(paired) => {
-                let _ = bus.send(Event::Device {
-                    id,
-                    event: types::DeviceEvent::Pair(paired),
-                });
+                send(
+                    bus,
+                    Event::Device {
+                        id,
+                        event: types::DeviceEvent::Pair(paired),
+                    },
+                );
             }
             bluer::DeviceProperty::Connected(connected) => {
-                let _ = bus.send(Event::Device {
-                    id,
-                    event: types::DeviceEvent::Connect(connected),
-                });
+                send(
+                    bus,
+                    Event::Device {
+                        id,
+                        event: types::DeviceEvent::Connect(connected),
+                    },
+                );
             }
             bluer::DeviceProperty::BatteryPercentage(bat) => {
-                let _ = bus.send(Event::Device {
-                    id,
-                    event: types::DeviceEvent::Battery(bat),
-                });
+                send(
+                    bus,
+                    Event::Device {
+                        id,
+                        event: types::DeviceEvent::Battery(bat),
+                    },
+                );
             }
             _ => (),
+        }
+    }
+}
+
+async fn send(bus: &Bus<Event>, event: Event) {
+    // Send the event over the bus, as usual.
+    let _ = bus.send(event.clone());
+    // Add the event to the state.
+    STATE.lock().await.push(event.clone());
+    // If the event is some kind of remove event, we want to remove *all*
+    // events related to the device/adapter with that id, to avoid redundancy.
+    if let Some(rm_id) = match event {
+        Event::Device {
+            id,
+            event: types::DeviceEvent::Removed(_),
+        } => Some(id),
+        Event::Adapter {
+            id,
+            event: types::AdapterEvent::Removed,
+        } => Some(id),
+        _ => None,
+    } {
+        let mut state = STATE.lock().await;
+        while let Some(pos) = state.iter().rposition(
+            |e| matches!(e, Event::Device {id, ..} | Event::Adapter {id, ..} if *id == rm_id),
+        ) {
+            state.remove(pos);
         }
     }
 }
