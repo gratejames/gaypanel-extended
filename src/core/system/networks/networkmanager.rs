@@ -64,10 +64,7 @@ impl Networks {
         {
             s
         } else {
-            return State {
-                devices: vec![],
-                networks: vec![],
-            };
+            return Default::default();
         };
         State {
             devices: Networks::devices(&snapshot),

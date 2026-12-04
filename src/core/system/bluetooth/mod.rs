@@ -28,6 +28,7 @@ module!(Bluetooth {
 impl Bluetooth {
     async fn _init(bus: &Bus<Event>, arx: ActionsReceiver<Action>) {
         if let Ok(session) = bluer::Session::new().await {
+            init(&session, bus).await;
             // Listen for events
             if let Ok(session_events) = session.events().await {
                 let session = session.clone();
@@ -35,7 +36,7 @@ impl Bluetooth {
                 tokio::spawn(async move {
                     futures::pin_mut!(session_events);
                     while let Some(event) = session_events.next().await {
-                        Bluetooth::session_event(event, &session, &bus);
+                        Bluetooth::session_event(event, &session, &bus).await;
                     }
                 });
             }
@@ -57,7 +58,7 @@ impl Bluetooth {
                         }
                         Action::Power { id: None, state } => {
                             if let Ok(adapter) = session.default_adapter().await {
-                                adapter.set_powered(state);
+                                let _ = adapter.set_powered(state).await;
                             }
                         }
                     }
@@ -84,7 +85,7 @@ impl Bluetooth {
                     tokio::spawn(async move {
                         futures::pin_mut!(adapter_events);
                         while let Some(event) = adapter_events.next().await {
-                            Bluetooth::adapter_event(event, &adapter, &bus);
+                            Bluetooth::adapter_event(event, &adapter, &bus).await;
                         }
                     });
                 }
@@ -94,7 +95,8 @@ impl Bluetooth {
                         id,
                         event: types::AdapterEvent::Added,
                     },
-                );
+                )
+                .await;
             }
             bluer::SessionEvent::AdapterRemoved(id) => {
                 send(
@@ -103,7 +105,8 @@ impl Bluetooth {
                         id,
                         event: types::AdapterEvent::Removed,
                     },
-                );
+                )
+                .await;
             }
         }
     }
@@ -122,7 +125,7 @@ impl Bluetooth {
                     tokio::spawn(async move {
                         futures::pin_mut!(device_events);
                         while let Some(event) = device_events.next().await {
-                            Bluetooth::device_event(event, &device, &bus);
+                            Bluetooth::device_event(event, &device, &bus).await;
                         }
                     });
                 }
@@ -132,7 +135,8 @@ impl Bluetooth {
                         id: address.to_string(),
                         event: types::DeviceEvent::Added(id),
                     },
-                );
+                )
+                .await;
             }
             bluer::AdapterEvent::DeviceRemoved(address) => {
                 send(
@@ -141,7 +145,8 @@ impl Bluetooth {
                         id: address.to_string(),
                         event: types::DeviceEvent::Removed(id),
                     },
-                );
+                )
+                .await;
             }
             bluer::AdapterEvent::PropertyChanged(adapter_property) => {
                 match adapter_property {
@@ -152,7 +157,8 @@ impl Bluetooth {
                                 id,
                                 event: types::AdapterEvent::Power(p),
                             },
-                        );
+                        )
+                        .await;
                     }
                     //bluer::AdapterProperty::Discovering(_) => todo!(),
                     _ => {}
@@ -173,7 +179,8 @@ impl Bluetooth {
                         id,
                         event: types::DeviceEvent::Named(name),
                     },
-                );
+                )
+                .await;
             }
             bluer::DeviceProperty::Paired(paired) => {
                 send(
@@ -182,7 +189,8 @@ impl Bluetooth {
                         id,
                         event: types::DeviceEvent::Pair(paired),
                     },
-                );
+                )
+                .await;
             }
             bluer::DeviceProperty::Connected(connected) => {
                 send(
@@ -191,7 +199,8 @@ impl Bluetooth {
                         id,
                         event: types::DeviceEvent::Connect(connected),
                     },
-                );
+                )
+                .await;
             }
             bluer::DeviceProperty::BatteryPercentage(bat) => {
                 send(
@@ -200,7 +209,8 @@ impl Bluetooth {
                         id,
                         event: types::DeviceEvent::Battery(bat),
                     },
-                );
+                )
+                .await;
             }
             _ => (),
         }
@@ -208,9 +218,63 @@ impl Bluetooth {
 }
 
 async fn send(bus: &Bus<Event>, event: Event) {
-    // Send the event over the bus, as usual.
-    let _ = bus.send(event.clone());
-    restate(event);
+    restate(event.clone()).await;
+    let _ = bus.send(event);
+}
+
+/// Initializes the state given a bluer::Session. Also listens for events on existing adapters/devices
+async fn init(session: &bluer::Session, bus: &Bus<Event>) {
+    let mut state = STATE.lock().await;
+    // adapters
+    if let Ok(names) = session.adapter_names().await {
+        for name in names {
+            if let Ok(adapter) = session.adapter(&name)
+                && let Ok(adapter_events) = adapter.events().await
+            {
+                let bus = bus.clone();
+                state.adapters.push(types::Adapter {
+                    name,
+                    powered: adapter.is_powered().await.unwrap_or_default(),
+                });
+                // devices
+                if let Ok(addresses) = adapter.device_addresses().await {
+                    for addr in addresses {
+                        if let Ok(device) = adapter.device(addr)
+                            && let Ok(device_events) = device.events().await
+                        {
+                            let bus = bus.clone();
+
+                            state.devices.push(types::Device {
+                                addr: addr.to_string(),
+                                name: device
+                                    .name()
+                                    .await
+                                    .unwrap_or_default()
+                                    .unwrap_or(addr.to_string()),
+                                paired: device.is_paired().await.unwrap_or_default(),
+                                connected: device.is_connected().await.unwrap_or_default(),
+                                battery: device.battery_percentage().await.unwrap_or_default(),
+                            });
+                            // listen
+                            tokio::spawn(async move {
+                                futures::pin_mut!(device_events);
+                                while let Some(event) = device_events.next().await {
+                                    Bluetooth::device_event(event, &device, &bus).await;
+                                }
+                            });
+                        }
+                    }
+                }
+                // listen
+                tokio::spawn(async move {
+                    futures::pin_mut!(adapter_events);
+                    while let Some(event) = adapter_events.next().await {
+                        Bluetooth::adapter_event(event, &adapter, &bus).await;
+                    }
+                });
+            }
+        }
+    }
 }
 
 /// Updates the state given an event. I think I'm so funny don't I

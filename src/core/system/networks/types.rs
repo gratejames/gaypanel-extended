@@ -1,4 +1,4 @@
-#[derive(Clone, Debug)]
+#[derive(Clone, Debug, Default)]
 pub struct State {
     pub devices: Vec<Device>,
     pub networks: Vec<Network>,

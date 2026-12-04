@@ -2,13 +2,13 @@ pub mod dbus;
 pub mod system;
 pub mod wayland;
 
-use std::sync::LazyLock;
+use std::sync::{Arc, LazyLock};
 
 use tokio::{runtime::Runtime, sync::broadcast::Receiver};
 
 pub static RUNTIME: LazyLock<Runtime> = LazyLock::new(|| Runtime::new().unwrap());
 
-pub type Bus<T> = tokio::sync::broadcast::Sender<T>;
+pub type Bus<T> = Arc<tokio::sync::broadcast::Sender<T>>;
 pub type ActionsReceiver<T> = async_channel::Receiver<T>;
 
 pub trait Module {
@@ -34,16 +34,16 @@ pub trait Module {
 #[macro_export]
 macro_rules! module {
     ($m:ident { event: $e:ident, action: $a:ident, state: $s:ident }) => {
-        use std::sync::LazyLock;
+        use std::sync::{Arc, LazyLock};
         use tokio::sync::broadcast::{self};
 
         use $crate::core::Module;
 
         // Create a BUS for Event types
-        static BUS: LazyLock<broadcast::Sender<$e>> = LazyLock::new(|| {
+        static BUS: LazyLock<Arc<broadcast::Sender<$e>>> = LazyLock::new(|| {
             let (tx, rx) = broadcast::channel(32);
             drop(rx);
-            tx
+            Arc::new(tx)
         });
 
         // Create a single mpsc channel for Action types

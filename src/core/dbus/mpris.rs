@@ -83,7 +83,7 @@ async fn check_listen(
     conn: &zbus::Connection,
     enumerator: &Enumerator,
     action_rx: async_channel::Receiver<Action>,
-    listen_tx: Sender<Event>,
+    listen_tx: Bus<Event>,
 ) -> Option<(stream::AbortHandle, stream::AbortHandle)> {
     if let Ok(players) = enumerator.players().await
         && let Some(playing) = get_active(conn, players).await
@@ -135,7 +135,7 @@ async fn get_active(
 }
 
 /// Listens for events on a player
-async fn listen_player(player: Player, listen_tx: Sender<Event>) {
+async fn listen_player(player: Player, listen_tx: Bus<Event>) {
     // Get immediate info
     let _ = listen_tx.send(Event::Created);
     let _ = listen_tx.send(match player.playback_status().await {

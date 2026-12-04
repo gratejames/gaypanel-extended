@@ -137,11 +137,11 @@ impl ControlCenter {
 
         // Is there an adapter?
         button.set_visible(!state.adapters.is_empty());
-        indicator.set_visible(button.is_visible());
 
         // Is any adapter powered on?
         let powered = state.adapters.iter().find(|a| a.powered).is_some();
         button.set_active(powered);
+        indicator.set_visible(powered);
 
         if powered {
             // Is there a device paired and connected?
@@ -171,8 +171,8 @@ impl ControlCenter {
         let indicator = self.indicator_networks.clone();
         let button = self.popover_networks.clone();
         let mut icon = None;
-
         let mut active = false;
+
         let is_empty = state.devices.is_empty();
         for d in state.devices {
             match d.state {
@@ -215,8 +215,6 @@ impl ControlCenter {
         if is_empty {
             button.set_title("Networks");
         }
-        indicator.set_visible(!is_empty);
-        button.set_active(active);
 
         for net in state.networks {
             if let networks::types::NetworkIdentity::Known { active: true, .. } = net.ident {
@@ -242,9 +240,12 @@ impl ControlCenter {
                     }
                 };
                 button.set_subtitle(Some(name.as_str()));
-                button.set_active(true);
+                active = true;
             }
         }
+
+        indicator.set_visible(!is_empty);
+        button.set_active(active);
 
         if icon.is_some() {
             button.set_icon_name(icon);
@@ -353,7 +354,7 @@ impl ControlCenter {
         let mut rx = networks::Networks::rx();
         glib::spawn_future_local(async move {
             this.imp().update_network(networks::Networks::state().await);
-            while let Ok(event) = rx.recv().await {
+            while rx.recv().await.is_ok() {
                 this.imp().update_network(networks::Networks::state().await);
             }
         });
@@ -364,7 +365,7 @@ impl ControlCenter {
         glib::spawn_future_local(async move {
             this.imp()
                 .update_bluetooth(bluetooth::Bluetooth::state().await);
-            while let Ok(event) = rx.recv().await {
+            while rx.recv().await.is_ok() {
                 this.imp()
                     .update_bluetooth(bluetooth::Bluetooth::state().await);
             }
