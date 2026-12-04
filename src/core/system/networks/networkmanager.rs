@@ -56,7 +56,7 @@ impl Networks {
         error!("NetworkManager backend failed unexpectedly");
     }
 
-    pub(super) async fn _state() -> Vec<Event> {
+    pub(super) async fn _state() -> State {
         let snapshot = if let Some(s) = STATE.lock().await.clone() {
             s
         } else if let Ok(nm) = NetworkManager::new().await
@@ -64,12 +64,15 @@ impl Networks {
         {
             s
         } else {
-            return vec![];
+            return State {
+                devices: vec![],
+                networks: vec![]
+            };
         };
-        vec![
-            Event::Devices(Networks::devices(&snapshot)),
-            Event::Networks(Networks::networks(&snapshot)),
-        ]
+        State {
+            devices: Networks::devices(&snapshot),
+            networks: Networks::networks(&snapshot),
+        }
     }
 
     /// Handles a NetworkManager event.

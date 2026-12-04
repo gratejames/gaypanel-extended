@@ -1,4 +1,9 @@
 #[derive(Clone)]
+pub struct State {
+
+}
+
+#[derive(Clone)]
 pub enum Event {
     Adapter { id: String, event: AdapterEvent },
     Device { id: String, event: DeviceEvent },

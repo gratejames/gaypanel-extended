@@ -130,9 +130,11 @@ impl ControlCenter {
     }
 
     /// Update bluetooth indicator
-    fn update_bluetooth(&self, bluetooth: BluetoothStats) {
-        let popover_bluetooth = self.popover_bluetooth.clone();
-        let indicator_bluetooth = self.indicator_bluetooth.clone();
+    fn update_bluetooth(&self, state: bluetooth::State) {
+        let button = self.popover_bluetooth.clone();
+        let indicator = self.indicator_bluetooth.clone();
+
+        /*
         let is_paired = !bluetooth.paired_with.is_empty();
         let icon = if is_paired {
             "bluetooth-symbolic"
@@ -141,6 +143,7 @@ impl ControlCenter {
         } else {
             "bluetooth-disabled-symbolic"
         };
+
         indicator_bluetooth.set_visible(bluetooth.on);
         indicator_bluetooth.set_icon_name(Some(icon));
         popover_bluetooth.set_active(bluetooth.on);
@@ -153,92 +156,87 @@ impl ControlCenter {
             }));
         } else {
             popover_bluetooth.set_subtitle(None::<&str>);
-        }
+        }*/
     }
 
     /// Update network indicator
-    fn update_network(&self, event: networks::Event) {
+    fn update_network(&self, state: networks::State) {
         let indicator = self.indicator_networks.clone();
         let button = self.popover_networks.clone();
         let mut icon = None;
-        match event {
-            networks::Event::Devices(devs) => {
-                let mut active = false;
-                let is_empty = devs.is_empty();
-                for d in devs {
-                    match d.state {
-                        networks::types::DeviceState::Active => {
-                            active = true;
-                            icon = if d.radio {
-                                Some("network-wireless-connected-symbolic")
-                            } else {
-                                Some("network-wired-symbolic")
-                            }
-                        }
-                        networks::types::DeviceState::Loading => {
-                            icon = if d.radio {
-                                Some("network-wireless-acquiring-symbolic")
-                            } else {
-                                Some("network-wired-acquiring-symbolic")
-                            };
-                            active = true;
-                        }
-                        networks::types::DeviceState::Enabled => {
-                            icon = if d.radio {
-                                Some("network-wireless-offline-symbolic")
-                            } else {
-                                Some("network-wired-disconnected-symbolic")
-                            };
-                            button.set_subtitle(None::<&str>);
-                        }
-                        networks::types::DeviceState::Disabled => {
-                            if icon.is_none() {
-                                icon = if d.radio {
-                                    Some("network-wireless-disabled-symbolic")
-                                } else {
-                                    Some("network-wired-disconnected-symbolic")
-                                };
-                                button.set_subtitle(None::<&str>);
-                            }
-                        }
+
+        let mut active = false;
+        let is_empty = state.devices.is_empty();
+        for d in state.devices {
+            match d.state {
+                networks::types::DeviceState::Active => {
+                    active = true;
+                    icon = if d.radio {
+                        Some("network-wireless-connected-symbolic")
+                    } else {
+                        Some("network-wired-symbolic")
                     }
                 }
-                if is_empty {
-                    button.set_title("Networks");
+                networks::types::DeviceState::Loading => {
+                    icon = if d.radio {
+                        Some("network-wireless-acquiring-symbolic")
+                    } else {
+                        Some("network-wired-acquiring-symbolic")
+                    };
+                    active = true;
                 }
-                indicator.set_visible(!is_empty);
-                button.set_active(active);
-            }
-            networks::Event::Networks(nets) => {
-                for net in nets {
-                    if let networks::types::NetworkIdentity::Known { active: true, .. } = net.ident {
-                        let name = match net.kind {
-                            networks::types::NetworkKind::Wireless { ssid, strength, .. } => {
-                                button.set_title("Wi-Fi");
-                                icon = strength.map(|s| {
-                                    if s <= 25 {
-                                        "network-wireless-signal-weak-symbolic"
-                                    } else if s <= 50 {
-                                        "network-wireless-signal-ok-symbolic"
-                                    } else if s <= 75 {
-                                        "network-wireless-signal-good-symbolic"
-                                    } else {
-                                        "network-wireless-signal-excellent-symbolic"
-                                    }
-                                });
-                                ssid
-                            }
-                            networks::types::NetworkKind::Wired { id } => {
-                                button.set_title("Wired");
-                                id
-                            }
+                networks::types::DeviceState::Enabled => {
+                    icon = if d.radio {
+                        Some("network-wireless-offline-symbolic")
+                    } else {
+                        Some("network-wired-disconnected-symbolic")
+                    };
+                    button.set_subtitle(None::<&str>);
+                }
+                networks::types::DeviceState::Disabled => {
+                    if icon.is_none() {
+                        icon = if d.radio {
+                            Some("network-wireless-disabled-symbolic")
+                        } else {
+                            Some("network-wired-disconnected-symbolic")
                         };
-                        button.set_subtitle(Some(name.as_str()));
-                        button.set_active(true);
+                        button.set_subtitle(None::<&str>);
                     }
                 }
             }
-            _ => (),
+        }
+        if is_empty {
+            button.set_title("Networks");
+        }
+        indicator.set_visible(!is_empty);
+        button.set_active(active);
+
+        for net in state.networks {
+            if let networks::types::NetworkIdentity::Known { active: true, .. } = net.ident {
+                let name = match net.kind {
+                    networks::types::NetworkKind::Wireless { ssid, strength, .. } => {
+                        button.set_title("Wi-Fi");
+                        icon = strength.map(|s| {
+                            if s <= 25 {
+                                "network-wireless-signal-weak-symbolic"
+                            } else if s <= 50 {
+                                "network-wireless-signal-ok-symbolic"
+                            } else if s <= 75 {
+                                "network-wireless-signal-good-symbolic"
+                            } else {
+                                "network-wireless-signal-excellent-symbolic"
+                            }
+                        });
+                        ssid
+                    }
+                    networks::types::NetworkKind::Wired { id } => {
+                        button.set_title("Wired");
+                        id
+                    }
+                };
+                button.set_subtitle(Some(name.as_str()));
+                button.set_active(true);
+            }
         }
 
         if icon.is_some() {
@@ -347,23 +345,21 @@ impl ControlCenter {
         let this = self.obj().clone();
         let mut rx = networks::Networks::rx();
         glib::spawn_future_local(async move {
-            for e in networks::Networks::state().await {
-                this.imp().update_network(e);
-            }
+            this.imp().update_network(networks::Networks::state().await);
             while let Ok(event) = rx.recv().await {
-                this.imp().update_network(event);
+                this.imp().update_network(networks::Networks::state().await);
             }
         });
 
         // Bluetooth
-        if let Some(blue) = system::bluetooth::BluetoothModule::get() {
-            self.update_bluetooth(blue);
-        } else {
-            // FIXME deal with adapters you can plug in and unplug. this only works for built in adapters. i need it to automatically hide when pluggable adapters disconnect
-            self.indicator_bluetooth.set_visible(false);
-            self.popover_bluetooth.parent().unwrap().set_visible(false);
-        }
-        listen!(bluetooth::BluetoothModule, update_bluetooth);
+        let this = self.obj().clone();
+        let mut rx = bluetooth::Bluetooth::rx();
+        glib::spawn_future_local(async move {
+            this.imp().update_bluetooth(bluetooth::Bluetooth::state().await);
+            while let Ok(event) = rx.recv().await {
+                this.imp().update_bluetooth(bluetooth::Bluetooth::state().await);
+            }
+        });
 
         // Brightness
         self.popover_brightness.set_visible(false);

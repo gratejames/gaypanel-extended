@@ -117,7 +117,7 @@ mod imp {
                 #[strong(rename_to=this)]
                 self.obj(),
                 async move {
-                    for item in Mpris::state().await {
+                    for item in Mpris::recall().await {
                         this.imp().handle_event(item);
                     }
                     loop {

@@ -11,13 +11,18 @@ pub mod types;
 pub use types::Action;
 pub use types::Event;
 
+pub use types::AdapterEvent;
+pub use types::DeviceEvent;
+pub use types::State;
+
 pub struct Bluetooth;
 
-static STATE: LazyLock<Mutex<Vec<Event>>> = LazyLock::new(|| Mutex::new(vec![]));
+static STATE: LazyLock<Mutex<Option<State>>> = LazyLock::new(|| Mutex::new(None));
 
 module!(Bluetooth {
     event: Event,
-    action: Action
+    action: Action,
+    state: State
 });
 
 impl Bluetooth {
@@ -63,8 +68,8 @@ impl Bluetooth {
         }
     }
 
-    async fn _state() -> Vec<Event> {
-        STATE.lock().await.clone()
+    async fn _state() -> State {
+        STATE.lock().await.clone().unwrap()
     }
 
     /// Handles a session event, wherein adapters are added/removed.

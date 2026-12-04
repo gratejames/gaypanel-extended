@@ -197,7 +197,7 @@ mod imp {
                 self.obj(),
                 async move {
                     // First receive event backlog
-                    for event in Tray::state().await {
+                    for event in Tray::recall().await {
                         this.imp().handle(event).await;
                     }
                     // Then listen for new events
