@@ -1,5 +1,5 @@
 use crate::{
-    core::{Module, system::network},
+    core::{Module, system::networks},
     ui::components::action_button::ActionButton,
 };
 
@@ -19,11 +19,12 @@ fn bluetooth(popover_bluetooth: ActionButton) {
     popover_bluetooth.connect_clicked(move |button| {
         let active = button.active();
         button.set_icon_name(Some("content-loading-symbolic"));
-        gio::spawn_blocking(move || {
-            system::bluetooth::BluetoothModule::set(BluetoothStats {
-                on: active,
-                paired_with: vec![],
-            });
+        glib::spawn_future(async move {
+            system::bluetooth::Bluetooth::act(system::bluetooth::Action::Power {
+                id: None,
+                state: active,
+            })
+            .await;
         });
     });
 }
@@ -34,7 +35,7 @@ fn networks(popover_networks: ActionButton) {
         let active = button.active();
         button.set_icon_name(Some("content-loading-symbolic"));
         glib::MainContext::default().spawn_local(async move {
-            network::Networks::act(network::Action::Radio(active)).await;
+            networks::Networks::act(networks::Action::Radio(active)).await;
         });
     });
 }

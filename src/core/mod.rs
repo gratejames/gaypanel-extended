@@ -14,6 +14,7 @@ pub type ActionsReceiver<T> = async_channel::Receiver<T>;
 pub trait Module {
     type Event: Clone;
     type Action: Clone;
+    type State: Clone;
 
     /// Initializes the module by starting its inner event loop; assumes it is running inside a Tokio runtime.
     /// Clients can connect to the module by getting a receiver for events (`Module::rx`) or sending an action,
@@ -26,19 +27,17 @@ pub trait Module {
     /// Creates a new listener for events.
     fn rx() -> Receiver<Self::Event>;
 
-    /// Gets the current state of the module through a vector of events.
-    async fn state() -> Vec<Self::Event>;
+    /// Gets the current state of the module.
+    async fn state() -> Self::State;
 }
 
 #[macro_export]
 macro_rules! module {
-    ($m:ident { event: $e:ident, action: $a:ident }) => {
-        use tokio::sync::broadcast::{self};
+    ($m:ident { event: $e:ident, action: $a:ident, state: $s:ident }) => {
         use std::sync::LazyLock;
+        use tokio::sync::broadcast::{self};
 
         use $crate::core::Module;
-
-        // pub struct $m {}
 
         // Create a BUS for Event types
         static BUS: LazyLock<broadcast::Sender<$e>> = LazyLock::new(|| {
@@ -54,6 +53,7 @@ macro_rules! module {
         impl Module for $m {
             type Event = $e;
             type Action = $a;
+            type State = $s;
 
             /// Must be provided by the module: _init and _state
 
@@ -61,7 +61,7 @@ macro_rules! module {
                 Self::_init(&BUS, ACTIONS.1.clone()).await;
             }
 
-            async fn state() -> Vec<Self::Event> {
+            async fn state() -> Self::State {
                 Self::_state().await
             }
 

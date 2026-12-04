@@ -34,11 +34,13 @@ pub enum Action {
     Activate(ActivateRequest),
 }
 
+pub type State = Vec<Event>;
 pub struct Tray;
 
 module!(Tray {
     event: Event,
-    action: Action
+    action: Action,
+    state: State
 });
 
 impl Tray {

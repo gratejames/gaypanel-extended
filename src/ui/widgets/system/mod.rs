@@ -10,7 +10,7 @@ use gtk::{Button, Image, Label, Scale, ToggleButton, gio::MenuModel};
 
 use crate::{
     dialog_init, first, last, setup_css,
-    system::{self, battery::BatteryStats, bluetooth::BluetoothStats, network, ppd::PowerProfile},
+    system::{self, battery::BatteryStats, bluetooth, networks, ppd::PowerProfile},
     system::{SystemModule, sound::VolumeStats},
 };
 

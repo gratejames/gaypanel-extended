@@ -2,7 +2,7 @@ use adw::prelude::*;
 use arg::Args;
 
 use crate::core::{
-    Module, dbus,
+    dbus,
     system::{self, SystemModule},
 };
 
@@ -30,7 +30,6 @@ fn main() {
     application.connect_activate(|_| {
         system::ppd::PpdModule::init();
         system::battery::BatteryModule::init();
-        system::bluetooth::BluetoothModule::init();
         system::brightness::BrightnessModule::init();
         system::sound::VolumeModule::init();
         system::init();

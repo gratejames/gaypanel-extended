@@ -59,10 +59,15 @@ mod imp {
                 .format
                 .borrow()
                 .replace("{title}", &metadata.title().unwrap_or_default())
-                .replace("{artist}", &metadata.artists().unwrap_or_default().join(""));
+                .replace(
+                    "{artist}",
+                    &metadata
+                        .artists()
+                        .unwrap_or(vec!["Unknown".to_string()])
+                        .join(", "),
+                );
             self.song_title.set_label(format);
             // URI might be a file or external uri. Use reqwest to pull it
-            // TODO this must be async
             if let Some(uri) = metadata.art_url() {
                 let uri = uri.to_string();
                 glib::spawn_future_local(clone!(

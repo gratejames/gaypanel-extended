@@ -32,11 +32,13 @@ pub enum Action {
     PlayPause,
 }
 
+pub type State = Vec<Event>;
 pub struct Mpris;
 
 module!(Mpris {
     event: Event,
-    action: Action
+    action: Action,
+    state: State
 });
 
 impl Mpris {
