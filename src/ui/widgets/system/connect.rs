@@ -19,11 +19,12 @@ fn bluetooth(popover_bluetooth: ActionButton) {
     popover_bluetooth.connect_clicked(move |button| {
         let active = button.active();
         button.set_icon_name(Some("content-loading-symbolic"));
-        gio::spawn_blocking(move || {
-            system::bluetooth::BluetoothModule::set(BluetoothStats {
-                on: active,
-                paired_with: vec![],
-            });
+        glib::spawn_future(async move {
+            system::bluetooth::Bluetooth::act(system::bluetooth::Action::Power {
+                id: None,
+                state: active,
+            })
+            .await;
         });
     });
 }

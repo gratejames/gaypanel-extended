@@ -45,8 +45,8 @@ pub trait SystemModule {
 
 use crate::core::{Module, RUNTIME};
 
-pub use networks::Networks;
 pub use bluetooth::Bluetooth;
+pub use networks::Networks;
 
 pub fn init() {
     RUNTIME.spawn(async {

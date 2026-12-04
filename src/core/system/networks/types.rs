@@ -1,7 +1,7 @@
 #[derive(Clone, Debug)]
 pub struct State {
     pub devices: Vec<Device>,
-    pub networks: Vec<Network>
+    pub networks: Vec<Network>,
 }
 
 #[derive(Clone, Debug)]

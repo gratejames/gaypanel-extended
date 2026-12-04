@@ -6,8 +6,8 @@ use std::{
 };
 
 use gtk::{
-    Align, ClosureExpression, CompositeTemplate, Expression, FilterListModel, IconSize,
-    Image, ListItem, NoSelection, SearchEntry, SignalListItemFactory, StringFilter,
+    Align, ClosureExpression, CompositeTemplate, Expression, FilterListModel, IconSize, Image,
+    ListItem, NoSelection, SearchEntry, SignalListItemFactory, StringFilter,
     gio::{AppInfo, AppLaunchContext, ListStore},
     glib::{self, ControlFlow, Properties, SignalHandlerId, closure},
 };

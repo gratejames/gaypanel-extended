@@ -66,7 +66,7 @@ impl Networks {
         } else {
             return State {
                 devices: vec![],
-                networks: vec![]
+                networks: vec![],
             };
         };
         State {

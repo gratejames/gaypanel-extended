@@ -1,6 +1,22 @@
-#[derive(Clone)]
+#[derive(Clone, Default)]
 pub struct State {
+    pub adapters: Vec<Adapter>,
+    pub devices: Vec<Device>,
+}
 
+#[derive(Clone)]
+pub struct Adapter {
+    pub name: String,
+    pub powered: bool,
+}
+
+#[derive(Clone)]
+pub struct Device {
+    pub addr: String,
+    pub name: String,
+    pub paired: bool,
+    pub connected: bool,
+    pub battery: Option<u8>,
 }
 
 #[derive(Clone)]

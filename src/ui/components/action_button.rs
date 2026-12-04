@@ -90,7 +90,8 @@ mod imp {
 
         fn get_icon_name(&self) -> String {
             self.image
-                .icon_name().map(|s| s.to_string())
+                .icon_name()
+                .map(|s| s.to_string())
                 .unwrap_or_default()
         }
 

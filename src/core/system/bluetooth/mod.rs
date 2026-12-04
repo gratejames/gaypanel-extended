@@ -17,7 +17,7 @@ pub use types::State;
 
 pub struct Bluetooth;
 
-static STATE: LazyLock<Mutex<Option<State>>> = LazyLock::new(|| Mutex::new(None));
+static STATE: LazyLock<Mutex<State>> = LazyLock::new(|| Mutex::new(Default::default()));
 
 module!(Bluetooth {
     event: Event,
@@ -69,7 +69,7 @@ impl Bluetooth {
     }
 
     async fn _state() -> State {
-        STATE.lock().await.clone().unwrap()
+        STATE.lock().await.clone()
     }
 
     /// Handles a session event, wherein adapters are added/removed.
@@ -210,26 +210,54 @@ impl Bluetooth {
 async fn send(bus: &Bus<Event>, event: Event) {
     // Send the event over the bus, as usual.
     let _ = bus.send(event.clone());
-    // Add the event to the state.
-    STATE.lock().await.push(event.clone());
-    // If the event is some kind of remove event, we want to remove *all*
-    // events related to the device/adapter with that id, to avoid redundancy.
-    if let Some(rm_id) = match event {
-        Event::Device {
-            id,
-            event: types::DeviceEvent::Removed(_),
-        } => Some(id),
+    restate(event);
+}
+
+/// Updates the state given an event. I think I'm so funny don't I
+async fn restate(event: Event) {
+    let mut state = STATE.lock().await;
+    match event {
         Event::Adapter {
             id,
-            event: types::AdapterEvent::Removed,
-        } => Some(id),
-        _ => None,
-    } {
-        let mut state = STATE.lock().await;
-        while let Some(pos) = state.iter().rposition(
-            |e| matches!(e, Event::Device {id, ..} | Event::Adapter {id, ..} if *id == rm_id),
-        ) {
-            state.remove(pos);
+            event: AdapterEvent::Added,
+        } => state.adapters.push(types::Adapter {
+            name: id,
+            powered: false,
+        }),
+        Event::Adapter { id, event } => {
+            if let Some(i) = state.adapters.iter().position(|a| a.name == id) {
+                match event {
+                    AdapterEvent::Removed => {
+                        state.adapters.remove(i);
+                    }
+                    AdapterEvent::Power(p) => state.adapters[i].powered = p,
+                    _ => (),
+                }
+            }
+        }
+        Event::Device {
+            id,
+            event: DeviceEvent::Added(_),
+        } => state.devices.push(types::Device {
+            addr: id.clone(),
+            name: id,
+            paired: false,
+            connected: false,
+            battery: None,
+        }),
+        Event::Device { id, event } => {
+            if let Some(i) = state.devices.iter().position(|d| d.name == id) {
+                match event {
+                    DeviceEvent::Removed(_) => {
+                        state.devices.remove(i);
+                    }
+                    DeviceEvent::Named(name) => state.devices[i].name = name,
+                    DeviceEvent::Pair(p) => state.devices[i].paired = p,
+                    DeviceEvent::Connect(c) => state.devices[i].connected = c,
+                    DeviceEvent::Battery(b) => state.devices[i].battery = Some(b),
+                    _ => (),
+                }
+            }
         }
     }
 }

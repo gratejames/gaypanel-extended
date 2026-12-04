@@ -133,30 +133,37 @@ impl ControlCenter {
     fn update_bluetooth(&self, state: bluetooth::State) {
         let button = self.popover_bluetooth.clone();
         let indicator = self.indicator_bluetooth.clone();
+        let mut icon = "bluetooth-disabled-symbolic";
 
-        /*
-        let is_paired = !bluetooth.paired_with.is_empty();
-        let icon = if is_paired {
-            "bluetooth-symbolic"
-        } else if bluetooth.on {
-            "bluetooth-disconnected-symbolic"
-        } else {
-            "bluetooth-disabled-symbolic"
-        };
+        // Is there an adapter?
+        button.set_visible(!state.adapters.is_empty());
+        indicator.set_visible(button.is_visible());
 
-        indicator_bluetooth.set_visible(bluetooth.on);
-        indicator_bluetooth.set_icon_name(Some(icon));
-        popover_bluetooth.set_active(bluetooth.on);
-        popover_bluetooth.set_icon_name(Some(icon));
-        if is_paired {
-            popover_bluetooth.set_subtitle(Some(if bluetooth.paired_with.len() > 1 {
-                format!("{} devices", bluetooth.paired_with.len())
+        // Is any adapter powered on?
+        let powered = state.adapters.iter().find(|a| a.powered).is_some();
+        button.set_active(powered);
+
+        if powered {
+            // Is there a device paired and connected?
+            let connected = state
+                .devices
+                .iter()
+                .filter(|d| d.connected)
+                .collect::<Vec<&bluetooth::types::Device>>();
+
+            if connected.is_empty() {
+                icon = "bluetooth-disconnected-symbolic";
+                button.set_subtitle(None::<String>);
             } else {
-                bluetooth.paired_with[0].clone()
-            }));
+                icon = "bluetooth-symbolic";
+                button.set_subtitle(Some(format!("{} devices", connected.len())));
+            }
         } else {
-            popover_bluetooth.set_subtitle(None::<&str>);
-        }*/
+            button.set_subtitle(None::<String>);
+        }
+
+        indicator.set_icon_name(Some(icon));
+        button.set_icon_name(Some(icon));
     }
 
     /// Update network indicator
@@ -355,9 +362,11 @@ impl ControlCenter {
         let this = self.obj().clone();
         let mut rx = bluetooth::Bluetooth::rx();
         glib::spawn_future_local(async move {
-            this.imp().update_bluetooth(bluetooth::Bluetooth::state().await);
+            this.imp()
+                .update_bluetooth(bluetooth::Bluetooth::state().await);
             while let Ok(event) = rx.recv().await {
-                this.imp().update_bluetooth(bluetooth::Bluetooth::state().await);
+                this.imp()
+                    .update_bluetooth(bluetooth::Bluetooth::state().await);
             }
         });
 

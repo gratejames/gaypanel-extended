@@ -59,7 +59,13 @@ mod imp {
                 .format
                 .borrow()
                 .replace("{title}", &metadata.title().unwrap_or_default())
-                .replace("{artist}", &metadata.artists().unwrap_or(vec!["Unknown".to_string()]).join(", "));
+                .replace(
+                    "{artist}",
+                    &metadata
+                        .artists()
+                        .unwrap_or(vec!["Unknown".to_string()])
+                        .join(", "),
+                );
             self.song_title.set_label(format);
             // URI might be a file or external uri. Use reqwest to pull it
             if let Some(uri) = metadata.art_url() {
@@ -117,7 +123,7 @@ mod imp {
                 #[strong(rename_to=this)]
                 self.obj(),
                 async move {
-                    for item in Mpris::recall().await {
+                    for item in Mpris::state().await {
                         this.imp().handle_event(item);
                     }
                     loop {
