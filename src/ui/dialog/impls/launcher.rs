@@ -6,8 +6,8 @@ use std::{
 };
 
 use gtk::{
-    Align, ClosureExpression, CompositeTemplate, Expression, FilterListModel, IconSize,
-    Image, ListItem, NoSelection, SearchEntry, SignalListItemFactory, StringFilter,
+    Align, ClosureExpression, CompositeTemplate, Expression, FilterListModel, IconSize, Image,
+    ListItem, NoSelection, SearchEntry, SignalListItemFactory, StringFilter,
     gio::{AppInfo, AppLaunchContext, ListStore},
     glib::{self, ControlFlow, Properties, SignalHandlerId, closure},
 };
@@ -91,8 +91,7 @@ mod imp {
                     let list_item = list_item
                         .downcast_ref::<ListItem>()
                         .expect("Needs to be ListItem");
-                    button.add_css_class("card");
-                    button.add_css_class("padded");
+                    button.add_css_class("flat");
                     button.set_toggleable(false);
                     button.add_suffix(&Image::from_icon_name("window-new-symbolic"));
                     button.imp().image.set_visible(true);
