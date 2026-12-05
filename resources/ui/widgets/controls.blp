@@ -8,10 +8,9 @@ template $SystemControlsWidget: Box {
     quick_settings: menu {};
 
     power_menu: menu {
-        item ("Shutdown", "loginctl poweroff | systemctl poweroff") // Tries to run elogind command and falls back to systemd
-        item ("Restart", "loginctl reboot | systemctl reboot")
-        item ("Suspend", "loginctl suspend | systemctl suspend")
-        item ("Log Out", "loginctl terminate-user $USER")
+        item ("Shutdown", "systemctl poweroff") // Tries to run elogind command and falls back to systemd
+        item ("Restart", "systemctl reboot")
+        item ("Suspend", "systemctl suspend")
         item ("Lock", "loginctl lock-session")
     };
 
@@ -184,6 +183,17 @@ template $SystemControlsWidget: Box {
                         subtitle: "Balanced";
                         toggleable: false;
                     }
+                }
+                FlowBoxChild {
+                  visible: bind popover_rot8.visible;
+                  $ActionButton popover_rot8 {
+                      styles [
+                          "pill",
+                      ]
+
+                      icon-name: "rotation-allowed";
+                      title: "Auto Rotate";
+                  }
                 }
             }
         };

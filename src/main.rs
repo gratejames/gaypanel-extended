@@ -32,6 +32,7 @@ fn main() {
         system::battery::BatteryModule::init();
         system::brightness::BrightnessModule::init();
         system::sound::VolumeModule::init();
+        system::rot8::Rot8Module::init();
         system::init();
         dbus::init();
     });

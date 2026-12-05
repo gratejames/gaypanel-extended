@@ -51,6 +51,8 @@ pub struct ControlCenter {
     #[template_child]
     pub popover_ppd: TemplateChild<ActionButton>,
     #[template_child]
+    pub popover_rot8: TemplateChild<ActionButton>,
+    #[template_child]
     pub popover_power: TemplateChild<gtk::ToggleButton>,
     #[template_child]
     pub power_menu_revealer: TemplateChild<gtk::Revealer>,

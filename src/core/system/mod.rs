@@ -5,6 +5,7 @@ pub mod bluetooth;
 pub mod brightness;
 pub mod networks;
 pub mod ppd;
+pub mod rot8;
 pub mod sound;
 
 #[macro_export]

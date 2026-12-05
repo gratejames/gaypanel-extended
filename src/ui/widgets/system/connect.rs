@@ -10,6 +10,7 @@ pub(super) fn all(c: &imp::ControlCenter) {
     connect::bluetooth(c.popover_bluetooth.clone());
     connect::networks(c.popover_networks.clone());
     connect::ppd(c.popover_ppd.clone());
+    connect::rot8(c.popover_rot8.clone());
     connect::power(c.popover_power.clone(), c.power_menu_revealer.clone());
     connect::sound(c.popover_sound.clone());
     connect::brightness(c.popover_brightness.clone());
@@ -50,6 +51,23 @@ fn ppd(popover_ppd: ActionButton) {
             };
             system::ppd::PpdModule::set(profile);
             btn.set_icon_name(Some("content-loading-symbolic"));
+        }
+    });
+}
+
+fn rot8(popover_rot8: ActionButton) {
+    popover_rot8.connect_clicked(move |btn| {
+        if let Some(rot8) = system::rot8::Rot8Module::get() {
+            let new_rot = !rot8;
+            system::rot8::Rot8Module::set(new_rot);
+            btn.set_active(new_rot);
+            if new_rot {
+                btn.set_icon_name(Some("rotation-allowed-symbolic"));
+                btn.set_subtitle(Some("Autorotate Enabled"));
+            } else {
+                btn.set_icon_name(Some("rotation-locked-symbolic"));
+                btn.set_subtitle(Some("Rotation Locked"));
+            }
         }
     });
 }
