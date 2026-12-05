@@ -46,16 +46,29 @@ fn infos(state: &super::State) -> Vec<(WorkspaceInfo, Option<String>)> {
         .collect::<Vec<(WorkspaceInfo, Option<String>)>>();
     // TODO configure sort order e.g. https://github.com/Alexays/Waybar/wiki/Module:-Workspaces
     infos.sort_by(|a, b| {
-        let mut idx = 0;
-        let a = &a.0;
-        let b = &b.0;
-        while a.coordinates.len() > idx && b.coordinates.len() > idx {
-            match a.coordinates[idx].cmp(&b.coordinates[idx]) {
-                Ordering::Equal => idx += 1,
-                ordering => return ordering,
+        let ref a = a.0;
+        let ref b = b.0;
+        let a_int = a.name.parse::<i32>();
+        let b_int = b.name.parse::<i32>();
+        if (a_int.is_ok() && b_int.is_ok()) {
+            return a_int.unwrap().cmp(&b_int.unwrap());
+        } else if (a_int.is_ok() == b_int.is_ok()) {
+            let mut idx = 0;
+            while a.coordinates.len() > idx && b.coordinates.len() > idx {
+                match a.coordinates[idx].cmp(&b.coordinates[idx]) {
+                    Ordering::Equal => idx += 1,
+                    ordering => return ordering,
+                }
             }
+            return a.name.cmp(&b.name);
+        } else {
+            // Swap these to change the priority between text and numbers
+            return if a_int.is_ok() {
+                Ordering::Less
+            } else {
+                Ordering::Greater
+            };
         }
-        a.name.cmp(&b.name)
     });
     infos
 }
