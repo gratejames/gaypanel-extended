@@ -53,6 +53,8 @@ pub struct ControlCenter {
     #[template_child]
     pub popover_rot8: TemplateChild<ActionButton>,
     #[template_child]
+    pub popover_catnip: TemplateChild<ActionButton>,
+    #[template_child]
     pub popover_power: TemplateChild<gtk::ToggleButton>,
     #[template_child]
     pub power_menu_revealer: TemplateChild<gtk::Revealer>,
@@ -287,6 +289,30 @@ impl ControlCenter {
             self.popover_ppd.set_visible(false);
         }
     }
+    fn update_catnip(&self, new_state: Option<system::catnip::CatnipStates>) {
+        if let Some(new_state) = new_state {
+            match new_state {
+                system::catnip::CatnipStates::Disabled => {
+                    self.popover_catnip.set_icon_name(Some("weather-clear-night-symbolic"));
+                    self.popover_catnip.set_subtitle(Some("Disabled"));
+                    self.popover_catnip.set_active(false);
+                }
+                system::catnip::CatnipStates::Enabled => {
+                    self.popover_catnip.set_icon_name(Some("weather-clear-symbolic"));
+                    self.popover_catnip.set_subtitle(Some("Enabled"));
+                    self.popover_catnip.set_active(true);
+                }
+                system::catnip::CatnipStates::Timer => {
+                    self.popover_catnip.set_icon_name(Some("preferences-system-time-symbolic"));
+                    self.popover_catnip.set_subtitle(Some("Timer: Unknown duration remaining"));
+                    self.popover_catnip.set_active(true);
+                }
+            }
+            self.popover_ppd.set_visible(true);
+        } else {
+            self.popover_ppd.set_visible(false);
+        }
+    }
 
     fn init_sound_scroll(&self) {
         let controller = gtk::EventControllerScroll::new(gtk::EventControllerScrollFlags::VERTICAL);
@@ -400,6 +426,15 @@ impl ControlCenter {
                 self.popover_rot8.set_subtitle(Some("Rotation Locked"));
             }
         }
+        // catnip
+        let this = self.obj().clone();
+        let mut rx = system::catnip::CatnipModule::rx();
+        self.update_catnip(system::catnip::CatnipModule::get());
+        glib::spawn_future_local(async move {
+            while let Ok(state) = rx.recv().await {
+                this.imp().update_catnip(Some(state));
+            }
+        });
 
     }
 }

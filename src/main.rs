@@ -33,6 +33,7 @@ fn main() {
         system::brightness::BrightnessModule::init();
         system::sound::VolumeModule::init();
         system::rot8::Rot8Module::init();
+        system::catnip::CatnipModule::init();
         system::init();
         dbus::init();
     });

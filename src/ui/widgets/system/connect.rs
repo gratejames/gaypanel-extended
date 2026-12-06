@@ -11,6 +11,7 @@ pub(super) fn all(c: &imp::ControlCenter) {
     connect::networks(c.popover_networks.clone());
     connect::ppd(c.popover_ppd.clone());
     connect::rot8(c.popover_rot8.clone());
+    connect::catnip(c.popover_catnip.clone());
     connect::power(c.popover_power.clone(), c.power_menu_revealer.clone());
     connect::sound(c.popover_sound.clone());
     connect::brightness(c.popover_brightness.clone());
@@ -68,6 +69,36 @@ fn rot8(popover_rot8: ActionButton) {
                 btn.set_icon_name(Some("rotation-locked-symbolic"));
                 btn.set_subtitle(Some("Rotation Locked"));
             }
+        }
+    });
+}
+fn catnip(popover_catnip: ActionButton) {
+    popover_catnip.connect_clicked(move |btn| {
+        if let Some(catnip) = system::catnip::CatnipModule::get() {
+            let new_state = match catnip {
+                system::catnip::CatnipStates::Disabled => system::catnip::CatnipStates::Enabled,
+                _ => system::catnip::CatnipStates::Disabled,
+            };
+            system::catnip::CatnipModule::set(new_state);
+            btn.set_icon_name(Some("content-loading-symbolic"));
+            println!("{:?}", new_state);
+            // match new_state {
+            //     system::catnip::CatnipStates::Disabled => {
+            //         btn.set_icon_name(Some("weather-clear-night-symbolic"));
+            //         btn.set_subtitle(Some("Disabled"));
+            //         btn.set_active(false);
+            //     }
+            //     system::catnip::CatnipStates::Enabled => {
+            //         btn.set_icon_name(Some("weather-clear-symbolic"));
+            //         btn.set_subtitle(Some("Enabled"));
+            //         btn.set_active(true);
+            //     }
+            //     system::catnip::CatnipStates::Timer => {
+            //         btn.set_icon_name(Some("preferences-system-time-symbolic"));
+            //         btn.set_subtitle(Some("Timer: Unknown duration remaining"));
+            //         btn.set_active(true);
+            //     }
+            // }
         }
     });
 }

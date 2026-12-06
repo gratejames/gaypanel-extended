@@ -193,6 +193,20 @@ template $SystemControlsWidget: Box {
 
                       icon-name: "rotation-allowed";
                       title: "Auto Rotate";
+                      subtitle: "Not Connected";
+                  }
+                }
+
+                FlowBoxChild {
+                  visible: bind popover_catnip.visible;
+                  $ActionButton popover_catnip {
+                      styles [
+                          "pill",
+                      ]
+
+                      icon-name: "weather-clear";
+                      title: "Catnip";
+                      subtitle: "Not Connected";
                   }
                 }
             }

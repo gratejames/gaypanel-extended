@@ -10,13 +10,9 @@ use zbus::{proxy, Connection};
 )]
 trait Rot8 {
     #[zbus(property)]
-    fn set_enabled_state(&mut self, state: bool) -> zbus::Result<()> {
-        self.current_state.store(state, Ordering::Relaxed);
-    }
+    fn set_enabled_state(&mut self, state: bool) -> zbus::Result<()> ;
     #[zbus(property)]
-    fn enabled_state(&self) -> zbus::Result<bool> {
-        self.current_state.load(Ordering::Relaxed)
-    }
+    fn enabled_state(&self) -> zbus::Result<bool> ;
 }
 
 
