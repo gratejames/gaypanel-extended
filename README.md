@@ -26,7 +26,14 @@ A panel for Wayland compositors.
   <small>*(Share your configs! I'd be happy to put up screenshots of them here.)*</small>
 </details>
 
+## What is this fork?
+This fork adds support for additional widgets in the menu
++ https://github.com/gratejames/catnip
++ https://github.com/gratejames/rot8
 
+### Fork TODO
++ Make widgets hidden if service not active
++ Use a stream for rot8
 
 ## What is this?
 
