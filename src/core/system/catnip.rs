@@ -85,7 +85,7 @@ impl SystemModule for CatnipModule {
                 while let Some(next) = stream.next().await {
                     // Get current profile
                     let next_state = next.args().unwrap().next_state;
-                    println!("Bus next state: {:?}", next_state);
+                    // println!("Bus next state: {:?}", next_state);
                     let _ = Self::bus().send(CatnipStates::from_int(next_state));
                 }
             }

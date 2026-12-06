@@ -304,7 +304,7 @@ impl ControlCenter {
                 }
                 system::catnip::CatnipStates::Timer => {
                     self.popover_catnip.set_icon_name(Some("preferences-system-time-symbolic"));
-                    self.popover_catnip.set_subtitle(Some("Timer: Unknown duration remaining"));
+                    self.popover_catnip.set_subtitle(Some("Timer"));
                     self.popover_catnip.set_active(true);
                 }
             }

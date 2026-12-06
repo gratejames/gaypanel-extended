@@ -81,24 +81,7 @@ fn catnip(popover_catnip: ActionButton) {
             };
             system::catnip::CatnipModule::set(new_state);
             btn.set_icon_name(Some("content-loading-symbolic"));
-            println!("{:?}", new_state);
-            // match new_state {
-            //     system::catnip::CatnipStates::Disabled => {
-            //         btn.set_icon_name(Some("weather-clear-night-symbolic"));
-            //         btn.set_subtitle(Some("Disabled"));
-            //         btn.set_active(false);
-            //     }
-            //     system::catnip::CatnipStates::Enabled => {
-            //         btn.set_icon_name(Some("weather-clear-symbolic"));
-            //         btn.set_subtitle(Some("Enabled"));
-            //         btn.set_active(true);
-            //     }
-            //     system::catnip::CatnipStates::Timer => {
-            //         btn.set_icon_name(Some("preferences-system-time-symbolic"));
-            //         btn.set_subtitle(Some("Timer: Unknown duration remaining"));
-            //         btn.set_active(true);
-            //     }
-            // }
+            // println!("{:?}", new_state);
         }
     });
 }
