@@ -387,6 +387,20 @@ impl ControlCenter {
                 this.imp().update_ppd(Some(stats));
             }
         });
+        // rot8
+        if let Some(rot8) = system::rot8::Rot8Module::get() {
+            let new_rot = !rot8;
+            system::rot8::Rot8Module::set(new_rot);
+            self.popover_rot8.set_active(new_rot);
+            if new_rot {
+                self.popover_rot8.set_icon_name(Some("rotation-allowed-symbolic"));
+                self.popover_rot8.set_subtitle(Some("Autorotate Enabled"));
+            } else {
+                self.popover_rot8.set_icon_name(Some("rotation-locked-symbolic"));
+                self.popover_rot8.set_subtitle(Some("Rotation Locked"));
+            }
+        }
+
     }
 }
 

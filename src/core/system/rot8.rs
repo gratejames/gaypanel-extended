@@ -33,7 +33,7 @@ impl SystemModule for Rot8Module {
             && let Ok(profile) = proxy.enabled_state()
         {
             // Get current profile
-            println!("Got value {}", profile);
+            // println!("Got value {}", profile);
             Some(profile)
         } else {
             None
@@ -45,7 +45,7 @@ impl SystemModule for Rot8Module {
             if let Ok(connection) = zbus::blocking::Connection::session()
                 && let Ok(mut proxy) = Rot8ProxyBlocking::new(&connection)
             {
-                println!("Set value {}", new_value);
+                // println!("Set value {}", new_value);
                 proxy.set_enabled_state(new_value).unwrap();
             }
         });
